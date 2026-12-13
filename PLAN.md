@@ -89,7 +89,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Fehlt die eBay-Anmeldung von dort, 24 h keine Abfrage mehr. Pokémon-Titel ohne Kartennummer (Figur, Shirt) ohne eBay-Suche.
    Tests: test/ka/liste.html, test/ka/anzeige.html (?pc, ?login=nein, ?neu, ?ohne-io), eBay simuliert in test/ka/gm_shim.js.
    13.12. 23:50 erster iPhone-Test auf Kleinanzeigen: eBay-Pause ausgelöst (eBay weist die Abfrage über die
-   Userscripts-App vermutlich ab). v0.2.1: Pause merkt sich die Seite; nach einer Abweisung von einer fremden Seite
+   Userscripts-App ab: Status 403, bestätigt). v0.2.1: Pause merkt sich die Seite; nach einer Abweisung von einer fremden Seite
    30 Tage keine eBay-Abfragen mehr von dort (auch rückwirkend für Pausen ohne Herkunft < 24 h); Antippen einer Pause
    klappt die Erklärung auf statt neu zu fragen. Slab-Werte auf Kleinanzeigen damit nur aus dem gemeinsamen Speicher.
    Danach: Vinted, Whatnot, Online-Shops.
