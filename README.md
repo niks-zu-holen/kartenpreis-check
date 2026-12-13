@@ -21,6 +21,25 @@ Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
 Updates kommen über dieselbe Adresse.
 
+## Kurzbefehl für die eBay-App
+
+Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot aus der eBay-App per „Teilen“ in Safari:
+
+1. App **Kurzbefehle** → **+** → Name **Kartenpreis**.
+2. Unten auf **(i) Details** → **Im Share-Sheet anzeigen** einschalten. Oben bei der Eingabe nur **URLs** und **Text**
+   auswählen, bei „Wenn keine Eingabe“ **Zwischenablage abrufen** wählen.
+3. Diese Aktionen nacheinander hinzufügen (Suchfeld „Aktion suchen“):
+   1. **URLs aus Eingabe abrufen** (Suche: „URLs“) – Eingabe: *Kurzbefehleingabe*
+   2. **URL erweitern** (Suche: „erweitern“) – löst Kurzlinks wie ebay.us auf
+   3. **Text abgleichen** (Suche: „abgleichen“) – Muster:
+      `(?<=itm/)\d{9,14}|(?<=/)\d{12}(?=[?#/]|$)`
+   4. **Text** – Inhalt: `x-safari-https://www.ebay.de/itm/` und direkt dahinter die Variable *Übereinstimmungen*
+   5. **URLs öffnen** – Eingabe: *Text*
+4. In der eBay-App: Angebot → **Teilen** → **Kartenpreis**. Steht er nicht in der Liste: ganz unten
+   „Aktionen bearbeiten“ → Kartenpreis hinzufügen.
+
+`x-safari-https://` sorgt dafür, dass der Link in Safari öffnet und nicht wieder in der eBay-App (ab iOS 17).
+
 ## Aufbau
 
 | Pfad | Inhalt |
