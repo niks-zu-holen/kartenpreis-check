@@ -23,27 +23,24 @@ Updates kommen über dieselbe Adresse.
 
 ## Kurzbefehl für die eBay-App
 
-Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot aus der eBay-App per „Teilen“ in Safari:
+Userscripts laufen nur in Safari. Die eBay-App gibt beim „Teilen“ an Kurzbefehle keinen Link weiter, „Link kopieren“
+dagegen schon. Darum arbeitet der Kurzbefehl mit der Zwischenablage (am iPhone getestet am 13.12.2026):
 
 1. App **Kurzbefehle** → **+** → Name **Kartenpreis**.
-2. Unten auf **(i) Details** → **Im Share-Sheet anzeigen** einschalten. Oben bei der Eingabe nur **URLs** und **Text**
-   auswählen, bei „Wenn keine Eingabe“ **Zwischenablage abrufen** wählen.
-3. Diese Aktionen nacheinander hinzufügen (Suchfeld „Aktion suchen“):
-   1. **URLs aus Eingabe abrufen** (Suche: „URLs“) – Eingabe: *Kurzbefehleingabe*
-   2. **Element aus Liste abrufen** (Suche: „Element aus Liste“) – *Erstes Element* (neues iOS: *Erstes Objekt*) aus *URLs*
-      (die eBay-App kann den Link doppelt mitschicken)
-   3. **URL** (Suche: „URL“, die Aktion heißt nur „URL“) – Inhalt: `x-safari-` und direkt dahinter die Variable
-      *Element aus Liste* (neues iOS: *Objekt aus Liste*). Nicht die Aktion „Text“ nehmen: daraus wird „Formatierter
-      Text“, und „URLs öffnen“ meldet einen Konvertierungsfehler.
-   4. **URLs öffnen** – Eingabe: *URL* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
+2. Aktionen nacheinander hinzufügen:
+   1. **Zwischenablage abrufen**
+   2. **URL** (die Aktion heißt nur „URL“): ins Feld `x-safari-` tippen und **im selben Feld** direkt dahinter die
+      Variable *Zwischenablage* einfügen. Achtung: Die Aktion kann mehrere Links enthalten. Steht die Variable als
+      eigener Eintrag darunter, kommt „Ungültige URL: x-safari-“.
+   3. **URLs öffnen** – Eingabe: *URL*
 
-   Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `Erstes Element aus URLs abrufen` →
-   `URL: x-safari-Element aus Liste` → `URL öffnen`. Der Kurzlink (ebay.io/…) wird erst in Safari aufgelöst; der
-   Kurzbefehl selbst fragt eBay nicht ab (ein „URL erweitern“ im Kurzbefehl lieferte keine Artikelnummer).
-4. In der eBay-App: Angebot → **Teilen** → **Kartenpreis**. Steht er nicht in der Liste: ganz unten
-   „Aktionen bearbeiten“ → Kartenpreis hinzufügen.
+   Fertig: `Zwischenablage abrufen` → `URL: x-safari-Zwischenablage` → `URL öffnen`
+3. Bequem starten: **Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen → Doppeltippen → Kartenpreis**.
+   Ohne Nachfrage beim Einfügen: **Einstellungen → Apps → Kurzbefehle → Aus anderen Apps einsetzen → Erlauben**.
+4. Im Alltag: in der eBay-App **Teilen → Link kopieren**, dann zweimal hinten aufs iPhone tippen.
 
-`x-safari-https://` sorgt dafür, dass der Link in Safari öffnet und nicht wieder in der eBay-App (ab iOS 17).
+`x-safari-https://` öffnet den Link in Safari statt in der eBay-App (ab iOS 17). Den Kurzlink (ebay.io/m/…) löst
+Safari selbst auf; der Kurzbefehl fragt eBay nicht ab.
 
 ## Aufbau
 

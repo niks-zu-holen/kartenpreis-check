@@ -111,7 +111,12 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   const ebayState = async () => (await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
-  async function ebayPause() { const st = await ebayState(); st.pausedUntil = Date.now() + EBAY_PAUSE; await idb.set('ebay_state', st); return st.pausedUntil; }
+  async function ebayPause(reason) {
+    const st = await ebayState();
+    st.pausedAt = Date.now(); st.pausedUntil = st.pausedAt + EBAY_PAUSE; st.reason = reason || 'unbekannt';
+    await idb.set('ebay_state', st);
+    return st.pausedUntil;
+  }
   let ebayChain = Promise.resolve();
   function ebayFetch(url) {
     const job = ebayChain.then(async () => {
@@ -129,8 +134,12 @@
       try { r = await doFetch(url); } catch (e) { throw new NoCache('netz'); }
       if (/signin/.test(r.url || '')) throw new NoCache('login');
       const text = await r.text();
-      // Sperrseite = Fehlerstatus oder Sperrtext ohne Suchergebnisse (der Text allein könnte in Vorlagen stecken)
-      if (!r.ok || (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text))) throw new NoCache('pause:' + await ebayPause());
+      // Sperre: Prüfseite (Captcha), Status 403/429/5xx oder Sperrtext ohne Suchergebnisse (der Text allein könnte in Vorlagen stecken)
+      const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
+        : (r.status === 403 || r.status === 429 || r.status >= 500) ? `Status ${r.status}`
+        : (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text)) ? 'Sperrseite' : null;
+      if (reason) throw new NoCache('pause:' + await ebayPause(reason));
+      if (!r.ok) throw new NoCache(`eBay-Fehler ${r.status}`); // anderer Fehler: nicht pausieren, nicht speichern
       return text;
     });
     ebayChain = job.catch(() => {});
@@ -363,9 +372,14 @@
         try { s = await soldValue(r); } catch (e) {
           if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`, [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), footer()], load);
           const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
-          if (until) return ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, [h('div', null, until[1] === 'pause'
-            ? 'eBay hat die Abfragen vorübergehend gesperrt. Damit die Sperre nicht länger dauert, fragt das Skript eBay 2 Stunden lang nicht mehr ab. Cardmarket-Werte für RAW-Karten laufen normal weiter.'
-            : 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'), footer()], load);
+          if (until) {
+            const st = await ebayState();
+            const why = st.pausedAt ? `Ausgelöst um ${clock(st.pausedAt)}, Grund: ${st.reason}.` : 'Grund nicht gespeichert (ältere Version).';
+            return ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, [h('div', null, until[1] === 'pause'
+              ? 'eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay 2 Stunden lang nicht mehr ab. Cardmarket-Werte für RAW-Karten laufen normal weiter.'
+              : 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'),
+              until[1] === 'pause' ? h('div', { class: 'kpc-note' }, why) : null, footer()], load);
+          }
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
         show(s, open);
@@ -519,7 +533,7 @@
   let pending = false;
   const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
   function start() {
-    if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { ebayPause(); return; } // eBay-Sperrseite: nichts weiter abfragen
+    if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40)); return; } // eBay-Sperrseite: nichts weiter abfragen
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
