@@ -81,6 +81,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.1.8: Sammelangebot-Erkennung entschärft (CGC-Slowpoke wurde als „Sammelangebot“ gezeigt): Setnamen „Mystery of
    the Fossils“/„Mystery Dungeon“ ausgenommen, „1x“/„x1“ ist eine Karte, „9.5/10“ ist eine Note, „Komplett“ zählt bei
    Slabs nicht, „lot“ nur als ganzes Wort (nicht „Lotad“); das Etikett nennt das auslösende Wort.
+   v0.1.9: echter Fall „Slowpoke PSA 10/CGC10 … 070/M-P CGC 10“: „10/CGC10“ ist keine Kartennummer (auch nicht im
+   Verkaufsfilter), ein Grader, der öfter mit Note dasteht, schlägt den zuerst genannten (→ CGC 10 statt PSA 10).
    Danach: Kleinanzeigen, Vinted, Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog

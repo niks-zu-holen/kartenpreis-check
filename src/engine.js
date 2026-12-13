@@ -19,6 +19,7 @@
       .replace(/[–—]/g, '-');
   }
   const GRADER_WORDS = 'psa|cgc|bgs|aog|tag|pgs|sgc|gsg|rpa|rgs|graad|mnt|ags|egs|pca';
+  const GRADER_START = new RegExp(`^(${GRADER_WORDS})\\d`);
   function words(s) {
     return norm(s)
       .replace(/(\d),(\d)/g, '$1.$2')
@@ -110,6 +111,14 @@
       if (!MAJOR.has(o.firm) && !(c.length && c[0].direct)) continue;
       real = o; cand = c; break;
     }
+    // „PSA 10/CGC10 … CGC 10“: ein Grader, der öfter mit Note direkt dahinter steht, ist der echte
+    if (real) {
+      const cnt = {};
+      for (const o of occ) { if (o.neg) continue; const c = gradeAfter(o.i); if (c.length && c[0].direct) (cnt[o.firm] = cnt[o.firm] || []).push(c); }
+      const own = (cnt[real.firm] || []).length;
+      const best = Object.entries(cnt).filter(([f, l]) => f !== real.firm && l.length >= 2 && l.length > own).sort((a, b) => b[1].length - a[1].length)[0];
+      if (best) { real = occ.find(o => !o.neg && o.firm === best[0]); cand = best[1][0]; }
+    }
     const slabWords = /\b(graded|slab|gem\s*mint|pristine)\b/.test(n);
     if (!real) {
       if (!slabWords) return null;
@@ -192,7 +201,8 @@
     }
     if (game === 'pokemon') {
       const slash = [...n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)]
-        .filter(m => !(m[2] === '10' && /^\d+$/.test(m[1]) && +m[1] <= 10)); // Notenangabe „9.5/10“, „10/10“
+        .filter(m => !(m[2] === '10' && /^\d+$/.test(m[1]) && +m[1] <= 10) // Notenangabe „9.5/10“, „10/10“
+          && !GRADER_START.test(m[1]) && !GRADER_START.test(m[2])); // „PSA 10/CGC10“
       const distinct = new Set(slash.map(m => normId(m[1]) + '/' + m[2]));
       if (distinct.size > 1) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartennummern ' + [...distinct].join(', '); }
     }
@@ -207,7 +217,10 @@
   const REPRINT_WORD = /\bceleb\w*|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
   const REPRINT_RE = new RegExp(CLASSIC_RE.source + '|' + REPRINT_WORD.source);
   const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b|\bceleb\b|\b25\s*jahre\b/;
-  const slashDens = n => [...n.matchAll(/\d\s*\/\s*[a-z]{0,3}(\d{2,3})(?![0-9])/g)].map(m => parseInt(m[1], 10));
+  // Gesamtzahlen aus „Nummer/Gesamt“; ohne Notenangaben („9.5/10“) und Grader („10/CGC10“)
+  const GRADER_ONLY = new RegExp(`^(${GRADER_WORDS})$`);
+  const slashDens = n => [...n.matchAll(/(\d+(?:\.\d)?)\s*\/\s*([a-z]{0,3})(\d{2,3})(?![0-9])/g)]
+    .filter(m => !GRADER_ONLY.test(m[2]) && !(m[3] === '10' && !m[2] && parseFloat(m[1]) <= 10)).map(m => parseInt(m[3], 10));
   // Nachdruck-Titel: „Classic Collection“ oder „Celebrations/25th/30th“ mit Originalnummer (nicht der Nummer des Hauptsets)
   const isReprintTitle = (n, mainDens) => CLASSIC_RE.test(n) || (REPRINT_WORD.test(n) && slashDens(n).some(d => !mainDens.has(d)));
   const isClassicSet = s => /classic collection/i.test(s.en || '');
