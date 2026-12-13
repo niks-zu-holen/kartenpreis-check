@@ -35,8 +35,8 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   „VB“ wird als „(VB)“ markiert (verglichen wird der angegebene Preis).
 - Slabs und Topps: **„eBay-Wert holen ▸“** antippen, dann den Link darin **lange drücken → „In neuem Tab öffnen“**
   (normales Antippen startet die eBay-App). Im eBay-Tab liest das Skript die offene Verkaufsliste aus (keine eigene
-  Abfrage), speichert den Wert und schließt den Tab; zurück im Angebot steht der Wert sofort am Etikett. Lässt Safari
-  den Tab nicht schließen, steht oben ein Hinweis – dann den Tab von Hand schließen.
+  Abfrage) und speichert den Wert. Dann **vom linken Rand nach rechts wischen**: Safari schließt den eBay-Tab und
+  springt zurück ins Angebot, wo der Wert schon am Etikett steht (am iPhone so bestätigt, 14.12.).
 - Warum so: eBay weist Abfragen des Skripts von Kleinanzeigen aus ab (Status 403, am iPhone 13.12.). Das Skript fragt
   eBay deshalb nur auf ebay.de selbst. Gilt auch für alle weiteren Seiten (Vinted, Whatnot, Shops).
 - Geholte und auf eBay geladene Werte gelten überall (gemeinsamer Speicher, 12 h).

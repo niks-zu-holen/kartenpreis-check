@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.3.0
+// @version      0.3.1
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay und Kleinanzeigen.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -24,7 +24,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.3.0 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.3.1 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -723,7 +723,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.3.0';
+  const VERSION = 'v0.3.1';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1074,8 +1074,8 @@
   // ───────────── „eBay-Wert holen“: von fremden Seiten über einen eBay-Tab ─────────────
   // Von Kleinanzeigen & Co. weist eBay Abfragen des Skripts ab (403). Stattdessen öffnest du die eBay-Verkaufsliste in einem
   // neuen Safari-Tab (Link lange drücken → „In neuem Tab öffnen“, sonst startet die eBay-App). Das Skript liest die offene
-  // Seite dort aus (keine eigene Abfrage), speichert den Wert im gemeinsamen Speicher und schließt den Tab; zurück auf der
-  // Ursprungsseite steht der Wert sofort am Etikett.
+  // Seite dort aus (keine eigene Abfrage) und speichert den Wert im gemeinsamen Speicher; Zurückwischen schließt den Tab,
+  // und auf der Ursprungsseite steht der Wert sofort am Etikett.
   const HOLEN_MARK = '#kpc-holen=';
   const normQ = q => String(q || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const holenJob = L => ({ t: L.title, g: (L.hint && L.hint.game) || null, s: SITE, p: L.priceText || null });
@@ -1255,7 +1255,7 @@
         waiting.add(recheck);
         const mark = () => shared.set('holen', { at: Date.now(), q: r.queries[0], ...holenJob(L) }); // falls eBay die Markierung im Link entfernt
         return ui.set('wait', [`${label} · `, h('b', null, 'eBay-Wert holen ▸')], [
-          h('div', null, 'Link ', h('b', null, 'lange drücken → „In neuem Tab öffnen“'), ' (normales Antippen startet die eBay-App). Das Skript liest auf eBay die Verkäufe aus, schließt den Tab, und der Wert steht dann hier.'),
+          h('div', null, 'Link ', h('b', null, 'lange drücken → „In neuem Tab öffnen“'), ' (normales Antippen startet die eBay-App). Das Skript liest auf eBay die Verkäufe aus. Danach vom linken Rand nach rechts wischen: zurück im Angebot steht der Wert hier.'),
           h('div', { class: 'kpc-links' }, h('a', { href: holenUrl(L, r.queries[0]), target: '_blank', rel: 'noopener', on: { contextmenu: mark, touchstart: mark } }, `eBay-Verkäufe öffnen: „${r.queries[0]}“`)),
           h('div', { class: 'kpc-note' }, 'Klappt, wenn du in Safari bei eBay angemeldet bist. Geholte Werte bleiben 12 Stunden gespeichert und gelten auch auf eBay.'),
           footer()], () => { mark(); ui.open(); });
@@ -1518,15 +1518,9 @@
     const txt = !s ? `${label} · keine Verkäufe gelesen`
       : s.n ? `${label} · eBay ${fmt(s.median)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
       : s.alt.n ? `${label} · eBay ${fmt(s.alt.median)} (${s.alt.n}) · andere Sprache` : `${label} · keine passenden Verkäufe`;
-    const head = h('div', { class: 'kpc-ocr-t' }, txt);
-    let stay = false;
-    const stayBtn = h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); stay = true; say(head, `Gespeichert. Bei ${back} steht der Wert schon; hier kannst du die Verkäufe ansehen.`); } } }, 'Hier bleiben');
-    say(head, `Gespeichert – zurück zu ${back} …`, stayBtn);
-    await new Promise(ok => setTimeout(ok, 1800));
-    if (stay) return;
-    window.close(); // geht, weil der Tab nur diese eine Seite hat
-    await new Promise(ok => setTimeout(ok, 700));
-    if (!stay) say(head, `Gespeichert. Safari lässt diesen Tab nicht automatisch schließen: bitte Tab schließen (Tabs-Symbol → ✕). Bei ${back} steht der Wert dann schon.`);
+    // Safari lässt den Tab nicht per Skript schließen (am iPhone 14.12.); Zurückwischen schließt ihn und springt zum Angebot
+    say(h('div', { class: 'kpc-ocr-t' }, txt), h('div', null, h('b', null, `Gespeichert ✓ Zurück zu ${back}: vom linken Rand nach rechts wischen.`)),
+      'Dort steht der Wert dann schon am Etikett. Die Verkäufe kannst du dir vorher hier ansehen.');
   }
 
   // ───────────── Start ─────────────

@@ -101,7 +101,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    30 min), ggf. 2. Suche gedrosselt, speichert sold:<Suche>, schließt sich (window.close, Tab hat nur eine Seite);
    das Ursprungs-Etikett aktualisiert sich beim Zurückkehren (visibilitychange + alle 3 s „holen_done“). Keine
    eBay-Abfragen mehr über die Userscripts-App. Test: test/sch/verkauft.html.
-   OFFEN: am iPhone prüfen, ob Safari den Tab schließt und zum Angebot zurückspringt.
+   iPhone 14.12. 00:17: Wert geholt und am Angebot angezeigt (Charizard V SWSH050 PSA 10: eBay 85,28 € aus 30).
+   window.close() greift in Safari nicht; Zurückwischen schließt den Tab und springt zum Angebot – Nutzer: „so passt es“.
+   v0.3.1: Schließversuch entfernt, Hinweis im eBay-Tab und Etikett-Text sagen „vom linken Rand nach rechts wischen“.
    Danach: Vinted, Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
