@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.1.7
+// @version      0.1.8
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -18,7 +18,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.1.7 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.1.8 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -88,7 +88,12 @@
   }
 
   const SEALED_RE = /\b(booster\s*(display|box|bundle)|display|etb|elite\s*trainer|top\s*trainer\s*box|sealed|versiegelt|blister|tin\s*box|premium\s*collection|pre-?order)\b/;
-  const MULTI_RE = /\b(konvolut|sammlung|bundle|job\s*lot|lot|bulk|paket|auswahl|aussuchen|choose|mystery|zufall\w*|random|playset|binder|complete|komplett\w*|\d+\s*(x|stk|stuck|karten|cards|card set)\b|x\s*\d+\b|\d+er[- ]set)/;
+  // Sammelangebote: Wörter mit Wortgrenze (sonst trifft „lot“ auch „Lotad“), Mengen erst ab 2 („1x“ = eine Karte)
+  const MULTI_RE = /\b(?:(?:konvolut\w*|sammlung\w*|bundles?|job\s*lots?|lots?|bulk|paket|pakete|auswahl|aussuchen|choose|mystery|zufall\w*|random|playset|binder|complete|komplett\w*)\b|(?:[2-9]|\d{2,})\s*(?:x|stk|stuck|karten|cards|card set|slabs)\b|x\s*(?:[2-9]|\d{2,})\b|\d+er[- ]set)/g;
+  // Setnamen, die ein Sammel-Stichwort enthalten
+  const MULTI_SETNAMES = /klassische\s*sammlung|mystery\s*of\s*the\s*fossils?|fossil\s*mystery|mystery\s*dungeon/g;
+  // schwache Stichwörter: bei eindeutigem Slab (Grader + Note) kein Sammelangebot
+  const MULTI_WEAK = /^(complete|komplett\w*)$/;
 
   const GRADERS = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', aog: 'AOG', tag: 'TAG', pgs: 'PGS', sgc: 'SGC', gsg: 'GSG', rpa: 'RPA', rgs: 'RGS', graad: 'GRAAD', mnt: 'MNT', ags: 'AGS', egs: 'EGS', pca: 'PCA' };
   const MAJOR = new Set(['PSA', 'CGC', 'BGS', 'AOG', 'PGS', 'SGC']);
@@ -181,19 +186,22 @@
       title, n, w, game,
       lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
       sealed: SEALED_RE.test(n),
-      multi: MULTI_RE.test(n.replace(/klassische\s*sammlung/g, '')), // „Klassische Sammlung“ ist ein Set, kein Sammelangebot
+      multi: false, multiWhy: null, multiWeak: false,
       grading,
       cond: grading ? null : parseCondition(n),
       reverse: /\b(reverse|rev\.?\s*holo|rh)\b/.test(n),
       firstEd: /\b(1st\s*ed\w*|1\.\s*edition|first\s*edition|erste\s*edition)\b/.test(n),
       opCode: null, opPromo: null,
     };
+    // „Klassische Sammlung“, „Mystery of the Fossils“ … sind Sets, kein Sammelangebot
+    const mm = [...n.replace(MULTI_SETNAMES, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
+    if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
     if (game === 'onepiece') {
       const m = /\b(op|st|eb|prb)\s?-?(\d{2})\s?-\s?(\d{3})\b/.exec(n);
       if (m) p.opCode = `${m[1].toUpperCase()}${m[2]}-${m[3]}`;
       else { const pm = /\bp\s?-\s?(\d{3})\b/.exec(n); if (pm) p.opCode = `P-${pm[1]}`; }
       const codes = [...n.matchAll(/\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/g)].map(x => x[0].replace(/\s/g, ''));
-      if (new Set(codes).size > 1 && !/\d{3}\/\d{3}/.test(n)) p.multi = true;
+      if (new Set(codes).size > 1 && !/\d{3}\/\d{3}/.test(n)) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartencodes ' + [...new Set(codes)].join(', ').toUpperCase(); }
       p.variant = {
         manga: /\bmanga\b|super\s*parallel|\bsp\s*manga|\bred\s*super/.test(n),
         alt: /\b(alt\s*-?\s*art|alternat\w*\s*art|aa|parallel)\b/.test(n),
@@ -204,9 +212,10 @@
       };
     }
     if (game === 'pokemon') {
-      const slash = [...n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)];
+      const slash = [...n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)]
+        .filter(m => !(m[2] === '10' && /^\d+$/.test(m[1]) && +m[1] <= 10)); // Notenangabe „9.5/10“, „10/10“
       const distinct = new Set(slash.map(m => normId(m[1]) + '/' + m[2]));
-      if (distinct.size > 1) p.multi = true;
+      if (distinct.size > 1) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartennummern ' + [...distinct].join(', '); }
     }
     return p;
   }
@@ -561,7 +570,7 @@
     const tp = p.game === 'topps' ? toppsParts(p) : null;
     return function (title) {
       const q = parse(title, { game: p.game });
-      if (q.multi || q.sealed) return false;
+      if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed) return false;
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.grade !== g.grade || q.grading.unsure) return false;
       } else if (q.grading) return false;
@@ -622,6 +631,7 @@
     }
     const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
     if (p.sealed) { r.kind = 'sealed'; return r; }
+    if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) r.pokemon = matchPokemon(p, ctx.pokemonDb);
@@ -670,8 +680,18 @@
     return { title, price, auction, bin, ship };
   }
 
+  // eBay-Suchbegriff für eine erkannte Karte (Vergleichsangebote)
+  function ocrQuery(r, title) {
+    const p = (r && r.p) || {};
+    const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
+    if (r && r.queries && r.queries.length) return game + r.queries[0];
+    if (r && r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (p.opCode) return `${game}${p.opCode}`;
+    return String(title || '').split(' ').slice(0, 8).join(' ');
+  }
+
   return {
-    parseOcr,
+    parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
     soldQueries, soldFilter, median, verdict, COND_FACTOR, COND_LABEL,
@@ -684,7 +704,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.1.7';
+  const VERSION = 'v0.1.8';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -978,7 +998,14 @@
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null];
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
-      if (L.mode === 'item') return ui.set('wait', r.kind === 'sealed' ? 'Sealed-Produkt – kein Einzelkarten-Wert' : 'Sammelangebot – kein Einzelkarten-Wert', footer());
+      if (L.mode === 'item') {
+        if (r.kind === 'sealed') return ui.set('wait', 'Sealed-Produkt – kein Einzelkarten-Wert', footer());
+        const why = p.multiWhy ? `„${p.multiWhy}“` : '';
+        return ui.set('wait', `Sammelangebot ${why} – kein Einzelkarten-Wert`.replace('  ', ' '), [
+          h('div', null, `Erkannt an ${why || 'mehreren Karten'} im Titel.`),
+          h('div', { class: 'kpc-note' }, 'Ist es doch eine einzelne Karte, schick den Titel an Claude, dann wird die Erkennung angepasst.'),
+          footer()]);
+      }
       return ui.remove();
     }
     if (!p.game) {

@@ -75,12 +75,14 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. ✅ Kurzbefehl für die eBay-App funktioniert (Link kopieren → Kurzbefehl → Safari, Anleitung im README;
    Teilen direkt liefert keinen Link). v0.1.6: Grund und Uhrzeit einer eBay-Pause werden angezeigt, Captcha-Seite erkannt
-   v0.1.7: Kurzbefehl „nur hinten tippen“: Bildschirmfoto → Texterkennung → ebay.de/itm/#kpc=<Text>; das Skript
-   liest Titel/Preis (E.parseOcr), leitet zur Suche nach der Karte weiter und zeigt oben das Angebot mit Bewertung.
-   Test: test/ocr.html (Beispieltexte in test/ocr/)
-   13.12. 20:01: Start über ebay.de/itm/#kpc=… → eBay-Schutzseite. Neu: Zwischenstation app/index.html auf GitHub Pages
-   (liest Bildschirmtext, öffnet normale eBay-Suche); 404.html fängt ein mitcodiertes „#“ ab. GitHub Pages seit 13.12. aktiv (niks-zu-holen.github.io/kartenpreis-check), dann Kleinanzeigen, Vinted, Whatnot,
-   Online-Shops. Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
+   v0.1.7: Versuch „nur hinten tippen“ (Bildschirmfoto → Texterkennung → Zwischenstation app/ auf GitHub Pages →
+   eBay-Suche). VERWORFEN 13.12.: die Weiterleitung von github.io auf ebay.de öffnet auf dem iPhone die eBay-App statt
+   Safari. Es bleibt bei Link kopieren + doppelt hinten tippen. (app/, 404.html, parseOcr, test/ocr.html liegen noch da.)
+   v0.1.8: Sammelangebot-Erkennung entschärft (CGC-Slowpoke wurde als „Sammelangebot“ gezeigt): Setnamen „Mystery of
+   the Fossils“/„Mystery Dungeon“ ausgenommen, „1x“/„x1“ ist eine Karte, „9.5/10“ ist eine Note, „Komplett“ zählt bei
+   Slabs nicht, „lot“ nur als ganzes Wort (nicht „Lotad“); das Etikett nennt das auslösende Wort.
+   Danach: Kleinanzeigen, Vinted, Whatnot, Online-Shops.
+   Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---

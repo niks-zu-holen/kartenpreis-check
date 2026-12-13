@@ -298,7 +298,14 @@
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null];
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
-      if (L.mode === 'item') return ui.set('wait', r.kind === 'sealed' ? 'Sealed-Produkt – kein Einzelkarten-Wert' : 'Sammelangebot – kein Einzelkarten-Wert', footer());
+      if (L.mode === 'item') {
+        if (r.kind === 'sealed') return ui.set('wait', 'Sealed-Produkt – kein Einzelkarten-Wert', footer());
+        const why = p.multiWhy ? `„${p.multiWhy}“` : '';
+        return ui.set('wait', `Sammelangebot ${why} – kein Einzelkarten-Wert`.replace('  ', ' '), [
+          h('div', null, `Erkannt an ${why || 'mehreren Karten'} im Titel.`),
+          h('div', { class: 'kpc-note' }, 'Ist es doch eine einzelne Karte, schick den Titel an Claude, dann wird die Erkennung angepasst.'),
+          footer()]);
+      }
       return ui.remove();
     }
     if (!p.game) {

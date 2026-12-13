@@ -27,6 +27,9 @@
 <div class="ux-labels-values"><div class="ux-labels-values__labels">Spiel</div><div class="ux-labels-values__values">Pokémon TCG</div></div>
 <div class="ux-labels-values"><div class="ux-labels-values__labels">Sprache</div><div class="ux-labels-values__values">Deutsch</div></div>
 <script>
+  // ?titel=… ersetzt den Angebotstitel (Test der Erkennung auf der Artikelseite)
+  const kpcTitel = new URLSearchParams(location.search).get('titel');
+  if (kpcTitel) document.querySelector('.x-item-title__mainTitle span').textContent = kpcTitel;
   window.GM = { xmlHttpRequest(o) { fetch(o.url).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror()); } };
   window.KPC_TEST_SOLD = q => ({ items: [
       ['Mew ex 053 SVP Karmesin & Purpur Promokarten Deutsch Holo PSA 10', 399], ['Pokemon Mew EX - SVP053 - Promo aus 151 UPK - DE - PSA 10', 327],
