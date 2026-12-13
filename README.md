@@ -21,14 +21,23 @@ Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
 Updates kommen über dieselbe Adresse.
 
+## eBay schonen
+
+eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Das Skript fragt eBay deshalb
+höchstens einmal gleichzeitig, mit 8 s Abstand und höchstens 20-mal pro Stunde. Weist eBay trotzdem eine Abfrage ab,
+pausiert es gestaffelt: **15 Minuten**, bei der zweiten Abweisung binnen 24 Stunden **1 Stunde**, danach **4 Stunden**.
+Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und jetzt fragen“** schickt genau eine Abfrage
+(nur nutzen, wenn eBay in Safari normal läuft – weist eBay wieder ab, greift die nächste Stufe).
+
 ## Kleinanzeigen
 
 - Suchliste und Anzeige, am iPhone wie am Computer. RAW-Karten (Pokémon, One Piece) bekommen sofort den Cardmarket-Wert,
   „VB“ wird als „(VB)“ markiert (verglichen wird der angegebene Preis).
 - Slabs und Topps: „Verkaufswert laden ▸“ antippen. Die eBay-Abfrage läuft über die Userscripts-App und zählt zur selben
-  Drosselung wie auf eBay (8 s Abstand, 20 pro Stunde, 2 h Pause bei Sperre). Gibt eBay von dort keine Verkäufe heraus
+  Drosselung wie auf eBay (8 s Abstand, 20 pro Stunde). Gibt eBay von dort keine Verkäufe heraus
   (Anmeldung fehlt), fragt das Skript 24 Stunden lang von Kleinanzeigen aus gar nicht mehr und zeigt nur den Link.
-  Weist eBay eine Abfrage von Kleinanzeigen ab (Sperre, 403), fragt das Skript von dort 30 Tage lang gar nicht mehr.
+  Weist eBay eine Abfrage von Kleinanzeigen ab (Sperre, 403), fragt das Skript von dort 30 Tage lang gar nicht mehr
+  (am iPhone so geschehen, 13.12.); eBay selbst wird dadurch nicht pausiert.
 - Werte, die auf eBay geladen wurden, erscheinen auf Kleinanzeigen automatisch (gemeinsamer Speicher, 12 h).
 - Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
 - Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).

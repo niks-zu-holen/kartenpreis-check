@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.2.1
+// @version      0.2.2
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay und Kleinanzeigen.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -25,7 +25,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.2.1 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.2.2 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -724,7 +724,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.2.1';
+  const VERSION = 'v0.2.2';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -856,21 +856,40 @@
   // ───────────── eBay schonen ─────────────
   // eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Deshalb:
   // nur eine Abfrage gleichzeitig, mindestens 8 s Abstand, höchstens 20 pro Stunde (über alle Tabs),
-  // und bei einer Sperre 2 Stunden gar keine Abfragen mehr.
-  const EBAY_GAP = 8000, EBAY_PER_HOUR = 20, EBAY_PAUSE = 2 * H;
+  // und nach einer Abweisung eine gestaffelte Pause: 15 min, bei der zweiten binnen 24 h 1 h, danach 4 h.
+  // Die Pause lässt sich im Etikett aufheben (dann genau eine Abfrage). Abweisungen von fremden Seiten (Kleinanzeigen)
+  // pausieren eBay nicht, sie schalten nur die Abfragen von dort ab.
+  const EBAY_GAP = 8000, EBAY_PER_HOUR = 20, EBAY_PAUSES = [15 * 60e3, H, 4 * H];
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const ebayState = async () => (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
   const EBAY_LIKE = IS_EBAY || typeof KPC_TEST_FETCH === 'function' || typeof KPC_TEST_EBAY_SEITE !== 'undefined'; // (Testseiten simulieren eBay)
   const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : location.hostname;
   const OFFSITE_OFF = 30 * 24 * H; // nach einer Abweisung von einer fremden Seite: 30 Tage von dort keine eBay-Abfragen
+  async function ebayState() {
+    const st = (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
+    st.strikes = (st.strikes || []).filter(t => Date.now() - t < 24 * H); // Abweisungen der letzten 24 h
+    // Pause aus v0.2.0, die von Kleinanzeigen kam (dort als Abweisung vermerkt): gilt nicht für eBay
+    if (EBAY_LIKE && st.pausedUntil > Date.now() && !st.site) {
+      const off = await shared.get('ebay_offsite_off');
+      if (off && off.t === st.pausedAt) st.pausedUntil = 0;
+    }
+    return st;
+  }
   async function ebayPause(reason) {
     const st = await ebayState();
-    st.pausedAt = Date.now(); st.pausedUntil = st.pausedAt + EBAY_PAUSE; st.reason = reason || 'unbekannt'; st.site = SITE;
+    const now = Date.now();
+    if (st.pausedUntil > now) return st.pausedUntil; // schon pausiert (z. B. weitere Sperrseite geöffnet): nicht verlängern
+    st.strikes.push(now);
+    st.pausedAt = now; st.pausedUntil = now + EBAY_PAUSES[Math.min(st.strikes.length, EBAY_PAUSES.length) - 1];
+    st.reason = reason || 'unbekannt'; st.site = SITE;
     await shared.set('ebay_state', st);
-    if (!EBAY_LIKE) await shared.set('ebay_offsite_off', { t: st.pausedAt, reason: st.reason });
     return st.pausedUntil;
+  }
+  async function ebayUnpause() {
+    const st = await ebayState();
+    st.pausedUntil = 0; // die gezählten Abweisungen bleiben: weist eBay wieder ab, wird die nächste Pause länger
+    await shared.set('ebay_state', st);
   }
   // Hat eBay eine Abfrage von dieser (fremden) Seite abgewiesen? Eine Pause ohne Herkunftsangabe (bis v0.2.0) aus den
   // letzten 24 h gilt vorsichtshalber als Abweisung von hier.
@@ -911,6 +930,7 @@
       const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
         : (r.status === 403 || r.status === 429 || r.status >= 500) ? `Status ${r.status}`
         : (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text)) ? 'Sperrseite' : null;
+      if (reason && !EBAY_LIKE) { await shared.set('ebay_offsite_off', { t: Date.now(), reason }); throw new NoCache('offsite'); } // fremde Seite: nur von hier abschalten
       if (reason) throw new NoCache('pause:' + await ebayPause(reason));
       if (!r.ok) throw new NoCache(`eBay-Fehler ${r.status}`); // anderer Fehler: nicht pausieren, nicht speichern
       return text;
@@ -1002,6 +1022,7 @@
 .kpc-panel .kpc-note{color:#6e6e73;font-size:11.5px;margin-top:4px}
 .kpc-panel a{color:#0654ba;text-decoration:underline}
 .kpc-panel .kpc-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
+.kpc-btn{margin-top:7px;border:1px solid #c7c7cc;border-radius:9px;background:#fff;padding:6px 11px;font:inherit;font-weight:600;color:#0654ba;cursor:pointer;-webkit-appearance:none;appearance:none}
 .kpc-item{margin:8px 0 4px;padding:2px 0}
 .kpc-ocr{margin:10px 8px;padding:10px 12px;border:2px solid #3665f3;border-radius:12px;background:#f5f8ff;font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left}
 .kpc-ocr-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#5a5a5f;margin-bottom:3px}
@@ -1157,6 +1178,11 @@
       const g = p.grading;
       const label = g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte');
       const soldLink = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay ansehen'));
+      const showOff = (off, open) => {
+        ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
+          [h('div', null, `eBay hat am ${new Date(off.t).toLocaleDateString('de-DE')} um ${clock(off.t)} eine Abfrage von ${SITE} aus abgewiesen (${off.reason}). Damit eBay dich nicht sperrt, fragt das Skript eBay von hier aus nicht mehr. Auf eBay selbst läuft alles normal weiter, und Werte, die du dort geladen hast, erscheinen hier automatisch.`), soldLink, footer()]);
+        if (open) ui.open();
+      };
       const load = async (open = true) => {
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
         let s;
@@ -1171,14 +1197,21 @@
             return;
           }
           if (e instanceof NoCache && /nur auf ebay/.test(e.message)) { ui.set('wait', `${label} · eBay-Werte nur auf eBay`, [soldLink, footer()]); return ui.open(); }
+          if (e instanceof NoCache && e.message === 'offsite') return showOff(await offsiteOff() || { t: Date.now(), reason: '?' }, open);
           const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
           if (until) {
             const st = await ebayState();
             const why = st.pausedAt ? `Ausgelöst um ${clock(st.pausedAt)}${st.site ? ' auf ' + st.site : ''}, Grund: ${st.reason}.` : 'Grund nicht gespeichert (ältere Version).';
-            ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, [h('div', null, until[1] === 'pause'
-              ? 'eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay 2 Stunden lang nicht mehr ab (gilt für eBay und Kleinanzeigen). Cardmarket-Werte für RAW-Karten laufen normal weiter.'
-              : 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'),
-              until[1] === 'pause' ? h('div', { class: 'kpc-note' }, why) : null, footer()]); // Antippen klappt die Erklärung auf (erneutes Fragen bringt während der Pause nichts)
+            const n = st.strikes.length;
+            const next = EBAY_PAUSES[Math.min(n + 1, EBAY_PAUSES.length) - 1] / 60e3;
+            const lift = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await ebayUnpause(); load(); } } }, 'Pause aufheben und jetzt fragen');
+            ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, until[1] === 'pause' ? [
+              h('div', null, `eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay bis ${clock(+until[2])} nicht mehr ab${n > 1 ? ` (${n}. Abweisung in 24 h)` : ''}. Cardmarket-Werte für RAW-Karten laufen normal weiter.`),
+              h('div', { class: 'kpc-note' }, why), lift,
+              h('div', { class: 'kpc-note' }, `Nur aufheben, wenn eBay in Safari normal funktioniert. Weist eBay wieder ab, pausiert das Skript ${next >= 60 ? next / 60 + ' Stunde' + (next > 60 ? 'n' : '') : next + ' Minuten'}.`),
+              footer()] : [
+              h('div', null, 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'),
+              footer()]); // Antippen klappt die Erklärung auf (erneutes Fragen bringt während der Pause nichts)
             if (open) ui.open();
             return;
           }
@@ -1214,8 +1247,7 @@
       if (saved) return show(saved, false);
       // fremde Seite, auf der eBay die Anmeldung schon abgelehnt hat: eBay gar nicht erst fragen
       const off = await offsiteOff();
-      if (off) return ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
-        [h('div', null, `eBay hat am ${new Date(off.t).toLocaleDateString('de-DE')} um ${clock(off.t)} eine Abfrage von ${SITE} aus abgewiesen (${off.reason}). Damit eBay dich nicht sperrt, fragt das Skript eBay von hier aus nicht mehr. Werte, die du auf eBay geladen hast, erscheinen hier automatisch.`), soldLink, footer()]);
+      if (off) return showOff(off, false);
       const noLogin = !IS_EBAY && await shared.get('ebay_nologin');
       if (noLogin && Date.now() - noLogin < 24 * H) return ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
         [h('div', null, 'Von hier aus gibt eBay keine Verkäufe heraus (Anmeldung fehlt). Werte, die du auf eBay geladen hast, erscheinen hier automatisch.'), soldLink, footer()]);

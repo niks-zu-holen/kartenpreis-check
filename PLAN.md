@@ -92,6 +92,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Userscripts-App ab: Status 403, bestätigt). v0.2.1: Pause merkt sich die Seite; nach einer Abweisung von einer fremden Seite
    30 Tage keine eBay-Abfragen mehr von dort (auch rückwirkend für Pausen ohne Herkunft < 24 h); Antippen einer Pause
    klappt die Erklärung auf statt neu zu fragen. Slab-Werte auf Kleinanzeigen damit nur aus dem gemeinsamen Speicher.
+   v0.2.2 (Nutzer: „Gerne“ zum Umbau des 2-h-Schutzes): Pause gestaffelt 15 min → 1 h → 4 h (Abweisungen der letzten 24 h),
+   Knopf „Pause aufheben und jetzt fragen“ (eine Abfrage, Zählung bleibt), Abweisungen von Kleinanzeigen pausieren eBay
+   nicht mehr (nur Abschaltung von dort); die Kleinanzeigen-Pause vom 13.12. 23:50 gilt auf eBay nicht mehr.
    Danach: Vinted, Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
