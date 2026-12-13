@@ -48,8 +48,11 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
 - Katalog, Artikelseite und „Artikel des Mitglieds“, am iPhone wie am Computer. Das Spiel kommt zusätzlich aus der
   Marke (Pokémon, OnePiece, Topps), Titel ohne „Pokemon“ werden so trotzdem zugeordnet.
 - Verglichen wird der Artikelpreis; den Preis mit Vinted-Gebühr (Käuferschutz) nennt das Etikett beim Antippen.
-- Slabs und Topps: **„eBay-Wert holen ▸“** wie auf Kleinanzeigen (Link lange drücken → „In neuem Tab öffnen“,
-  danach zurückwischen).
+- Slabs und Topps wie auf eBay: Die Artikelseite lädt den eBay-Wert selbst, in der Liste **„Verkaufswert laden ▸“**
+  antippen. Die Abfrage läuft über die Userscripts-App (gleiche Drosselung wie auf eBay).
+- Weist eBay die Abfrage von Vinted ab (Sperre, 403) oder kommt die Anmeldung nicht mit, schaltet das Skript die
+  Direktabfrage auf Vinted 30 Tage ab (eBay selbst wird nicht pausiert) und zeigt den Ausweichweg
+  **„eBay-Wert holen ▸“** wie auf Kleinanzeigen (Link lange drücken → „In neuem Tab öffnen“, danach zurückwischen).
 - Aus der Vinted-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl).
 
 ## Kurzbefehl für die eBay-App (und Kleinanzeigen-/Vinted-App)

@@ -109,6 +109,11 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Spiel-Hinweis), --breakdown (Preis inkl. Vinted-Gebühr); Artikelseite item-page-summary-plugin h1, item-price,
    item-sidebar-price-container. Vergleich mit Artikelpreis, Gebühr als Hinweis. Neu gezeichnete Karten bekommen ihr
    Etikett zurück. Slabs über „eBay-Wert holen“. Tests: test/vinted/liste.html, test/vinted/artikel.html.
+   v0.4.1 (Nutzer 14.12.: „eBay-Wert holen“ nur Alternative, Hauptweg soll wie auf eBay sein; Auswahl: „Direkt fragen
+   wie auf eBay“, nur Vinted): Vinted fragt eBay direkt über GM.xmlHttpRequest (Artikelseite automatisch, Liste per
+   Antippen, gemeinsame Drosselung). Abweisung (403/Sperre/Captcha) oder fehlende Anmeldung → offsite_off:Vinted
+   30 Tage, keine eBay-Pause, Ausweichweg „eBay-Wert holen“ mit Grund. Kleinanzeigen bleibt beim Link.
+   OFFEN: am iPhone prüfen, ob eBay die Abfrage von Vinted aus annimmt.
    Danach: Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
