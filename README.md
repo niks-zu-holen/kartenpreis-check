@@ -30,11 +30,14 @@ Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot 
    auswählen, bei „Wenn keine Eingabe“ **Zwischenablage abrufen** wählen.
 3. Diese Aktionen nacheinander hinzufügen (Suchfeld „Aktion suchen“):
    1. **URLs aus Eingabe abrufen** (Suche: „URLs“) – Eingabe: *Kurzbefehleingabe*
-   2. **URL erweitern** (Suche: „erweitern“) – löst Kurzlinks wie ebay.us auf
-   3. **Text abgleichen** (Suche: „abgleichen“) – Muster:
+   2. **URL erweitern** (Suche: „erweitern“) – Eingabe: Variable *URLs*; löst Kurzlinks wie ebay.us auf
+   3. **Text abgleichen** (Suche: „abgleichen“) – hinteres Feld („in …“): Variable *Erweiterte URL*; Muster:
       `(?<=itm/)\d{9,14}|(?<=/)\d{12}(?=[?#/]|$)`
    4. **Text** – Inhalt: `x-safari-https://www.ebay.de/itm/` und direkt dahinter die Variable *Übereinstimmungen*
-   5. **URLs öffnen** – Eingabe: *Text*
+   5. **URLs öffnen** – Eingabe: *Text* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
+
+   Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `URLs erweitern` →
+   `(Muster) in Erweiterte URL abgleichen` → `x-safari-https://www.ebay.de/itm/Übereinstimmungen` → `Text öffnen`
 4. In der eBay-App: Angebot → **Teilen** → **Kartenpreis**. Steht er nicht in der Liste: ganz unten
    „Aktionen bearbeiten“ → Kartenpreis hinzufügen.
 
