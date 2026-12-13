@@ -33,11 +33,11 @@ Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot 
    2. **URL erweitern** (Suche: „erweitern“) – Eingabe: Variable *URLs*; löst Kurzlinks wie ebay.us auf
    3. **Text abgleichen** (Suche: „abgleichen“) – hinteres Feld („in …“): Variable *Erweiterte URL*; Muster:
       `(?<=itm/)\d{9,14}|(?<=/)\d{12}(?=[?#/]|$)`
-   4. **Text** – Inhalt: `x-safari-https://www.ebay.de/itm/` und direkt dahinter die Variable *Übereinstimmungen*
+   4. **Text** – Inhalt: `x-safari-https://www.ebay.de/itm/` und direkt dahinter die Variable *Treffer* (ältere iOS: *Übereinstimmungen*)
    5. **URLs öffnen** – Eingabe: *Text* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
 
    Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `URLs erweitern` →
-   `(Muster) in Erweiterte URL abgleichen` → `x-safari-https://www.ebay.de/itm/Übereinstimmungen` → `Text öffnen`
+   `(Muster) in Erweiterte URL abgleichen` → `x-safari-https://www.ebay.de/itm/Treffer` → `Text öffnen`
 4. In der eBay-App: Angebot → **Teilen** → **Kartenpreis**. Steht er nicht in der Liste: ganz unten
    „Aktionen bearbeiten“ → Kartenpreis hinzufügen.
 
