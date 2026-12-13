@@ -105,7 +105,7 @@
   // eBay „verkaufte Artikel“ (nur eingeloggt sichtbar → im eigenen Safari, gleiche Domain)
   function ebaySold(query) {
     return cached(`sold:${query}`, 12 * H, async () => {
-      if (!IS_EBAY) throw new NoCache('nur auf ebay.de');
+      if (!IS_EBAY) { if (typeof KPC_TEST_SOLD === 'function') return KPC_TEST_SOLD(query); throw new NoCache('nur auf ebay.de'); } // Testseite
       const url = `/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
       let r;
       try { r = await limit(() => fetch(url, { credentials: 'include' })); } catch (e) { throw new NoCache('login'); }
@@ -132,16 +132,21 @@
 
   async function soldValue(r) {
     const filter = E.soldFilter(r.p, r.pokemon);
-    const hits = [];
+    const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
+    const hits = [], alt = [];
+    const add = (arr, it) => { if (!arr.some(h => h.url === it.url && h.price === it.price)) arr.push(it); };
     let used = null;
     for (const q of r.queries || []) {
       const res = await ebaySold(q);
       used = used || q;
-      for (const it of res.items) if (filter(it.title) && !hits.some(h => h.url === it.url && h.price === it.price)) hits.push(it);
+      for (const it of res.items) { if (filter(it.title)) add(hits, it); else if (loose(it.title)) add(alt, it); }
       if (hits.length >= 5) { used = q; break; }
     }
-    const prices = hits.filter(h => !h.offer).map(h => h.price);
-    return { n: prices.length, median: E.median(prices), min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null, items: hits.slice(0, 6), query: used || (r.queries || [])[0] };
+    const stats = arr => {
+      const prices = arr.filter(h => !h.offer).map(h => h.price);
+      return { n: prices.length, median: E.median(prices), min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null, items: arr.slice(0, 6) };
+    };
+    return { ...stats(hits), alt: stats(alt), query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -159,7 +164,7 @@
 .kpc-panel .kpc-h{font-weight:700;margin-bottom:3px}
 .kpc-panel table{border-collapse:collapse;margin:3px 0}
 .kpc-panel td{padding:1px 10px 1px 0;vertical-align:top}
-.kpc-panel td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.kpc-panel td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .kpc-panel .kpc-note{color:#6e6e73;font-size:11.5px;margin-top:4px}
 .kpc-panel a{color:#0654ba;text-decoration:underline}
 .kpc-panel .kpc-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
@@ -309,9 +314,17 @@
           if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`, [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), footer()], load);
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
-        const list = s.items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag)' : ''), h('td', null, fmt(it.price))));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag)' : ''), h('td', null, fmt(it.price))));
+        const list = rows(s.items);
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
-        if (!s.n) return ui.set('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
+        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
+        const openSet = (...a) => { ui.set(...a); ui.open(); };
+        if (!s.n && s.alt.n) return openSet('wait',
+          [`${label} · `, h('b', null, `eBay ${fmt(s.alt.median)}`), ` (${s.alt.n}) · andere Sprache`],
+          [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
+            h('div', null, `Zum Vergleich: Median aus ${s.alt.n} Verkäufen derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}. Englische Slabs sind meist teurer als deutsche.`),
+            h('table', null, rows(s.alt.items)), links, footer(`Suche „${s.query}“`)]);
+        if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
         const v = E.verdict(offerVal, s.median);
         const few = s.n < 3;
         ui.set(v && !few ? v.color : 'wait',

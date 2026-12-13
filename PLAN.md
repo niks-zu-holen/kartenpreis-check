@@ -59,6 +59,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Etiketten erscheinen, eBay-Verkäufe funktionieren eingeloggt. v0.1.1 nach erstem Live-Test: Trainer-Galerie und
    andere Sondernummern (TG03/TG30, GG, SV, RC), Grader EGS und PCA, Classic Collection 2021/2026 (Nachdrucke werden
    nicht mehr mit Originalen vermischt), Hinweis „NM?“ bei Vintage-Karten ohne Zustand, Topps-Saison „2020/21“ ≠ Seriennummer
+   v0.1.2 nach Slab-Test: Celebrations-Nachdrucke auch ohne „Classic Collection“ im Titel (4/102 + Celebrations/25th,
+   Abkürzungen CLSC. COLL./CELEB), Sondernummern ohne Nenner (#SV107), nackte Nummer + Set-Name („174 … Brilliant Stars“),
+   Promo-Breitsuche, Gesamtzahl-Prüfung bei Verkäufen (4/102 ≠ 4/25), Ersatzwert aus anderen Sprachen, wenn es keine
+   Verkäufe in der Sprache des Angebots gibt (grau, „andere Sprache“)
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog

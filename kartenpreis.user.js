@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.1.1
+// @version      0.1.2
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -18,7 +18,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.1.1 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.1.2 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -215,9 +215,13 @@
   const GENERIC = new Set(['ex', 'gx', 'v', 'vmax', 'vstar', 'vunion', 'break', 'prime', 'lv', 'x', 'delta', 'star', 'mega', 'm', 'team', 's', 'of', 'the', 'de', 'der', 'die', 'das', 'von', 'und', 'and', 'trainer', 'energie', 'energy', 'pokemon', 'tag', 'team']);
   const CODE_STOP = new Set(['ex', 'mew', 'go', 'sc', 'll', 'ds', 'mf', 'mc', 'm', 's', 'pr', 'np', 'bs', 'e', 'v', 'pop', 'cel', 'dp', 'tg', 'gg', 'rc', 'sv', 'svk', 'svp', 'mep', 'dex', 'mega']);
   // Nachdrucke alter Karten mit Originalnummer (Celebrations 2021, 30 Jahre 2026)
-  const CLASSIC_RE = /classic\s*collection|klassische\s*(sammlung|kollektion)/;
-  const REPRINT_RE = /classic\s*collection|klassische\s*(sammlung|kollektion)|\bcelebrations?\b|\b25th\b|\b30th\b|\b30\s*jahre\b/;
-  const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b/;
+  const CLASSIC_RE = /classic\s*coll\w*|clsc\.?\s*coll\w*|klassische\s*(sammlung|kollektion)/;
+  const REPRINT_WORD = /\bceleb\w*|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
+  const REPRINT_RE = new RegExp(CLASSIC_RE.source + '|' + REPRINT_WORD.source);
+  const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b|\bceleb\b|\b25\s*jahre\b/;
+  const slashDens = n => [...n.matchAll(/\d\s*\/\s*[a-z]{0,3}(\d{2,3})(?![0-9])/g)].map(m => parseInt(m[1], 10));
+  // Nachdruck-Titel: „Classic Collection“ oder „Celebrations/25th/30th“ mit Originalnummer (nicht der Nummer des Hauptsets)
+  const isReprintTitle = (n, mainDens) => CLASSIC_RE.test(n) || (REPRINT_WORD.test(n) && slashDens(n).some(d => !mainDens.has(d)));
   const isClassicSet = s => /classic collection/i.test(s.en || '');
   const PROMO_SETS = { svp: 'svp', swsh: 'swshp', sm: 'smp', smp: 'smp', xy: 'xyp', xyp: 'xyp', bw: 'bwp', bwp: 'bwp', hgss: 'hgssp', dp: 'dpp', dpp: 'dpp', mep: 'mep' };
 
@@ -238,6 +242,13 @@
         if (nw.length && (nw.join('').length >= 4 || /^\d{3}$/.test(nw.join('')))) db.names.push({ s, nw });
       }
     }
+    // Karten ohne deutschen Namen (z. B. Celebrations Classic Collection): häufigsten DE-Namen derselben EN-Karte übernehmen
+    const deOf = new Map();
+    for (const s of index.sets) if (s.g === 'i') for (const c of s.k) if (c[1] && c[2]) {
+      const m = deOf.get(c[1]) || new Map(); m.set(c[2], (m.get(c[2]) || 0) + 1); deOf.set(c[1], m);
+    }
+    for (const s of index.sets) if (s.g === 'i') for (const c of s.k) if (c[1] && !c[2] && deOf.has(c[1])) c[2] = [...deOf.get(c[1])].sort((a, b) => b[1] - a[1])[0][0];
+    db.mainDens = new Set(index.sets.filter(s => s.id === 'cel25' || s.id === '30th').flatMap(s => [s.o, s.t]).filter(Boolean));
     return db;
   }
 
@@ -308,16 +319,27 @@
       if (nameSets.size) refs.push({ local: num, sets: [...nameSets].map(s => ({ s, base: 35 })), kind: 'setname+#' });
       if (promoWord) for (const id of ['svp', 'mep', 'SV-P']) { const s = db.byId.get(id); if (s && okGroup(s)) refs.push({ local: num, sets: [{ s, base: 25 }], kind: 'promo?' }); }
     }
+    // nackte Zahl + Set-Name („Glurak VSTAR 174 … Brilliant Stars“), nicht die Note hinter dem Grader
+    if (nameSets.size) w.forEach((t, i) => {
+      if (/^\d{1,3}$/.test(t) && !(i > 0 && (GRADERS[w[i - 1]] || GRADE_FILL.has(w[i - 1])))) refs.push({ local: t, sets: [...nameSets].map(s => ({ s, base: 30 })), kind: 'setname+zahl' });
+    });
+    // Sondernummer ohne Nenner („#SV107“, „TG03“, „GG44“, „RC5“)
+    for (const t of new Set(w)) {
+      if (!/^[a-z]{1,4}\d{1,3}$/.test(t) || db.byCode.has(t)) continue;
+      const sets = db.sets.filter(okGroup).filter(s => s.k.some(c => normId(c[0]) === normId(t)));
+      if (sets.length && sets.length <= 12) refs.push({ local: t, sets: sets.map(s => ({ s, base: 30 })), kind: 'sondernummer' });
+    }
 
     // „Classic Collection“: Nachdruck mit Originalnummer → Karte über den Namen im Nachdruck-Set suchen
-    const classic = CLASSIC_RE.test(n);
+    const classic = isReprintTitle(n, db.mainDens);
+    let classicRefs = 0;
     if (classic) {
       const w30 = Y30_RE.test(n), w25 = Y25_RE.test(n);
       for (const s of db.sets.filter(s => okGroup(s) && isClassicSet(s))) {
         const is30 = (s.r || '') >= '2026';
         const pref = w30 && !w25 ? is30 : (w25 && !w30 ? !is30 : null);
         if (pref === false) continue;
-        for (const c of s.k) if (nameScore([c[1], c[2]], wset, n) >= 0.5) refs.push({ local: c[0], sets: [{ s, base: 55 + (pref === null && is30 ? 2 : 0) }], kind: 'classic collection' });
+        for (const c of s.k) if (nameScore([c[1], c[2]], wset, n) >= 0.5) { refs.push({ local: c[0], sets: [{ s, base: 55 + (pref === null && is30 ? 2 : 0) }], kind: 'classic collection' }); classicRefs++; }
       }
     }
 
@@ -332,7 +354,7 @@
         if (nameSets.has(s)) score += 10;
         if (codeHits.some(h => h.sets.includes(s))) score += 8;
         if (group && s.g === group) score += 5;
-        if (classic && !isClassicSet(s)) score -= 20;
+        if (classicRefs && !isClassicSet(s)) score -= 20;
         cands.push({ s, c, score, ns, base, kind: r.kind });
       }
     }
@@ -349,7 +371,8 @@
       ok: accept,
       unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
       reason: accept ? null : 'Treffer zu unsicher',
-      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, released: best.s.r || null, classic: isClassicSet(best.s) },
+      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
+      mainDens: [...db.mainDens],
       card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
       tcgdexId: `${best.s.id}-${best.c[0]}`,
       tcgdexLang: best.s.g === 'j' ? 'ja' : 'en',
@@ -492,17 +515,21 @@
     const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     if (p.game === 'pokemon' && match && match.ok) {
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
-      const num = match.card.localId.replace(/^([A-Z]*)0+(\d)/i, '$1$2');
+      const num = match.card.localId; // wie gedruckt („023“, „SM211“, „TG03“)
       const den = match.set.total && /^\d+$/.test(match.card.localId) ? `${match.card.localId}/${String(match.set.total).padStart(match.card.localId.length, '0')}` : null;
       const qs = [];
       if (match.set.classic) {
-        if (p.lang === 'de') qs.push(J([nm(match.card.de), 'classic collection', gradeTxt]));
-        qs.push(J([nm(match.card.en), 'classic collection', gradeTxt]));
+        for (const k of (match.set.released || '') >= '2026' ? ['classic collection', '30th'] : ['celebrations', 'classic collection']) {
+          if (p.lang === 'de') qs.push(J([nm(match.card.de), k, gradeTxt]));
+          qs.push(J([nm(match.card.en), k, gradeTxt]));
+        }
         return [...new Set(qs)];
       }
       if (p.lang === 'de') qs.push(J([nm(match.card.de), num, gradeTxt]));
       qs.push(J([nm(match.card.en), num, gradeTxt]));
       if (den) qs.push(J([den, gradeTxt]));
+      // Promos schreiben Verkäufer sehr unterschiedlich („SM211“, „SM 211“, „#211“) → breite Suche, Nummer prüft der Filter
+      if (Object.values(PROMO_SETS).includes(match.set.id) || match.set.id === 'SV-P') qs.push(J([nm(p.lang === 'de' ? match.card.de : match.card.en), 'promo', gradeTxt]));
       return [...new Set(qs)];
     }
     if (p.game === 'onepiece' && p.opCode) {
@@ -527,7 +554,9 @@
   }
 
   // Filter für verkaufte Treffer: gleicher Grader + gleiche Note (bzw. ungegradet), gleiche Karte, passende Sprache
-  function soldFilter(p, match) {
+  function soldFilter(p, match, opts) {
+    const anyLang = !!(opts && opts.anyLang);
+    const mainDens = new Set((match && match.mainDens) || []);
     const g = p.grading;
     const tp = p.game === 'topps' ? toppsParts(p) : null;
     return function (title) {
@@ -538,7 +567,7 @@
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
       if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
-        if (!CLASSIC_RE.test(q.n)) return false;
+        if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
         const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
         if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
@@ -548,6 +577,9 @@
         const nums = [...q.n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
         const digits = id.replace(/^[A-Z]+(?=\d)/, '');
         if (!nums.includes(id) && !nums.includes(digits) && !nums.some(x => x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x))) return false;
+        // steht im Treffer „Nummer/Gesamt“, muss die Gesamtzahl zum Set passen (4/102 ≠ 4/25)
+        const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
+        if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
       }
       if (tp) {
         if (tp.surname && !q.n.replace(/[^a-z ]/g, ' ').split(' ').includes(tp.surname.replace(/[^a-z]/g, ''))) return false;
@@ -556,7 +588,7 @@
         if (tp.auto !== /\b(auto|autograph\w*|autogramm\w*)\b/.test(q.n)) return false;
       }
       // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
-      if (p.game !== 'topps') {
+      if (p.game !== 'topps' && !anyLang) {
         if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang) return false; }
         else if (q.lang && q.lang !== 'en') return false;
       }
@@ -613,7 +645,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.1.1';
+  const VERSION = 'v0.1.2';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -714,7 +746,7 @@
   // eBay „verkaufte Artikel“ (nur eingeloggt sichtbar → im eigenen Safari, gleiche Domain)
   function ebaySold(query) {
     return cached(`sold:${query}`, 12 * H, async () => {
-      if (!IS_EBAY) throw new NoCache('nur auf ebay.de');
+      if (!IS_EBAY) { if (typeof KPC_TEST_SOLD === 'function') return KPC_TEST_SOLD(query); throw new NoCache('nur auf ebay.de'); } // Testseite
       const url = `/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
       let r;
       try { r = await limit(() => fetch(url, { credentials: 'include' })); } catch (e) { throw new NoCache('login'); }
@@ -741,16 +773,21 @@
 
   async function soldValue(r) {
     const filter = E.soldFilter(r.p, r.pokemon);
-    const hits = [];
+    const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
+    const hits = [], alt = [];
+    const add = (arr, it) => { if (!arr.some(h => h.url === it.url && h.price === it.price)) arr.push(it); };
     let used = null;
     for (const q of r.queries || []) {
       const res = await ebaySold(q);
       used = used || q;
-      for (const it of res.items) if (filter(it.title) && !hits.some(h => h.url === it.url && h.price === it.price)) hits.push(it);
+      for (const it of res.items) { if (filter(it.title)) add(hits, it); else if (loose(it.title)) add(alt, it); }
       if (hits.length >= 5) { used = q; break; }
     }
-    const prices = hits.filter(h => !h.offer).map(h => h.price);
-    return { n: prices.length, median: E.median(prices), min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null, items: hits.slice(0, 6), query: used || (r.queries || [])[0] };
+    const stats = arr => {
+      const prices = arr.filter(h => !h.offer).map(h => h.price);
+      return { n: prices.length, median: E.median(prices), min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null, items: arr.slice(0, 6) };
+    };
+    return { ...stats(hits), alt: stats(alt), query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -768,7 +805,7 @@
 .kpc-panel .kpc-h{font-weight:700;margin-bottom:3px}
 .kpc-panel table{border-collapse:collapse;margin:3px 0}
 .kpc-panel td{padding:1px 10px 1px 0;vertical-align:top}
-.kpc-panel td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.kpc-panel td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .kpc-panel .kpc-note{color:#6e6e73;font-size:11.5px;margin-top:4px}
 .kpc-panel a{color:#0654ba;text-decoration:underline}
 .kpc-panel .kpc-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
@@ -918,9 +955,17 @@
           if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`, [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), footer()], load);
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
-        const list = s.items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag)' : ''), h('td', null, fmt(it.price))));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag)' : ''), h('td', null, fmt(it.price))));
+        const list = rows(s.items);
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
-        if (!s.n) return ui.set('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
+        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
+        const openSet = (...a) => { ui.set(...a); ui.open(); };
+        if (!s.n && s.alt.n) return openSet('wait',
+          [`${label} · `, h('b', null, `eBay ${fmt(s.alt.median)}`), ` (${s.alt.n}) · andere Sprache`],
+          [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
+            h('div', null, `Zum Vergleich: Median aus ${s.alt.n} Verkäufen derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}. Englische Slabs sind meist teurer als deutsche.`),
+            h('table', null, rows(s.alt.items)), links, footer(`Suche „${s.query}“`)]);
+        if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
         const v = E.verdict(offerVal, s.median);
         const few = s.n < 3;
         ui.set(v && !few ? v.color : 'wait',
