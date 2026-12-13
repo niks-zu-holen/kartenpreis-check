@@ -7,7 +7,19 @@ if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED) window.KPC_TEST_KA = true
   if (qs.has('ohne-io')) delete window.IntersectionObserver; // verdeckter Browser-Bereich: sofort alles bewerten
   if (qs.has('neu')) Object.keys(localStorage).filter(k => k.startsWith('kpc:')).forEach(k => localStorage.removeItem(k));
   window.__ebayCalls = [];
+  // ?verkauft=mew → Verkäufe wie am iPhone (14.12., Mew ex 30C 152 PSA 10); ?verkauft=mew7 → dazu 2 ältere Verkäufe
+  const MEW = [['7. Dez. 2026', 'Mew ex 152/128 30C Pokémon EN Illustration Rare PSA 10', 349, true],
+    ['3. Dez. 2026', 'Mew ex 152/128 30C Pokémon EN Illustration Rare PSA 10', 349, true],
+    ['3. Dez. 2026', '2026 Pokémon Mew ex 152/128 Special Illustration Rare PSA 10', 299.99],
+    ['3. Dez. 2026', 'Mew ex 152/128 30C Pokémon EN Illustration Rare PSA 10', 380],
+    ['29. Nov. 2026', 'Pokemon PSA 10 Mew ex 30C 152/128 Special Illustration Rare', 380]];
+  const MEW_ALT = [['20. Nov. 2026', 'Mew ex 152/128 30C Pokémon EN PSA 10', 410], ['25. Nov. 2026', 'Mew ex 152/128 30C Pokémon PSA 10', 400]]; // absichtlich unsortiert
+  const soldRows = rows => `<html><body><ul class="srp-results">${rows.map(([d, t, p, offer], i) =>
+    `<li class="s-card"><div class="s-card__title"><span>${t}</span></div><span class="s-card__price">${offer ? '<s>' : ''}EUR ${p.toFixed(2).replace('.', ',')}${offer ? '</s>' : ''}</span>` +
+    `<span>Verkauft am ${d}</span><a href="/itm/${600 + i}">x</a></li>`).join('')}</ul></body></html>`;
   const soldHtml = q => {
+    if (qs.get('verkauft') === 'mew') return soldRows(MEW);
+    if (qs.get('verkauft') === 'mew7') return soldRows(MEW.concat(MEW_ALT));
     const rows = [['Deutsch', 300], ['Deutsch', 320], ['Deutsch', 340], ['Englisch', 410], ['Japanisch', 150]].map(([lang, p], i) =>
       `<li class="s-card"><div class="s-card__title"><span>Pokemon ${q} ${lang} Nr${i}</span></div><span class="s-card__price">EUR ${p},00</span>` +
       `<span>Verkauft am 10. Dez. 2026</span><a href="/itm/${900 + i}">x</a></li>`).join('');

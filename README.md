@@ -5,7 +5,7 @@ Sammelkarten-Angebote auf **eBay.de** und **Kleinanzeigen** den **europäischen 
 
 - **Pokémon RAW:** Cardmarket-Preise (Trend, Ø 30/7 Tage, ab-Preis) über [TCGdex](https://tcgdex.dev), Karten auf DE/EN/JP
 - **One Piece RAW:** offizielle Cardmarket-Preisliste (täglich)
-- **Slabs (PSA, CGC, BGS, AOG …) und Topps:** Median der **verkauften** Angebote auf eBay.de (dazu muss man bei eBay eingeloggt sein)
+- **Slabs (PSA, CGC, BGS, AOG …) und Topps:** Durchschnitt der **letzten 5 verkauften** Angebote auf eBay.de, ohne Preisvorschläge (dazu muss man bei eBay eingeloggt sein)
 - **Zustand** (NM, EX, GD, PL, Poor) wird erkannt und per Abschlag geschätzt
 
 Das Etikett ist grün, wenn das Angebot mehr als 10 % unter dem Markt liegt, gelb bei ±10 % und rot darüber.

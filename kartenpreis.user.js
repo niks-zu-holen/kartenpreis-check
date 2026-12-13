@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.4.1
+// @version      0.4.2
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen und Vinted.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -27,7 +27,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.4.1 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.4.2 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -726,7 +726,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.4.1';
+  const VERSION = 'v0.4.2';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -986,6 +986,16 @@
     return items;
   }
 
+  // „7. Dez. 2026“ / „29. Nov 2026“ → Zeitstempel (Reihenfolge der Verkäufe, auch über zwei Suchen hinweg)
+  const DE_MON = { jan: 0, feb: 1, mär: 2, mar: 2, mrz: 2, apr: 3, mai: 4, jun: 5, jul: 6, aug: 7, sep: 8, okt: 9, nov: 10, dez: 11 };
+  function soldTime(d) {
+    const m = /(\d{1,2})\.?\s*([A-Za-zäÄ]+)\.?\s*(\d{4})/.exec(d || '');
+    const mon = m && DE_MON[m[2].slice(0, 3).toLowerCase()];
+    return mon == null ? 0 : new Date(+m[3], mon, +m[1]).getTime();
+  }
+  // Marktwert = Durchschnitt der letzten (höchstens) 5 Verkäufe (Nutzer-Entscheid 14.12.: „die letzten 3–5 Verkäufe
+  // zusammenrechnen“). Verkäufe per Preisvorschlag zählen nicht: eBay zeigt dort nur den alten Angebotspreis.
+  const SOLD_RECENT = 5;
   async function soldValue(r, cacheOnly) {
     const filter = E.soldFilter(r.p, r.pokemon);
     const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
@@ -1004,8 +1014,13 @@
       if (hits.length >= 5) { used = q; break; }
     }
     const stats = arr => {
-      const prices = arr.filter(h => !h.offer).map(h => h.price);
-      return { n: prices.length, median: E.median(prices), min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null, items: arr.slice(0, 6) };
+      arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => x[0]); // neueste zuerst
+      const counted = arr.filter(h => !h.offer);
+      const recent = counted.slice(0, SOLD_RECENT), prices = recent.map(h => h.price);
+      const value = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length * 100) / 100 : null;
+      const lastUsed = recent.length ? arr.indexOf(recent[recent.length - 1]) : -1;
+      return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
+        items: arr.slice(0, Math.min(8, Math.max(lastUsed + 1, 3))) };
     };
     return { ...stats(hits), alt: stats(alt), query: used || (r.queries || [])[0] };
   }
@@ -1262,22 +1277,23 @@
         show(s, open);
       };
       const show = (s, open) => {
-        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag)' : ''), h('td', null, fmt(it.price))));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag, nicht gezählt)' : ''), h('td', null, fmt(it.price))));
         const list = rows(s.items);
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
         const openSet = (...a) => { ui.set(...a); if (open) ui.open(); };
         if (!s.n && s.alt.n) return openSet('wait',
-          [`${label} · `, h('b', null, `eBay ${fmt(s.alt.median)}`), ` (${s.alt.n}) · andere Sprache`],
+          [`${label} · `, h('b', null, `eBay ${fmt(s.alt.value)}`), ` (${s.alt.n}) · andere Sprache`],
           [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
-            h('div', null, `Zum Vergleich: Median aus ${s.alt.n} Verkäufen derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
+            h('div', null, `Zum Vergleich: Durchschnitt der letzten ${s.alt.n} Verkäufe derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
             h('table', null, rows(s.alt.items)), links, footer(`Suche „${s.query}“`)]);
         if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
-        const v = E.verdict(offerVal, s.median);
+        const v = E.verdict(offerVal, s.value);
         const few = s.n < 3;
         ui.set(v && !few ? v.color : 'wait',
-          [`${label} · `, h('b', null, `eBay ${fmt(s.median)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : ''],
-          [h('div', { class: 'kpc-h' }, `Median aus ${s.n} Verkäufen auf eBay.de${few ? ' (wenig Daten)' : ''}`),
+          [`${label} · `, h('b', null, `eBay ${fmt(s.value)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : ''],
+          [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
+            s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
             h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}`), h('table', null, list),
             ...shipNote,
             r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`) : null,
@@ -1592,10 +1608,10 @@
     await shared.set('holen_done', Date.now());
     const label = slabLabel(r.p);
     const offer = E.parsePrice(job.p || '');
-    const v = s && s.n && offer && !offer.range ? E.verdict(offer.value, s.median) : null;
+    const v = s && s.n && offer && !offer.range ? E.verdict(offer.value, s.value) : null;
     const txt = !s ? `${label} · keine Verkäufe gelesen`
-      : s.n ? `${label} · eBay ${fmt(s.median)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
-      : s.alt.n ? `${label} · eBay ${fmt(s.alt.median)} (${s.alt.n}) · andere Sprache` : `${label} · keine passenden Verkäufe`;
+      : s.n ? `${label} · eBay ${fmt(s.value)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
+      : s.alt.n ? `${label} · eBay ${fmt(s.alt.value)} (${s.alt.n}) · andere Sprache` : `${label} · keine passenden Verkäufe`;
     // Safari lässt den Tab nicht per Skript schließen (am iPhone 14.12.); Zurückwischen schließt ihn und springt zum Angebot
     say(h('div', { class: 'kpc-ocr-t' }, txt), h('div', null, h('b', null, `Gespeichert ✓ Zurück zu ${back}: vom linken Rand nach rechts wischen.`)),
       'Dort steht der Wert dann schon am Etikett. Die Verkäufe kannst du dir vorher hier ansehen.');

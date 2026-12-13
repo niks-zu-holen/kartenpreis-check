@@ -12,7 +12,7 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 |---|---|---|---|
 | **Pokémon RAW** | TCGdex-API: deutsche und englische Kartennamen, Set und Nummer, dazu **Cardmarket-Preise** (Trend, Ø 1/7/30 Tage, ab-Preis), täglich aktualisiert | kostenlos, kein Schlüssel, vom iPhone direkt abrufbar | ✅ „Glurak-ex 199/165 (151)“: Trend 314,49 €, Ø 30 Tage 308,08 € |
 | **One Piece RAW** | Offizielle **Cardmarket-Preisliste** (Gratis-Download, täglich gegen 02:45 neu) und Produktliste | kostenlos | ✅ 13.338 Karten. Versionen (Normal, Parallel, Manga, EN/JP) lassen sich über Set-Code und Datum trennen |
-| **Slabs** (PSA/CGC/BGS/AOG) | **eBay.de, verkaufte Artikel** (letzte 90 Tage), daraus der Median | kostenlos | ✅ erreichbar, aber **nur eingeloggt** (eBay verlangt dafür inzwischen ein Login). Läuft deshalb im eigenen Safari auf dem iPhone |
+| **Slabs** (PSA/CGC/BGS/AOG) | **eBay.de, verkaufte Artikel** (letzte 90 Tage), daraus der Durchschnitt der letzten 5 Verkäufe (bis v0.4.1 Median) | kostenlos | ✅ erreichbar, aber **nur eingeloggt** (eBay verlangt dafür inzwischen ein Login). Läuft deshalb im eigenen Safari auf dem iPhone |
 | **Topps** (RAW + Slabs) | eBay.de, verkaufte Artikel | kostenlos | Cardmarket führt keine Sportkarten |
 
 **Nicht kostenlos oder ungeeignet:** Cardmarket-API (nur für Profi-Verkäufer), PriceCharting und Card Ladder
@@ -114,6 +114,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Antippen, gemeinsame Drosselung). Abweisung (403/Sperre/Captcha) oder fehlende Anmeldung → offsite_off:Vinted
    30 Tage, keine eBay-Pause, Ausweichweg „eBay-Wert holen“ mit Grund. Kleinanzeigen bleibt beim Link.
    OFFEN: am iPhone prüfen, ob eBay die Abfrage von Vinted aus annimmt.
+   v0.4.2 (Nutzer 14.12., Mew ex 30C 152 PSA 10 auf Vinted: Median 380 € obwohl günstigere Verkäufe → „die letzten
+   3–5 Verkäufe zusammenrechnen“): eBay-Wert = Durchschnitt der neuesten (höchstens) 5 Verkäufe, sortiert nach
+   Verkaufsdatum (auch über beide Suchen); Preisvorschläge zählen nicht (eBay zeigt nur den alten Angebotspreis).
+   Beispiel: 299,99 + 380 + 380 → 353,33 € statt 380 €.
    Danach: Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
