@@ -9,6 +9,7 @@
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
   const IS_EBAY = /(^|\.)ebay\.de$/.test(location.hostname);
+  const IS_KA = /(^|\.)kleinanzeigen\.de$/.test(location.hostname) || typeof KPC_TEST_KA !== 'undefined'; // Testseite
 
   // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
   const idb = (() => {
@@ -28,18 +29,38 @@
       set: (k, v) => run('readwrite', s => s.put(v, k)).catch(() => undefined),
     };
   })();
+  // Speicher der Userscripts-App: für alle Seiten gemeinsam (eBay-Werte und eBay-Drosselung gelten auf eBay und Kleinanzeigen)
+  const shared = (() => {
+    const g = typeof GM !== 'undefined' && GM && GM.getValue && GM.setValue ? GM : null;
+    if (!g) return idb;
+    return {
+      get: k => Promise.resolve(g.getValue('kpc:' + k)).then(v => (v == null ? undefined : JSON.parse(v))).catch(() => undefined),
+      set: (k, v) => Promise.resolve(g.setValue('kpc:' + k, JSON.stringify(v))).catch(() => undefined),
+      async clean(prefix, maxAge) { // alte Einträge löschen (höchstens einmal am Tag)
+        if (!g.listValues || !g.deleteValue) return;
+        const last = await this.get('clean_at');
+        if (last && Date.now() - last < 24 * H) return;
+        await this.set('clean_at', Date.now());
+        for (const k of await g.listValues()) {
+          if (!k.startsWith('kpc:' + prefix)) continue;
+          const rec = await this.get(k.slice(4));
+          if (!rec || !(Date.now() - rec.t < maxAge)) await g.deleteValue(k);
+        }
+      },
+    };
+  })();
   const mem = new Map(), inflight = new Map();
   class NoCache extends Error {}
-  function cached(key, maxAge, load) {
+  function cached(key, maxAge, load, store = idb) {
     const m = mem.get(key);
     if (m && Date.now() - m.t < maxAge) return Promise.resolve(m.v);
     if (inflight.has(key)) return inflight.get(key);
     const p = (async () => {
-      const hit = await idb.get(key);
+      const hit = await store.get(key);
       if (hit && Date.now() - hit.t < maxAge) { mem.set(key, hit); return hit.v; }
       try {
         const v = await load();
-        const rec = { t: Date.now(), v }; mem.set(key, rec); idb.set(key, rec);
+        const rec = { t: Date.now(), v }; mem.set(key, rec); store.set(key, rec);
         return v;
       } catch (e) {
         if (hit && !(e instanceof NoCache)) return hit.v; // lieber alte Daten als gar keine
@@ -51,20 +72,29 @@
   }
 
   // ───────────── Netz: GM.xmlHttpRequest (ohne CORS-Grenzen), sonst fetch ─────────────
-  function gmRequest(url) {
-    const gm = (typeof GM !== 'undefined' && GM && GM.xmlHttpRequest) ? GM.xmlHttpRequest
-      : (typeof GM_xmlhttpRequest !== 'undefined' ? GM_xmlhttpRequest : null);
+  const gmXhr = () => (typeof GM !== 'undefined' && GM && GM.xmlHttpRequest) ? GM.xmlHttpRequest.bind(GM)
+    : (typeof GM_xmlhttpRequest !== 'undefined' ? GM_xmlhttpRequest : null);
+  // Antwort mit Status und Endadresse (nach Weiterleitungen)
+  function gmRaw(url) {
+    const gm = gmXhr();
     if (!gm) return null;
     return new Promise((res, rej) => {
       const done = r => {
         if (!r) return;
-        if (r.status >= 200 && r.status < 300) res(r.responseText != null ? r.responseText : r.response);
-        else rej(new Error('HTTP ' + r.status));
+        res({ status: r.status, url: r.finalUrl || r.responseURL || url, text: r.responseText != null ? r.responseText : (typeof r.response === 'string' ? r.response : '') , raw: r.response });
       };
       try {
-        const ret = gm({ method: 'GET', url, timeout: 45000, onload: done, onerror: () => rej(new Error('Netzwerkfehler')), ontimeout: () => rej(new Error('Zeitüberschreitung')) });
+        const ret = gm({ method: 'GET', url, timeout: 45000, anonymous: false, withCredentials: true, onload: done, onerror: () => rej(new Error('Netzwerkfehler')), ontimeout: () => rej(new Error('Zeitüberschreitung')) });
         if (ret && typeof ret.then === 'function') ret.then(done, rej);
       } catch (e) { rej(e); }
+    });
+  }
+  function gmRequest(url) {
+    const p = gmRaw(url);
+    if (!p) return null;
+    return p.then(r => {
+      if (r.status >= 200 && r.status < 300) return r.text || r.raw;
+      throw new Error('HTTP ' + r.status);
     });
   }
   async function get(url, type) {
@@ -110,12 +140,21 @@
   const EBAY_GAP = 8000, EBAY_PER_HOUR = 20, EBAY_PAUSE = 2 * H;
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  const ebayState = async () => (await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
+  // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
+  const ebayState = async () => (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
   async function ebayPause(reason) {
     const st = await ebayState();
     st.pausedAt = Date.now(); st.pausedUntil = st.pausedAt + EBAY_PAUSE; st.reason = reason || 'unbekannt';
-    await idb.set('ebay_state', st);
+    await shared.set('ebay_state', st);
     return st.pausedUntil;
+  }
+  // eBay-Abfrage: auf ebay.de direkt (gleiche Seite, mit Anmeldung), anderswo über die Userscripts-App
+  function ebayRequest(path) {
+    if (typeof KPC_TEST_FETCH === 'function') return KPC_TEST_FETCH(path); // Testseite
+    if (IS_EBAY) return fetch(path, { credentials: 'include' });
+    const p = gmRaw('https://www.ebay.de' + path);
+    if (!p) throw new NoCache('nur auf ebay.de');
+    return p.then(x => ({ status: x.status, ok: x.status >= 200 && x.status < 300, url: x.url, text: async () => x.text }));
   }
   let ebayChain = Promise.resolve();
   function ebayFetch(url) {
@@ -128,11 +167,10 @@
       const wait = st.times.length ? st.times[st.times.length - 1] + EBAY_GAP - now : 0;
       if (wait > 0) await new Promise(res => setTimeout(res, wait));
       st.times.push(Date.now());
-      await idb.set('ebay_state', st);
-      const doFetch = typeof KPC_TEST_FETCH === 'function' ? KPC_TEST_FETCH : u => fetch(u, { credentials: 'include' }); // Testseite
+      await shared.set('ebay_state', st);
       let r;
-      try { r = await doFetch(url); } catch (e) { throw new NoCache('netz'); }
-      if (/signin/.test(r.url || '')) throw new NoCache('login');
+      try { r = await ebayRequest(url); } catch (e) { throw (e instanceof NoCache ? e : new NoCache('netz')); }
+      if (/signin|\/login/.test(r.url || '')) throw new NoCache('login');
       const text = await r.text();
       // Sperre: Prüfseite (Captcha), Status 403/429/5xx oder Sperrtext ohne Suchergebnisse (der Text allein könnte in Vorlagen stecken)
       const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
@@ -147,24 +185,27 @@
   }
 
   // nur im Speicher nachsehen (keine Anfrage an eBay)
-  async function peek(key, maxAge) {
+  async function peek(key, maxAge, store = idb) {
     const m = mem.get(key);
     if (m && Date.now() - m.t < maxAge) return m.v;
-    const hit = await idb.get(key);
+    const hit = await store.get(key);
     if (hit && Date.now() - hit.t < maxAge) { mem.set(key, hit); return hit.v; }
     return undefined;
   }
   async function ebaySoldCached(query) {
-    const v = await peek(`sold:${query}`, 12 * H);
+    const v = await peek(`sold:${query}`, 12 * H, shared);
     if (v === undefined) throw new NoCache('nicht gespeichert');
     return v;
   }
   function ebaySold(query) {
     return cached(`sold:${query}`, 12 * H, async () => {
-      if (!IS_EBAY && typeof KPC_TEST_FETCH !== 'function') { if (typeof KPC_TEST_SOLD === 'function') return KPC_TEST_SOLD(query); throw new NoCache('nur auf ebay.de'); } // Testseite
+      if (!IS_EBAY && typeof KPC_TEST_FETCH !== 'function') { // Testseite oder fremde Seite ohne Userscripts-App
+        if (typeof KPC_TEST_SOLD === 'function') return KPC_TEST_SOLD(query);
+        if (!gmXhr()) throw new NoCache('nur auf ebay.de');
+      }
       const url = `/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
       const doc = new DOMParser().parseFromString(await ebayFetch(url), 'text/html');
-      if (doc.querySelector('form[action*="signin"], #signin-form')) throw new NoCache('login');
+      if (doc.querySelector('form[action*="signin"], #signin-form, input#userid')) throw new NoCache('login');
       const items = [];
       for (const li of doc.querySelectorAll('li.su-item-card, li.s-item, li.s-card')) {
         const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
@@ -177,10 +218,10 @@
         const all = li.textContent || '';
         const d = /Verkauft\s+(?:am\s+)?(\d{1,2}\.?\s*[A-Za-zäöü]+\.?\s*\d{4})/.exec(all);
         const a = li.querySelector('a[href*="/itm/"]');
-        items.push({ title, price: price.value, date: d ? d[1] : null, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough'), url: a ? a.href.split('?')[0] : null });
+        items.push({ title, price: price.value, date: d ? d[1] : null, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough'), url: a ? new URL(a.getAttribute('href'), 'https://www.ebay.de').href.split('?')[0] : null }); // auch von Kleinanzeigen aus auf ebay.de
       }
       return { items };
-    });
+    }, shared); // gemeinsam für eBay und Kleinanzeigen
   }
 
   async function soldValue(r, cacheOnly) {
@@ -294,8 +335,11 @@
     const r = E.analyze(L.title, ctx);
     const p = r.p;
     const offerVal = offer && !offer.range ? offer.value : null;
+    const tag = L.auction ? ' (Gebot)' : L.vb ? ' (VB)' : ''; // Auktion bzw. Kleinanzeigen-Verhandlungsbasis
     const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand ${fmt(offerVal + ship.value)}`) : null,
-      L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null];
+      L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
+      L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
+      L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null];
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
       if (L.mode === 'item') {
@@ -326,7 +370,7 @@
       const value = pr.ref * factor;
       const v = E.verdict(offerVal, value);
       const vintage = !p.cond && m.set.released && m.set.released < '2004'; // WOTC-Ära: selten Near Mint
-      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', v ? ` · ${pctTxt(v)}${L.auction ? ' (Gebot)' : ''}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : ''];
+      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', v ? ` · ${pctTxt(v)}${tag}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : ''];
       return ui.set(v ? v.color : 'wait', pill, [
         h('div', { class: 'kpc-h' }, cardTxt),
         h('table', null,
@@ -366,7 +410,7 @@
         const value = m.chosen.trend != null ? m.chosen.trend * factor : null;
         const v = E.verdict(offerVal, value);
         return ui.set(v && !m.unsure ? v.color : (v ? v.color : 'wait'),
-          [h('b', null, `CM ${fmt(value)}`), ` ${m.chosen.label.split(' ')[0]}`, v ? ` · ${pctTxt(v)}${L.auction ? ' (Gebot)' : ''}` : '', m.unsure ? ' ?' : ''],
+          [h('b', null, `CM ${fmt(value)}`), ` ${m.chosen.label.split(' ')[0]}`, v ? ` · ${pctTxt(v)}${tag}` : '', m.unsure ? ' ?' : ''],
           [head, versions, m.unsure === 'version' ? h('div', { class: 'kpc-note' }, 'Version nicht eindeutig: steht „Alt Art“, „Parallel“ oder „Manga“ nicht im Titel, nehme ich die normale Version.') : null, ...extra]);
       }
       return ui.set('wait', [`${m.rangeLabel}: `, h('b', null, `${fmt(m.rangeOnly[0])} – ${fmt(m.rangeOnly[1])}`)],
@@ -377,11 +421,21 @@
     if (r.queries && r.queries.length) {
       const g = p.grading;
       const label = g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte');
+      const soldLink = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay ansehen'));
       const load = async (open = true) => {
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
         let s;
         try { s = await soldValue(r); } catch (e) {
-          if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`, [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), footer()], load);
+          if (e instanceof NoCache && /login/.test(e.message) && !IS_EBAY) await shared.set('ebay_nologin', Date.now()); // 24 h nicht mehr von hier fragen
+          if (e instanceof NoCache && /login/.test(e.message)) {
+            ui.set('wait', `${label} · ${IS_EBAY ? 'bei eBay einloggen' : 'eBay-Werte nur auf eBay'}`, [h('div', null, IS_EBAY
+              ? 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'
+              : 'eBay gibt verkaufte Artikel nur mit Anmeldung heraus, und die kommt von dieser Seite aus nicht mit. Werte, die du auf eBay schon geladen hast, erscheinen hier automatisch.'), soldLink, footer()],
+              IS_EBAY ? load : null);
+            if (!IS_EBAY) ui.open(); // fremde Seite: erneutes Fragen bringt nichts → Erklärung zeigen
+            return;
+          }
+          if (e instanceof NoCache && /nur auf ebay/.test(e.message)) { ui.set('wait', `${label} · eBay-Werte nur auf eBay`, [soldLink, footer()]); return ui.open(); }
           const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
           if (until) {
             const st = await ebayState();
@@ -410,7 +464,7 @@
         const v = E.verdict(offerVal, s.median);
         const few = s.n < 3;
         ui.set(v && !few ? v.color : 'wait',
-          [`${label} · `, h('b', null, `eBay ${fmt(s.median)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${L.auction ? ' (Gebot)' : ''}` : '', few ? ' · wenig Daten' : ''],
+          [`${label} · `, h('b', null, `eBay ${fmt(s.median)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : ''],
           [h('div', { class: 'kpc-h' }, `Median aus ${s.n} Verkäufen auf eBay.de${few ? ' (wenig Daten)' : ''}`),
             h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}`), h('table', null, list),
             ...shipNote,
@@ -421,8 +475,12 @@
       // schon geladene Werte (12 h gespeichert) sofort zeigen, ohne eBay zu fragen
       const saved = await soldValue(r, true).catch(() => null);
       if (saved) return show(saved, false);
-      // Artikelseite: automatisch laden (gedrosselt), Suchliste: nur per Antippen
-      if (L.mode === 'item') return load(false);
+      // fremde Seite, auf der eBay die Anmeldung schon abgelehnt hat: eBay gar nicht erst fragen
+      const noLogin = !IS_EBAY && await shared.get('ebay_nologin');
+      if (noLogin && Date.now() - noLogin < 24 * H) return ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
+        [h('div', null, 'Von hier aus gibt eBay keine Verkäufe heraus (Anmeldung fehlt). Werte, die du auf eBay geladen hast, erscheinen hier automatisch.'), soldLink, footer()]);
+      // eBay-Artikelseite: automatisch laden (gedrosselt); Suchlisten und andere Seiten: nur per Antippen
+      if (L.mode === 'item' && (IS_EBAY || typeof KPC_TEST_EBAY_SEITE !== 'undefined')) return load(false); // (Test: eBay-Artikelseite nachgebaut)
       return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
     }
 
@@ -584,8 +642,57 @@
     run({ title: o.title, priceText: o.price ? `${o.price} €` : '', shipText: o.ship ? `${o.ship} € Versand` : null, anchor: box.lastChild, mode: 'item', auction: !!o.auction, hint: searchHint() });
   }
 
+  // ───────────── Kleinanzeigen ─────────────
+  // Suchliste: Handy (li.adlist--item) und Computer (article[data-adid]); Anzeige: #vip-ad-… (Handy) bzw. #viewad-… (Computer)
+  function kaHint() {
+    let q = ''; try { q = decodeURIComponent(location.pathname).toLowerCase(); } catch (e) { q = location.pathname.toLowerCase(); }
+    if (/pok[eé]mon/.test(q)) return { game: 'pokemon' };
+    if (/one[-\s]?piece/.test(q)) return { game: 'onepiece' };
+    if (/topps/.test(q)) return { game: 'topps' };
+    return null;
+  }
+  const KA_PRICE_ONLY = /^\s*((\d{1,3}(\.\d{3})*|\d+)(,\d{2})?\s*€(\s*VB)?|VB|Zu verschenken)\s*$/i;
+  // „1.800 € VB“ → „1.800,00 €“ (Kleinanzeigen nennt meist ganze Euro) + Kennzeichen VB
+  function kaPrice(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    const m = /(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?\s*€/.exec(t);
+    return { priceText: m ? `${m[1]},${m[2] || '00'} €` : '', vb: /\bVB\b/.test(t) };
+  }
+  function kaResults() {
+    const hint = kaHint();
+    for (const el of document.querySelectorAll('li.adlist--item[data-adid]:not([data-kpc]), article[data-adid]:not([data-kpc]), article.aditem:not([data-kpc])')) {
+      el.setAttribute('data-kpc', '1');
+      if (el.closest('.kpc') || el.parentElement.closest('[data-kpc]')) continue;
+      const t = el.querySelector('.adlist--item--boldtitle a, h3 a, h2 a, .text-module-begin a, a.ellipsis');
+      const pr = el.querySelector('.adlist--item--price, .aditem-main--middle--price-shipping--price')
+        || [...el.querySelectorAll('p, div, span')].find(x => !x.children.length && KA_PRICE_ONLY.test(x.textContent));
+      if (!t || !pr) continue;
+      const title = t.textContent.replace(/\s+/g, ' ').trim();
+      if (!title) continue;
+      const pp = kaPrice(pr.textContent);
+      const anchor = pr.closest('.aditem-main--middle--price-shipping') || (pr.parentElement.matches('div.flex') ? pr.parentElement : pr);
+      const L = { title, priceText: pp.priceText, shipText: null, anchor, mode: 'list', hint, vb: pp.vb };
+      if (io) { el.__kpc = L; io.observe(el); } else run(L);
+    }
+  }
+  let kaKey = null;
+  function kaItem() {
+    const key = location.pathname;
+    if (kaKey === key) return;
+    const tEl = document.querySelector('#vip-ad-title, #viewad-title');
+    if (!tEl) return; // Seite noch nicht fertig
+    kaKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    const pEl = document.querySelector('#vip-ad-price, #viewad-price');
+    const shipEl = document.querySelector('.ad-keydetails--shipping-header, .boxedarticle--details--shipping');
+    const anchor = (pEl && pEl.closest('.ad-keydetails--price-and-shipping, .boxedarticle--flex--container')) || pEl || tEl;
+    const pp = kaPrice(pEl ? pEl.textContent : '');
+    run({ title: tEl.textContent.replace(/\s+/g, ' ').trim(), priceText: pp.priceText, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', vb: pp.vb, hint: kaHint() });
+  }
+
   // ───────────── Start ─────────────
   function scan() {
+    if (IS_KA) { if (/^\/s-anzeige\//.test(location.pathname) || document.querySelector('#vip-ad-title, #viewad-title')) kaItem(); else kaResults(); return; }
     if (/\/itm\//.test(location.pathname)) itemPage();
     else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
   }
@@ -593,7 +700,8 @@
   const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
   function start() {
     if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40)); return; } // eBay-Sperrseite: nichts weiter abfragen
-    if (/^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
+    if (IS_EBAY && /^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
+    if (shared.clean) setTimeout(() => shared.clean('sold:', 24 * H).catch(() => {}), 5000); // alte eBay-Werte aufräumen
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

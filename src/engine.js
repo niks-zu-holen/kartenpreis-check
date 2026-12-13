@@ -630,7 +630,7 @@
     if (p.game === 'onepiece' && ctx.opDb) r.onepiece = matchOnePiece(p, ctx.opDb);
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
     const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
-    if (slabOk && (r.kind === 'graded' || p.game === 'topps' || (p.game === 'pokemon' && r.pokemon && !r.pokemon.ok))) r.queries = soldQueries(p, r.pokemon);
+    if (slabOk && (r.kind === 'graded' || p.game === 'topps' || (p.game === 'pokemon' && r.pokemon && !r.pokemon.ok && !/keine Kartennummer/.test(r.pokemon.reason || '')))) r.queries = soldQueries(p, r.pokemon); // ohne Nummer (Figur, Shirt, „Glurak Holo“) keine eBay-Suche
     return r;
   }
 

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test: Kleinanzeigen-Suchliste (Nachbau Handy + Computer)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; color: #1d1d1f; }
+  h1 { font-size: 15px; padding: 10px; margin: 0; background: #f2f2f2; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .adlist--item { border-bottom: 1px solid #e5e5e5; padding: 10px; }
+  .adlist--item--info { font-size: 12px; color: #888; display: flex; justify-content: space-between; }
+  .adlist--item--boldtitle a { color: #1d1d1f; font-size: 15px; }
+  .adlist--item--description { font-size: 12px; color: #666; }
+  .adlist--item--price { font-weight: 700; margin-top: 4px; }
+  article { border-bottom: 1px solid #e5e5e5; padding: 12px; display: flex; }
+  .flex { display: flex; } .flex-col { flex-direction: column; }
+  h3 { margin: 4px 0; font-size: 16px; }
+</style>
+</head>
+<body>
+<h1>Handy-Ansicht (li.adlist--item)</h1>
+<ul id="handy"></ul>
+<h1>Computer-Ansicht (article[data-adid])</h1>
+<div id="pc"></div>
+<script>
+  const handy = [
+    ['Pokemon Glurak 2006 EX Crystal Guardians PSA 7 STAMP', '1.800 € VB'],
+    ['pokemon karte glurak xy121 promo deutsch exzellent 2016', '75 €'],
+    ['Glurak Vmax SV107/SV122 Englisch Pokemon', '120 € VB'],
+    ['Pokemon Figur Glurak', '190 €'],
+    ['❎️105 Karten! + XXL V/VMAX/VSTAR/EX mit 15 seltene Holos/Rares & Pikachu, Evoli Bundle↩️ 100% Original', '19 €'],
+    ['Pokémon TCG Glurak ex 199/165 – 151 SIR, Deutsch', '250 €'],
+  ];
+  const pc = [
+    ['PSA 9 Charizard V SWSH050 Pokemon Karte', '115 €', ''],
+    ['POKEMON MEGA CHARIZARD X EX 223/193 MA JP PSA 10', '75 €', ''],
+    ['Blitza ex PRE 153/131 PSA 9 | Prismatische Entwicklungen Pokemon', '295 €', ''],
+    ['Pokemon Tausch Team Rockets Mewtwo EX Psa 10 Japanisch', 'VB', ''],
+    ['POKEMON BIRTHDAY PIKACHU-HOLO BLACK STAR in PSA 9', '1.499 € VB', '1.689 €'],
+  ];
+  document.getElementById('handy').innerHTML = handy.map(([t, p], i) => `<li data-href="/s-anzeige/x/${100 + i}" class="j-adlistitem adlist--item" data-adid="${100 + i}">
+    <div class="adlist--item--descarea"><div class="adlist--item--info"><div class="adlist--item--info--location"> Wenden </div><div class="adlist--item--info--date"> Heute, 22:03 </div></div>
+    <strong class="adlist--item--boldtitle"><a href="/s-anzeige/x/${100 + i}">${t}</a></strong>
+    <div class="adlist--item--description"><div class="description-preview"> Ich verkaufe hier … </div></div>
+    <div class="adlist--item--price">${p}</div></div></li>`).join('');
+  document.getElementById('pc').innerHTML = pc.map(([t, p, alt], i) => `<article class="flex justify-between p-medium" data-adid="${200 + i}" data-href="/s-anzeige/y/${200 + i}">
+    <div class="z-raised flex grow flex-col overflow-hidden pl-medium"><div class="mb-xsmall flex items-start justify-between text-bodyRegular"><div><span>59939 Olsberg</span></div><div><span>Heute, 23:32</span></div></div>
+    <div class="flex flex-col"><h3 class="mb-xsmall line-clamp-2 text-title3 font-strong"><a href="/s-anzeige/y/${200 + i}">${t}</a></h3>
+    <p class="mb-xsmall text-bodyRegular text-onSurfaceSubdued">Ich verkaufe hier meine professionell bewertete Pokemon-Karte. 1 Karte, Versand 5 € ...</p>
+    <div class="flex"><p class="my-xsmall text-title3 font-strong text-secondary">${p}</p>${alt ? `<p class="line-through">${alt}</p>` : ''}</div></div>
+    <div><p class="flex"><span class="mr-xsmall inline-flex">Direkt kaufen</span><span class="mr-xsmall inline-flex">Versand möglich</span></p></div></div></article>`).join('');
+</script>
+<script src="gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body>
+</html>

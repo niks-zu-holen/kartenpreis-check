@@ -1,7 +1,7 @@
 # Kartenpreis-Check
 
 Ein Userscript für Safari auf dem iPhone (und jeden Desktop-Browser mit Userscript-Erweiterung). Es setzt neben
-Sammelkarten-Angebote auf eBay.de den **europäischen Marktwert**:
+Sammelkarten-Angebote auf **eBay.de** und **Kleinanzeigen** den **europäischen Marktwert**:
 
 - **Pokémon RAW:** Cardmarket-Preise (Trend, Ø 30/7 Tage, ab-Preis) über [TCGdex](https://tcgdex.dev), Karten auf DE/EN/JP
 - **One Piece RAW:** offizielle Cardmarket-Preisliste (täglich)
@@ -15,13 +15,24 @@ Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
 1. App **Userscripts** aus dem App Store installieren (kostenlos).
 2. Einstellungen → Apps → Safari → Erweiterungen → **Userscripts** einschalten und unter „Berechtigungen“ für
-   `ebay.de` **erlauben**.
+   `ebay.de` und `kleinanzeigen.de` **erlauben** (oder „Andere Websites: Erlauben“).
 3. In Safari diese Adresse öffnen und im Userscripts-Menü (Puzzle-Symbol in der Adressleiste) **Installieren** tippen:
    `https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js`
 
 Updates kommen über dieselbe Adresse.
 
-## Kurzbefehl für die eBay-App
+## Kleinanzeigen
+
+- Suchliste und Anzeige, am iPhone wie am Computer. RAW-Karten (Pokémon, One Piece) bekommen sofort den Cardmarket-Wert,
+  „VB“ wird als „(VB)“ markiert (verglichen wird der angegebene Preis).
+- Slabs und Topps: „Verkaufswert laden ▸“ antippen. Die eBay-Abfrage läuft über die Userscripts-App und zählt zur selben
+  Drosselung wie auf eBay (8 s Abstand, 20 pro Stunde, 2 h Pause bei Sperre). Gibt eBay von dort keine Verkäufe heraus
+  (Anmeldung fehlt), fragt das Skript 24 Stunden lang von Kleinanzeigen aus gar nicht mehr und zeigt nur den Link.
+- Werte, die auf eBay geladen wurden, erscheinen auf Kleinanzeigen automatisch (gemeinsamer Speicher, 12 h).
+- Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
+- Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).
+
+## Kurzbefehl für die eBay-App (und Kleinanzeigen-App)
 
 Userscripts laufen nur in Safari. Der Kurzbefehl öffnet ein Angebot aus der eBay-App in Safari; du startest ihn per
 Tippen auf die iPhone-Rückseite (**Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen**).
