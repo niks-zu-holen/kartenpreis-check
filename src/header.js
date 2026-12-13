@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.2.2
+// @version      0.3.0
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay und Kleinanzeigen.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -17,7 +17,6 @@
 // @connect      api.tcgdex.net
 // @connect      downloads.s3.cardmarket.com
 // @connect      raw.githubusercontent.com
-// @connect      www.ebay.de
 // @run-at       document-end
 // @inject-into  content
 // @noframes

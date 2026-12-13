@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: eBay-Verkaufsliste (eBay-Wert holen)</title>
+<style>body{font-family:system-ui,sans-serif;margin:0}ul{list-style:none;padding:0;margin:0}.s-card{border-bottom:1px solid #ddd;padding:12px}.s-card__price{font-weight:700}</style></head>
+<body>
+<!-- Nachbau einer eBay-Suche „verkaufte Artikel“ (Pfad enthält /sch/ wie auf ebay.de). Aufruf mit ?_nkw=…&LH_Sold=1 und
+     optional #kpc-holen=… (vom Kleinanzeigen-Etikett). Der gemeinsame Speicher (localStorage) ist derselbe wie auf den
+     Kleinanzeigen-Testseiten. window.close() wird nur vermerkt. ?wenig → nur 2 Verkäufe (2. Suche wird abgefragt). -->
+<main><ul class="srp-results" id="liste"></ul></main>
+<script>
+  window.KPC_TEST_HOLEN = true;
+  window.__closed = false; window.close = () => { window.__closed = true; };
+  const qs = new URLSearchParams(location.search);
+  const q = qs.get('_nkw') || '';
+  const rows = (qs.has('wenig') ? [['Japanisch', 140], ['Englisch', 400]] : [['Japanisch', 140], ['Japanisch', 150], ['Japanisch', 165], ['Japanisch', 130], ['Japanisch', 155], ['Englisch', 410]]);
+  document.getElementById('liste').innerHTML = rows.map(([lang, p], i) =>
+    `<li class="s-card"><div class="s-card__title"><span>Pokemon ${q} ${lang} Nr${i}</span></div><span class="s-card__price">EUR ${p},00</span>` +
+    `<span>Verkauft am ${10 - i}. Dez. 2026</span><a href="/itm/${700 + i}">x</a></li>`).join('');
+  window.KPC_CALLS = [];
+  window.KPC_TEST_FETCH = async url => { // 2. Suche (gedrosselt) – simuliert
+    const q2 = new URLSearchParams(url.split('?')[1]).get('_nkw');
+    KPC_CALLS.push(q2);
+    const items = [['Japanisch', 160], ['Japanisch', 170]].map(([lang, p], i) => `<li class="s-card"><div class="s-card__title"><span>Pokemon ${q2} ${lang} B${i}</span></div><span class="s-card__price">EUR ${p},00</span><a href="/itm/${800 + i}">x</a></li>`).join('');
+    return { ok: true, status: 200, url, text: async () => `<ul class="srp-results">${items}</ul>` };
+  };
+</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>

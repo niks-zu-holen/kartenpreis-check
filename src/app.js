@@ -143,9 +143,8 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const EBAY_LIKE = IS_EBAY || typeof KPC_TEST_FETCH === 'function' || typeof KPC_TEST_EBAY_SEITE !== 'undefined'; // (Testseiten simulieren eBay)
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
   const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : location.hostname;
-  const OFFSITE_OFF = 30 * 24 * H; // nach einer Abweisung von einer fremden Seite: 30 Tage von dort keine eBay-Abfragen
   async function ebayState() {
     const st = (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
     st.strikes = (st.strikes || []).filter(t => Date.now() - t < 24 * H); // Abweisungen der letzten 24 h
@@ -171,24 +170,12 @@
     st.pausedUntil = 0; // die gezählten Abweisungen bleiben: weist eBay wieder ab, wird die nächste Pause länger
     await shared.set('ebay_state', st);
   }
-  // Hat eBay eine Abfrage von dieser (fremden) Seite abgewiesen? Eine Pause ohne Herkunftsangabe (bis v0.2.0) aus den
-  // letzten 24 h gilt vorsichtshalber als Abweisung von hier.
-  async function offsiteOff() {
-    if (EBAY_LIKE) return null;
-    let off = await shared.get('ebay_offsite_off');
-    if (!off) {
-      const st = await ebayState();
-      if (st.pausedAt && !st.site && Date.now() - st.pausedAt < 24 * H) { off = { t: st.pausedAt, reason: st.reason || 'unbekannt' }; await shared.set('ebay_offsite_off', off); }
-    }
-    return off && Date.now() - off.t < OFFSITE_OFF ? off : null;
-  }
-  // eBay-Abfrage: auf ebay.de direkt (gleiche Seite, mit Anmeldung), anderswo über die Userscripts-App
+  // eBay-Abfrage nur auf ebay.de selbst (gleiche Seite, mit Anmeldung). Von fremden Seiten weist eBay ab (403, 13.12.):
+  // dort holt „eBay-Wert holen“ den Wert über einen eBay-Tab.
   function ebayRequest(path) {
     if (typeof KPC_TEST_FETCH === 'function') return KPC_TEST_FETCH(path); // Testseite
     if (IS_EBAY) return fetch(path, { credentials: 'include' });
-    const p = gmRaw('https://www.ebay.de' + path);
-    if (!p) throw new NoCache('nur auf ebay.de');
-    return p.then(x => ({ status: x.status, ok: x.status >= 200 && x.status < 300, url: x.url, text: async () => x.text }));
+    throw new NoCache('nur auf ebay.de');
   }
   let ebayChain = Promise.resolve();
   function ebayFetch(url) {
@@ -210,7 +197,6 @@
       const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
         : (r.status === 403 || r.status === 429 || r.status >= 500) ? `Status ${r.status}`
         : (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text)) ? 'Sperrseite' : null;
-      if (reason && !EBAY_LIKE) { await shared.set('ebay_offsite_off', { t: Date.now(), reason }); throw new NoCache('offsite'); } // fremde Seite: nur von hier abschalten
       if (reason) throw new NoCache('pause:' + await ebayPause(reason));
       if (!r.ok) throw new NoCache(`eBay-Fehler ${r.status}`); // anderer Fehler: nicht pausieren, nicht speichern
       return text;
@@ -234,29 +220,34 @@
   }
   function ebaySold(query) {
     return cached(`sold:${query}`, 12 * H, async () => {
-      if (!IS_EBAY && typeof KPC_TEST_FETCH !== 'function') { // Testseite oder fremde Seite ohne Userscripts-App
-        if (typeof KPC_TEST_SOLD === 'function') return KPC_TEST_SOLD(query);
-        if (!gmXhr()) throw new NoCache('nur auf ebay.de');
+      if (!IS_EBAY && typeof KPC_TEST_FETCH !== 'function') { // Testseite oder fremde Seite
+        if (typeof KPC_TEST_SOLD === 'function' && EBAY_LIKE) return KPC_TEST_SOLD(query);
+        throw new NoCache('nur auf ebay.de');
       }
       const url = `/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
       const doc = new DOMParser().parseFromString(await ebayFetch(url), 'text/html');
-      if (doc.querySelector('form[action*="signin"], #signin-form, input#userid')) throw new NoCache('login');
-      const items = [];
-      for (const li of doc.querySelectorAll('li.su-item-card, li.s-item, li.s-card')) {
-        const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
-        const pr = li.querySelector('.su-item-card__price, .s-item__price, .s-card__price');
-        if (!t || !pr) continue;
-        const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
-        if (!title || /Shop on eBay/i.test(title)) continue;
-        const price = E.parsePrice(pr.textContent);
-        if (!price || price.range) continue;
-        const all = li.textContent || '';
-        const d = /Verkauft\s+(?:am\s+)?(\d{1,2}\.?\s*[A-Za-zäöü]+\.?\s*\d{4})/.exec(all);
-        const a = li.querySelector('a[href*="/itm/"]');
-        items.push({ title, price: price.value, date: d ? d[1] : null, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough'), url: a ? new URL(a.getAttribute('href'), 'https://www.ebay.de').href.split('?')[0] : null }); // auch von Kleinanzeigen aus auf ebay.de
-      }
-      return { items };
+      if (isSignin(doc)) throw new NoCache('login');
+      return { items: soldItems(doc) };
     }, shared); // gemeinsam für eBay und Kleinanzeigen
+  }
+  const isSignin = doc => !!doc.querySelector('form[action*="signin"], #signin-form, input#userid');
+  // verkaufte Angebote aus einer eBay-Suchergebnisseite lesen (abgefragt oder die gerade offene Seite)
+  function soldItems(doc) {
+    const items = [];
+    for (const li of doc.querySelectorAll('li.su-item-card, li.s-item, li.s-card')) {
+      const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
+      const pr = li.querySelector('.su-item-card__price, .s-item__price, .s-card__price');
+      if (!t || !pr) continue;
+      const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
+      if (!title || /Shop on eBay/i.test(title)) continue;
+      const price = E.parsePrice(pr.textContent);
+      if (!price || price.range) continue;
+      const all = li.textContent || '';
+      const d = /Verkauft\s+(?:am\s+)?(\d{1,2}\.?\s*[A-Za-zäöü]+\.?\s*\d{4})/.exec(all);
+      const a = li.querySelector('a[href*="/itm/"]');
+      items.push({ title, price: price.value, date: d ? d[1] : null, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough'), url: a ? new URL(a.getAttribute('href'), 'https://www.ebay.de').href.split('?')[0] : null }); // Links gelten auch auf Kleinanzeigen
+    }
+    return items;
   }
 
   async function soldValue(r, cacheOnly) {
@@ -358,7 +349,32 @@
   function cmSearchUrl(game, q) {
     return `https://www.cardmarket.com/de/${game === 'onepiece' ? 'OnePiece' : 'Pokemon'}/Products/Search?searchString=${encodeURIComponent(q)}`;
   }
-  function soldUrl(q) { return `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1&_sop=13`; }
+  function soldUrl(q) { return `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`; }
+  const slabLabel = p => { const g = p.grading; return g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte'); };
+
+  // ───────────── „eBay-Wert holen“: von fremden Seiten über einen eBay-Tab ─────────────
+  // Von Kleinanzeigen & Co. weist eBay Abfragen des Skripts ab (403). Stattdessen öffnest du die eBay-Verkaufsliste in einem
+  // neuen Safari-Tab (Link lange drücken → „In neuem Tab öffnen“, sonst startet die eBay-App). Das Skript liest die offene
+  // Seite dort aus (keine eigene Abfrage), speichert den Wert im gemeinsamen Speicher und schließt den Tab; zurück auf der
+  // Ursprungsseite steht der Wert sofort am Etikett.
+  const HOLEN_MARK = '#kpc-holen=';
+  const normQ = q => String(q || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const holenJob = L => ({ t: L.title, g: (L.hint && L.hint.game) || null, s: SITE, p: L.priceText || null });
+  const holenUrl = (L, q) => soldUrl(q) + HOLEN_MARK + encodeURIComponent(JSON.stringify(holenJob(L)));
+  // Etiketten, die auf einen Wert aus dem eBay-Tab warten: beim Zurückkehren (Tab wieder sichtbar) neu nachsehen
+  const waiting = new Set();
+  let doneSeen = null;
+  async function checkWaiting(force) {
+    if (!waiting.size || document.visibilityState === 'hidden') return;
+    const done = await shared.get('holen_done');
+    if (!force && done === doneSeen) return;
+    doneSeen = done;
+    for (const f of [...waiting]) f();
+  }
+  document.addEventListener('visibilitychange', () => checkWaiting(true));
+  window.addEventListener('pageshow', () => checkWaiting(true));
+  window.addEventListener('focus', () => checkWaiting(true));
+  setInterval(() => checkWaiting(false), 3000); // falls Safari beim Zurückkehren kein Ereignis meldet
 
   // ───────────── Bewertung eines Angebots ─────────────
   async function evaluate(L, ui) {
@@ -455,29 +471,15 @@
 
     // Slabs, Topps und nicht zugeordnete Karten → eBay-Verkäufe
     if (r.queries && r.queries.length) {
-      const g = p.grading;
-      const label = g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte');
+      const label = slabLabel(p);
       const soldLink = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay ansehen'));
-      const showOff = (off, open) => {
-        ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
-          [h('div', null, `eBay hat am ${new Date(off.t).toLocaleDateString('de-DE')} um ${clock(off.t)} eine Abfrage von ${SITE} aus abgewiesen (${off.reason}). Damit eBay dich nicht sperrt, fragt das Skript eBay von hier aus nicht mehr. Auf eBay selbst läuft alles normal weiter, und Werte, die du dort geladen hast, erscheinen hier automatisch.`), soldLink, footer()]);
-        if (open) ui.open();
-      };
       const load = async (open = true) => {
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
         let s;
         try { s = await soldValue(r); } catch (e) {
-          if (e instanceof NoCache && /login/.test(e.message) && !IS_EBAY) await shared.set('ebay_nologin', Date.now()); // 24 h nicht mehr von hier fragen
-          if (e instanceof NoCache && /login/.test(e.message)) {
-            ui.set('wait', `${label} · ${IS_EBAY ? 'bei eBay einloggen' : 'eBay-Werte nur auf eBay'}`, [h('div', null, IS_EBAY
-              ? 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'
-              : 'eBay gibt verkaufte Artikel nur mit Anmeldung heraus, und die kommt von dieser Seite aus nicht mit. Werte, die du auf eBay schon geladen hast, erscheinen hier automatisch.'), soldLink, footer()],
-              IS_EBAY ? load : null);
-            if (!IS_EBAY) ui.open(); // fremde Seite: erneutes Fragen bringt nichts → Erklärung zeigen
-            return;
-          }
+          if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`,
+            [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), soldLink, footer()], load);
           if (e instanceof NoCache && /nur auf ebay/.test(e.message)) { ui.set('wait', `${label} · eBay-Werte nur auf eBay`, [soldLink, footer()]); return ui.open(); }
-          if (e instanceof NoCache && e.message === 'offsite') return showOff(await offsiteOff() || { t: Date.now(), reason: '?' }, open);
           const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
           if (until) {
             const st = await ebayState();
@@ -525,12 +527,20 @@
       // schon geladene Werte (12 h gespeichert) sofort zeigen, ohne eBay zu fragen
       const saved = await soldValue(r, true).catch(() => null);
       if (saved) return show(saved, false);
-      // fremde Seite, auf der eBay die Anmeldung schon abgelehnt hat: eBay gar nicht erst fragen
-      const off = await offsiteOff();
-      if (off) return showOff(off, false);
-      const noLogin = !IS_EBAY && await shared.get('ebay_nologin');
-      if (noLogin && Date.now() - noLogin < 24 * H) return ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
-        [h('div', null, 'Von hier aus gibt eBay keine Verkäufe heraus (Anmeldung fehlt). Werte, die du auf eBay geladen hast, erscheinen hier automatisch.'), soldLink, footer()]);
+      // fremde Seite (Kleinanzeigen …): eBay nicht selbst fragen, sondern den Wert über einen eBay-Tab holen
+      if (!EBAY_LIKE) {
+        const recheck = async () => {
+          const s = await soldValue(r, true).catch(() => null);
+          if (s) { waiting.delete(recheck); show(s, true); }
+        };
+        waiting.add(recheck);
+        const mark = () => shared.set('holen', { at: Date.now(), q: r.queries[0], ...holenJob(L) }); // falls eBay die Markierung im Link entfernt
+        return ui.set('wait', [`${label} · `, h('b', null, 'eBay-Wert holen ▸')], [
+          h('div', null, 'Link ', h('b', null, 'lange drücken → „In neuem Tab öffnen“'), ' (normales Antippen startet die eBay-App). Das Skript liest auf eBay die Verkäufe aus, schließt den Tab, und der Wert steht dann hier.'),
+          h('div', { class: 'kpc-links' }, h('a', { href: holenUrl(L, r.queries[0]), target: '_blank', rel: 'noopener', on: { contextmenu: mark, touchstart: mark } }, `eBay-Verkäufe öffnen: „${r.queries[0]}“`)),
+          h('div', { class: 'kpc-note' }, 'Klappt, wenn du in Safari bei eBay angemeldet bist. Geholte Werte bleiben 12 Stunden gespeichert und gelten auch auf eBay.'),
+          footer()], () => { mark(); ui.open(); });
+      }
       // eBay-Artikelseite: automatisch laden (gedrosselt); Suchlisten und andere Seiten: nur per Antippen
       if (L.mode === 'item' && (IS_EBAY || typeof KPC_TEST_EBAY_SEITE !== 'undefined')) return load(false); // (Test: eBay-Artikelseite nachgebaut)
       return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
@@ -742,6 +752,64 @@
     run({ title: tEl.textContent.replace(/\s+/g, ' ').trim(), priceText: pp.priceText, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', vb: pp.vb, hint: kaHint() });
   }
 
+  // ───────────── eBay: Verkaufsliste für „eBay-Wert holen“ auslesen ─────────────
+  function holenBox() {
+    injectCss();
+    const body = h('div');
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, 'Kartenpreis-Check · eBay-Wert holen'), body, footer());
+    (document.querySelector('main, #mainContent') || document.body).prepend(box);
+    window.scrollTo(0, 0);
+    return (...kids) => body.replaceChildren(...kids.flat().filter(x => x != null && x !== false).map(x => x.nodeType ? x : h('div', null, x)));
+  }
+  async function holenFind() {
+    const q = new URLSearchParams(location.search).get('_nkw');
+    let job = null;
+    if (location.hash.startsWith(HOLEN_MARK)) { try { job = JSON.parse(decodeURIComponent(location.hash.slice(HOLEN_MARK.length))); } catch (e) { /* unlesbar */ } }
+    if (!job) { // Markierung von eBay entfernt (z. B. nach der Anmeldung): vorgemerktes Angebot nehmen
+      const m = await shared.get('holen');
+      if (m && Date.now() - m.at < 30 * 60e3 && normQ(m.q) === normQ(q)) job = m;
+    }
+    return job && job.t && q ? { ...job, q } : null;
+  }
+  async function holenStart(html) {
+    const job = await holenFind();
+    if (!job) return;
+    const back = job.s || 'Kleinanzeigen';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const say = holenBox();
+    if (isSignin(doc)) return say('eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte hier bei eBay anmelden; danach liest das Skript die Liste aus.');
+    history.replaceState(null, '', location.pathname + location.search); // Markierung weg: Neuladen schließt nicht noch einmal
+    await shared.set('holen', null);
+    say(`Angebot: „${job.t}“ – Verkäufe werden ausgelesen …`);
+    const hint = job.g ? { game: job.g } : null;
+    const pre = E.parse(job.t, hint), ctx = { hint };
+    if (pre.game === 'pokemon' || (!pre.game && job.g === 'pokemon')) ctx.pokemonDb = await pokemonDb();
+    if (pre.game === 'onepiece') ctx.opDb = await opDb();
+    const r = E.analyze(job.t, ctx);
+    const q = (r.queries || []).find(x => normQ(x) === normQ(job.q));
+    if (!q) return say(`Die Suche passt nicht mehr zum Angebot „${job.t}“ (geändert?). Wert nicht übernommen.`);
+    const rec = { t: Date.now(), v: { items: soldItems(doc) } }; // die offene Seite: keine eigene Abfrage
+    mem.set(`sold:${q}`, rec); await shared.set(`sold:${q}`, rec);
+    let s = null;
+    try { s = await soldValue(r); } catch (e) { s = await soldValue(r, true).catch(() => null); } // ggf. 2. Suche (gedrosselt); gesperrt → mit dem Gelesenen
+    await shared.set('holen_done', Date.now());
+    const label = slabLabel(r.p);
+    const offer = E.parsePrice(job.p || '');
+    const v = s && s.n && offer && !offer.range ? E.verdict(offer.value, s.median) : null;
+    const txt = !s ? `${label} · keine Verkäufe gelesen`
+      : s.n ? `${label} · eBay ${fmt(s.median)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
+      : s.alt.n ? `${label} · eBay ${fmt(s.alt.median)} (${s.alt.n}) · andere Sprache` : `${label} · keine passenden Verkäufe`;
+    const head = h('div', { class: 'kpc-ocr-t' }, txt);
+    let stay = false;
+    const stayBtn = h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); stay = true; say(head, `Gespeichert. Bei ${back} steht der Wert schon; hier kannst du die Verkäufe ansehen.`); } } }, 'Hier bleiben');
+    say(head, `Gespeichert – zurück zu ${back} …`, stayBtn);
+    await new Promise(ok => setTimeout(ok, 1800));
+    if (stay) return;
+    window.close(); // geht, weil der Tab nur diese eine Seite hat
+    await new Promise(ok => setTimeout(ok, 700));
+    if (!stay) say(head, `Gespeichert. Safari lässt diesen Tab nicht automatisch schließen: bitte Tab schließen (Tabs-Symbol → ✕). Bei ${back} steht der Wert dann schon.`);
+  }
+
   // ───────────── Start ─────────────
   function scan() {
     if (IS_KA) { if (/^\/s-anzeige\//.test(location.pathname) || document.querySelector('#vip-ad-title, #viewad-title')) kaItem(); else kaResults(); return; }
@@ -751,7 +819,15 @@
   let pending = false;
   const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
   function start() {
-    if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40)); return; } // eBay-Sperrseite: nichts weiter abfragen
+    if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { // eBay-Sperrseite: nichts weiter abfragen
+      ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40));
+      if (location.hash.startsWith(HOLEN_MARK)) holenBox()('eBay zeigt gerade eine Sperrseite, der Wert konnte nicht gelesen werden. Bitte später noch einmal versuchen.');
+      return;
+    }
+    if ((IS_EBAY || typeof KPC_TEST_HOLEN !== 'undefined') && /\/sch\//.test(location.pathname)) { // Verkaufsliste, evtl. für „eBay-Wert holen“
+      const html = document.documentElement.outerHTML; // vor den eigenen Etiketten
+      holenStart(html).catch(e => holenBox()('Fehler: ' + (e && e.message || e)));
+    }
     if (IS_EBAY && /^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
     if (shared.clean) setTimeout(() => shared.clean('sold:', 24 * H).catch(() => {}), 5000); // alte eBay-Werte aufräumen
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }

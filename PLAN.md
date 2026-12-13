@@ -95,6 +95,13 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.2.2 (Nutzer: „Gerne“ zum Umbau des 2-h-Schutzes): Pause gestaffelt 15 min → 1 h → 4 h (Abweisungen der letzten 24 h),
    Knopf „Pause aufheben und jetzt fragen“ (eine Abfrage, Zählung bleibt), Abweisungen von Kleinanzeigen pausieren eBay
    nicht mehr (nur Abschaltung von dort); die Kleinanzeigen-Pause vom 13.12. 23:50 gilt auf eBay nicht mehr.
+   v0.3.0 (Nutzer 14.12.: „diese Methode generell als Alternative … auslesen und direkte Zurückleitung zum Angebot“):
+   „eBay-Wert holen“ für alle fremden Seiten. Etikett → Link lange drücken → „In neuem Tab öffnen“; der eBay-Tab liest
+   die offene Verkaufsliste aus (Markierung #kpc-holen=… im Link, sonst Vormerkung „holen“ im gemeinsamen Speicher,
+   30 min), ggf. 2. Suche gedrosselt, speichert sold:<Suche>, schließt sich (window.close, Tab hat nur eine Seite);
+   das Ursprungs-Etikett aktualisiert sich beim Zurückkehren (visibilitychange + alle 3 s „holen_done“). Keine
+   eBay-Abfragen mehr über die Userscripts-App. Test: test/sch/verkauft.html.
+   OFFEN: am iPhone prüfen, ob Safari den Tab schließt und zum Angebot zurückspringt.
    Danach: Vinted, Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog

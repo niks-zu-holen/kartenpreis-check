@@ -33,12 +33,13 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
 
 - Suchliste und Anzeige, am iPhone wie am Computer. RAW-Karten (Pokémon, One Piece) bekommen sofort den Cardmarket-Wert,
   „VB“ wird als „(VB)“ markiert (verglichen wird der angegebene Preis).
-- Slabs und Topps: „Verkaufswert laden ▸“ antippen. Die eBay-Abfrage läuft über die Userscripts-App und zählt zur selben
-  Drosselung wie auf eBay (8 s Abstand, 20 pro Stunde). Gibt eBay von dort keine Verkäufe heraus
-  (Anmeldung fehlt), fragt das Skript 24 Stunden lang von Kleinanzeigen aus gar nicht mehr und zeigt nur den Link.
-  Weist eBay eine Abfrage von Kleinanzeigen ab (Sperre, 403), fragt das Skript von dort 30 Tage lang gar nicht mehr
-  (am iPhone so geschehen, 13.12.); eBay selbst wird dadurch nicht pausiert.
-- Werte, die auf eBay geladen wurden, erscheinen auf Kleinanzeigen automatisch (gemeinsamer Speicher, 12 h).
+- Slabs und Topps: **„eBay-Wert holen ▸“** antippen, dann den Link darin **lange drücken → „In neuem Tab öffnen“**
+  (normales Antippen startet die eBay-App). Im eBay-Tab liest das Skript die offene Verkaufsliste aus (keine eigene
+  Abfrage), speichert den Wert und schließt den Tab; zurück im Angebot steht der Wert sofort am Etikett. Lässt Safari
+  den Tab nicht schließen, steht oben ein Hinweis – dann den Tab von Hand schließen.
+- Warum so: eBay weist Abfragen des Skripts von Kleinanzeigen aus ab (Status 403, am iPhone 13.12.). Das Skript fragt
+  eBay deshalb nur auf ebay.de selbst. Gilt auch für alle weiteren Seiten (Vinted, Whatnot, Shops).
+- Geholte und auf eBay geladene Werte gelten überall (gemeinsamer Speicher, 12 h).
 - Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
 - Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).
 
