@@ -1,0 +1,92 @@
+# Kartenpreis-Check fürs iPhone
+
+**Ziel:** Beim Stöbern auf eBay und anderen Plattformen am iPhone steht direkt neben jedem Angebot der aktuelle
+**europäische Marktwert**. Das gilt für **Pokémon, One Piece und Topps**, für **RAW-Karten** (mit passendem Zustand) und
+für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
+
+---
+
+## Schritt 1: Datenquellen (geprüft am 13.12.2026) ✅
+
+| Bereich | Quelle | Kosten | Ergebnis des Tests |
+|---|---|---|---|
+| **Pokémon RAW** | TCGdex-API: deutsche und englische Kartennamen, Set und Nummer, dazu **Cardmarket-Preise** (Trend, Ø 1/7/30 Tage, ab-Preis), täglich aktualisiert | kostenlos, kein Schlüssel, vom iPhone direkt abrufbar | ✅ „Glurak-ex 199/165 (151)“: Trend 314,49 €, Ø 30 Tage 308,08 € |
+| **One Piece RAW** | Offizielle **Cardmarket-Preisliste** (Gratis-Download, täglich gegen 02:45 neu) und Produktliste | kostenlos | ✅ 13.338 Karten. Versionen (Normal, Parallel, Manga, EN/JP) lassen sich über Set-Code und Datum trennen |
+| **Slabs** (PSA/CGC/BGS/AOG) | **eBay.de, verkaufte Artikel** (letzte 90 Tage), daraus der Median | kostenlos | ✅ erreichbar, aber **nur eingeloggt** (eBay verlangt dafür inzwischen ein Login). Läuft deshalb im eigenen Safari auf dem iPhone |
+| **Topps** (RAW + Slabs) | eBay.de, verkaufte Artikel | kostenlos | Cardmarket führt keine Sportkarten |
+
+**Nicht kostenlos oder ungeeignet:** Cardmarket-API (nur für Profi-Verkäufer), PriceCharting und Card Ladder
+(kostenpflichtig, US-Preise), eigene iPhone-App (Mac + 99 $/Jahr), eigene Safari-Erweiterung (nur mit Mac/Xcode).
+
+**Grenzen, offen gesagt:**
+- Cardmarket trennt die Preise nicht nach Zustand. Der Zustand wird deshalb per Abschlag **geschätzt**
+  (Startwerte: NM/Mint 100 %, EX bzw. „Lightly Played/leicht bespielt“ 85 %, Good/„mäßig bespielt“ 70 %,
+  Played/„stark bespielt“ 50 %, Poor/beschädigt 30 %, anpassbar) und im Etikett als „geschätzt“ markiert.
+  Steht kein Zustand im Angebot, wird Near Mint angenommen.
+- Pokémon-Preise auf Cardmarket mischen die Sprachen (DE/EN/…). Japanische Karten laufen als eigene Sets.
+- Slab-Werte hängen davon ab, wie viele vergleichbare Verkäufe es gibt. Bei weniger als 3 Treffern zeigt das Etikett „wenig Daten“.
+
+---
+
+## Aufbau (ohne Server, ohne Kosten)
+
+```
+iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
+      └── unser Skript  kartenpreis.user.js  läuft auf ebay.de (später Kleinanzeigen, Vinted …)
+            1. liest Titel, Preis und Zustand jedes Angebots
+            2. erkennt Spiel, Karte (Name, Nummer, Set-Code), Sprache, Grading-Firma und Note
+            3. holt den Preis:  RAW → TCGdex / Cardmarket     Slab und Topps → eBay-Verkäufe
+            4. blendet ein Preis-Etikett unter dem Angebot ein
+               grün = unter Markt · gelb = etwa Markt · rot = über Markt; antippen → Details + Links
+```
+
+- Ein Zwischenspeicher auf dem iPhone (24 h) macht es schnell und spart Daten.
+- **eBay-App:** Über einen Kurzbefehl im Teilen-Menü („Preis prüfen“) öffnet sich das Angebot in Safari, wo das
+  Skript läuft (iOS 17+).
+
+---
+
+## Fahrplan
+
+1. ✅ Datenquellen prüfen
+2. ✅ Grundentscheidungen (13.12.): eBay per **App und Safari** · später auch **Kleinanzeigen, Vinted, Whatnot und
+   Online-Shops** mit Einzelkarten · Installation und Updates über ein **GitHub-Konto** (automatische Updates) ·
+   Sprachen **DE, EN, JP**
+3. ✅ Erkennung gebaut und mit echten eBay-Titeln getestet (Ergebnis unten)
+4. ⏳ GitHub einrichten und Userscript v1 für eBay.de: RAW Pokémon + One Piece (Suchergebnisse + Artikelseite)
+5. Slabs + Topps über eBay-Verkäufe (Test auf dem iPhone, weil eBay dafür ein Login verlangt)
+6. Installation auf dem iPhone (Userscripts-App, Safari-Erlaubnis für ebay.de) und Test
+7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
+8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
+
+---
+
+## Ergebnis Schritt 3 (13.12.2026)
+
+**Test:** 111 echte eBay.de-Titel (`test/titel.txt`), Ergebnisse in `test/ergebnis_mit_preisen.txt`.
+
+| | Anzahl |
+|---|---|
+| Pokémon-Einzelkarten sicher zugeordnet | **53 von 61** |
+| One-Piece-Karten zugeordnet | **25 von 27** (1× chinesische Karte, 1× Fremd-Slab ohne Kartencode) |
+| Topps → Suchbegriffe für eBay-Verkäufe | 11 von 11 |
+| Sammelangebote / Sealed korrekt aussortiert | 10 |
+
+- **Slab-Noten trotz Grader-Spam:** „AOG 9 no PSA BGS CGC 10“ → AOG 9, „CGC 9 PSA BGS AOG“ → CGC 9,
+  „Beckett BGS 9,5“ → BGS 9.5. Bei widersprüchlichen Angaben steht „Note unsicher“.
+- **Japanisch:** über Set-Kürzel (sm11b, s12a, SV2a, M2a …) und Nummer, inkl. japanischer Cardmarket-Preise.
+- **Nicht zugeordnet (8):** Lücken im TCGdex-Katalog (z. B. japanische Sets CP6, S4a), chinesische Karten,
+  Vintage-JP ohne Kartennummer. Slabs davon laufen trotzdem über eBay-Verkäufe.
+- **One Piece:** Normal und Parallel werden sicher getrennt. Bei SP-/Wanted-/Manga-Versionen mit mehreren Drucken
+  zeigt das Etikett ehrlich eine Preisspanne statt eines falschen Einzelwerts.
+- **Beispiel mit Live-Preis:** „Glurak VSTAR Promo SWSH262 Deutsch“ für 40,00 € → Cardmarket-Trend 89,69 € →
+  **−55 %, grün**. „Hoopa ex 098/182 English NM“ für 5,99 € → Trend 0,79 € → **+658 %, rot**.
+
+## Dateien
+
+| Pfad | Inhalt |
+|---|---|
+| `src/engine.js` | Erkennung: Spiel, Sprache, Zustand, Grader + Note, Karten-Zuordnung, eBay-Suchbegriffe |
+| `tools/baue_pokemon_index.mjs` | baut `data/pokemon_index.json` (410 Sets, 34.800 Karten, DE/EN/JP, ohne Preise) |
+| `tools/test_titel.js` | Testlauf: `node tools/test_titel.js --preise` |
+| `test/titel.txt` | echte eBay-Titel als Testmaterial |
