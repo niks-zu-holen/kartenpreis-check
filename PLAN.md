@@ -55,7 +55,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
 3. ✅ Erkennung gebaut und mit echten eBay-Titeln getestet (Ergebnis unten)
 4. ✅ GitHub eingerichtet (öffentliches Repo `niks-zu-holen/kartenpreis-check`) und Userscript v0.1.0 für eBay.de
    gebaut: RAW Pokémon + One Piece, Slabs/Topps per Antippen, Artikelseiten automatisch (Ergebnis unten)
-5. ⏳ Installation auf dem iPhone (Userscripts-App, Safari-Erlaubnis für ebay.de) und Test
+5. ⏳ Installation auf dem iPhone (Userscripts-App, Safari-Erlaubnis für ebay.de) und Test – **läuft live** (13.12.):
+   Etiketten erscheinen, eBay-Verkäufe funktionieren eingeloggt. v0.1.1 nach erstem Live-Test: Trainer-Galerie und
+   andere Sondernummern (TG03/TG30, GG, SV, RC), Grader EGS und PCA, Classic Collection 2021/2026 (Nachdrucke werden
+   nicht mehr mit Originalen vermischt), Hinweis „NM?“ bei Vintage-Karten ohne Zustand, Topps-Saison „2020/21“ ≠ Seriennummer
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog

@@ -18,7 +18,7 @@
       .replace(/[’`´‘]/g, "'")
       .replace(/[–—]/g, '-');
   }
-  const GRADER_WORDS = 'psa|cgc|bgs|aog|tag|pgs|sgc|gsg|rpa|rgs|graad|mnt|ags';
+  const GRADER_WORDS = 'psa|cgc|bgs|aog|tag|pgs|sgc|gsg|rpa|rgs|graad|mnt|ags|egs|pca';
   function words(s) {
     return norm(s)
       .replace(/(\d),(\d)/g, '$1.$2')
@@ -42,9 +42,9 @@
   function detectGame(n, hint) {
     if (/\btopps\b/.test(n)) return 'topps';
     if (/one\s*piece|\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/.test(n)) return 'onepiece';
-    if (/\bpokemon\b|\bpkmn\b|\bptcg\b/.test(n)) return 'pokemon';
+    if (/\bpokemon(kart\w*|cards?)?\b|\bpkmn\b|\bptcg\b/.test(n)) return 'pokemon';
     if (hint) return hint;
-    if (/\b\d{1,3}\s*\/\s*\d{2,3}\b/.test(n)) return 'pokemon';
+    if (/\b[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}\d{2,3}\b/.test(n)) return 'pokemon';
     return null;
   }
 
@@ -69,7 +69,7 @@
   const SEALED_RE = /\b(booster\s*(display|box|bundle)|display|etb|elite\s*trainer|top\s*trainer\s*box|sealed|versiegelt|blister|tin\s*box|premium\s*collection|pre-?order)\b/;
   const MULTI_RE = /\b(konvolut|sammlung|bundle|job\s*lot|lot|bulk|paket|auswahl|aussuchen|choose|mystery|zufall\w*|random|playset|binder|complete|komplett\w*|\d+\s*(x|stk|stuck|karten|cards|card set)\b|x\s*\d+\b|\d+er[- ]set)/;
 
-  const GRADERS = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', aog: 'AOG', tag: 'TAG', pgs: 'PGS', sgc: 'SGC', gsg: 'GSG', rpa: 'RPA', rgs: 'RGS', graad: 'GRAAD', mnt: 'MNT', ags: 'AGS' };
+  const GRADERS = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', aog: 'AOG', tag: 'TAG', pgs: 'PGS', sgc: 'SGC', gsg: 'GSG', rpa: 'RPA', rgs: 'RGS', graad: 'GRAAD', mnt: 'MNT', ags: 'AGS', egs: 'EGS', pca: 'PCA' };
   const MAJOR = new Set(['PSA', 'CGC', 'BGS', 'AOG', 'PGS', 'SGC']);
   const NEG = new Set(['no', 'kein', 'keine', 'nicht', 'not', 'non', 'ohne', 'statt']);
   const GRADE_FILL = new Set(['grade', 'graded', 'gem', 'mint', 'gm', 'mt', 'pristine', 'black', 'label', 'perfect', 'note']);
@@ -158,9 +158,9 @@
     const grading = parseGrading(w, n);
     const p = {
       title, n, w, game,
-      lang: detectLang(n),
+      lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
       sealed: SEALED_RE.test(n),
-      multi: MULTI_RE.test(n),
+      multi: MULTI_RE.test(n.replace(/klassische\s*sammlung/g, '')), // „Klassische Sammlung“ ist ein Set, kein Sammelangebot
       grading,
       cond: grading ? null : parseCondition(n),
       reverse: /\b(reverse|rev\.?\s*holo|rh)\b/.test(n),
@@ -193,6 +193,11 @@
   // ───────────────────────── Pokémon ─────────────────────────
   const GENERIC = new Set(['ex', 'gx', 'v', 'vmax', 'vstar', 'vunion', 'break', 'prime', 'lv', 'x', 'delta', 'star', 'mega', 'm', 'team', 's', 'of', 'the', 'de', 'der', 'die', 'das', 'von', 'und', 'and', 'trainer', 'energie', 'energy', 'pokemon', 'tag', 'team']);
   const CODE_STOP = new Set(['ex', 'mew', 'go', 'sc', 'll', 'ds', 'mf', 'mc', 'm', 's', 'pr', 'np', 'bs', 'e', 'v', 'pop', 'cel', 'dp', 'tg', 'gg', 'rc', 'sv', 'svk', 'svp', 'mep', 'dex', 'mega']);
+  // Nachdrucke alter Karten mit Originalnummer (Celebrations 2021, 30 Jahre 2026)
+  const CLASSIC_RE = /classic\s*collection|klassische\s*(sammlung|kollektion)/;
+  const REPRINT_RE = /classic\s*collection|klassische\s*(sammlung|kollektion)|\bcelebrations?\b|\b25th\b|\b30th\b|\b30\s*jahre\b/;
+  const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b/;
+  const isClassicSet = s => /classic collection/i.test(s.en || '');
   const PROMO_SETS = { svp: 'svp', swsh: 'swshp', sm: 'smp', smp: 'smp', xy: 'xyp', xyp: 'xyp', bw: 'bwp', bwp: 'bwp', hgss: 'hgssp', dp: 'dpp', dpp: 'dpp', mep: 'mep' };
 
   function preparePokemon(index) {
@@ -255,6 +260,14 @@
         const d = parseInt(den, 10);
         refs.push({ local: m[1], sets: (db.byDen.get(d) || []).filter(x => okGroup(x.s)).map(x => ({ s: x.s, base: x.official ? 40 : 35 })), kind: 'nummer/gesamt' });
         if (/[a-z]/.test(m[1])) refs.push({ local: m[1], sets: db.sets.filter(okGroup).filter(s => s.cardMap.has(normId(m[1]))).map(s => ({ s, base: 30 })), kind: 'sondernummer' });
+      } else if (/\d/.test(den)) {
+        const [, pre, dd] = /^([a-z]{1,3})(\d{2,3})$/.exec(den);
+        const d = parseInt(dd, 10), P = pre.toUpperCase();
+        const sets = db.sets.filter(okGroup).filter(s => s.cardMap.has(normId(m[1])));
+        refs.push({ local: m[1], sets: sets.map(s => {
+          const cnt = s.k.filter(c => new RegExp(`^${P}\\d`, 'i').test(c[0])).length;
+          return { s, base: cnt === d || s.o === d || s.t === d ? 40 : 30 };
+        }), kind: 'sondernummer/gesamt' });
       } else {
         const id = den.replace('-', '').toUpperCase() === 'SVP' ? 'SV-P' : den.toUpperCase().replace(/^([A-Z]+)-?P$/, '$1-P');
         const s = db.byId.get(id);
@@ -275,6 +288,18 @@
       if (promoWord) for (const id of ['svp', 'mep', 'SV-P']) { const s = db.byId.get(id); if (s && okGroup(s)) refs.push({ local: num, sets: [{ s, base: 25 }], kind: 'promo?' }); }
     }
 
+    // „Classic Collection“: Nachdruck mit Originalnummer → Karte über den Namen im Nachdruck-Set suchen
+    const classic = CLASSIC_RE.test(n);
+    if (classic) {
+      const w30 = Y30_RE.test(n), w25 = Y25_RE.test(n);
+      for (const s of db.sets.filter(s => okGroup(s) && isClassicSet(s))) {
+        const is30 = (s.r || '') >= '2026';
+        const pref = w30 && !w25 ? is30 : (w25 && !w30 ? !is30 : null);
+        if (pref === false) continue;
+        for (const c of s.k) if (nameScore([c[1], c[2]], wset, n) >= 0.5) refs.push({ local: c[0], sets: [{ s, base: 55 + (pref === null && is30 ? 2 : 0) }], kind: 'classic collection' });
+      }
+    }
+
     const cands = [];
     for (const r of refs) {
       for (const { s, base } of r.sets) {
@@ -286,6 +311,7 @@
         if (nameSets.has(s)) score += 10;
         if (codeHits.some(h => h.sets.includes(s))) score += 8;
         if (group && s.g === group) score += 5;
+        if (classic && !isClassicSet(s)) score -= 20;
         cands.push({ s, c, score, ns, base, kind: r.kind });
       }
     }
@@ -302,7 +328,7 @@
       ok: accept,
       unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
       reason: accept ? null : 'Treffer zu unsicher',
-      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o },
+      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, released: best.s.r || null, classic: isClassicSet(best.s) },
       card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
       tcgdexId: `${best.s.id}-${best.c[0]}`,
       tcgdexLang: best.s.g === 'j' ? 'ja' : 'en',
@@ -414,6 +440,11 @@
     'ajax psv celtic rangers newcastle aston villa everton brighton fcsp b04 svw bmg').split(' '));
   const COLORS = ['gold', 'orange', 'red', 'green', 'blue', 'purple', 'aqua', 'black', 'pink', 'silver', 'yellow', 'sepia', 'lava'];
 
+  // Seriennummer „/25“ bzw. „12/25“, aber nicht die Saison „2020/21“
+  function toppsSerial(n) {
+    for (const m of n.matchAll(/(?:^|\s|(\d+))\/\s?(\d{1,3})\b/g)) if (!m[1] || m[1].length < 4) return m[2];
+    return null;
+  }
   function toppsParts(p) {
     const player = [];
     let started = false;
@@ -427,7 +458,7 @@
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
     const product = /sapphire/.test(p.n) ? 'chrome sapphire' : /stadium club/.test(p.n) ? 'stadium club' : /chrome/.test(p.n) ? 'chrome' : /finest/.test(p.n) ? 'finest' : /match attax/.test(p.n) ? 'match attax' : null;
     const league = /bundesliga/.test(p.n) ? 'bundesliga' : /\b(ucc|ucl|uefa|champions league|club competitions)\b/.test(p.n) ? 'uefa' : /premier league|\bpl\b/.test(p.n) ? 'premier league' : null;
-    const serial = (/(?:^|\s|\d)\/\s?(\d{1,3})\b/.exec(p.n) || [])[1] || null;
+    const serial = toppsSerial(p.n);
     const auto = /\b(auto|autograph\w*|autogramm\w*)\b/.test(p.n);
     const color = COLORS.find(c => new RegExp(`\\b${c}\\b`).test(p.n)) || null;
     return { player: player.join(' '), surname: player.length ? norm(player[player.length - 1]) : null, year, product, league, serial, auto, color };
@@ -443,6 +474,11 @@
       const num = match.card.localId.replace(/^([A-Z]*)0+(\d)/i, '$1$2');
       const den = match.set.total && /^\d+$/.test(match.card.localId) ? `${match.card.localId}/${String(match.set.total).padStart(match.card.localId.length, '0')}` : null;
       const qs = [];
+      if (match.set.classic) {
+        if (p.lang === 'de') qs.push(J([nm(match.card.de), 'classic collection', gradeTxt]));
+        qs.push(J([nm(match.card.en), 'classic collection', gradeTxt]));
+        return [...new Set(qs)];
+      }
       if (p.lang === 'de') qs.push(J([nm(match.card.de), num, gradeTxt]));
       qs.push(J([nm(match.card.en), num, gradeTxt]));
       if (den) qs.push(J([den, gradeTxt]));
@@ -480,7 +516,13 @@
         if (!q.grading || q.grading.firm !== g.firm || q.grading.grade !== g.grade || q.grading.unsure) return false;
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
-      if (p.game === 'pokemon' && match && match.ok) {
+      if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
+        if (!CLASSIC_RE.test(q.n)) return false;
+        if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
+        const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
+        if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
+      } else if (p.game === 'pokemon' && match && match.ok) {
+        if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n)) return false; // Nachdruck ≠ Original
         const id = normId(match.card.localId);
         const nums = [...q.n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
         const digits = id.replace(/^[A-Z]+(?=\d)/, '');
@@ -488,7 +530,7 @@
       }
       if (tp) {
         if (tp.surname && !q.n.replace(/[^a-z ]/g, ' ').split(' ').includes(tp.surname.replace(/[^a-z]/g, ''))) return false;
-        const qs = (/(?:^|\s|\d)\/\s?(\d{1,3})\b/.exec(q.n) || [])[1] || null;
+        const qs = toppsSerial(q.n);
         if ((tp.serial || null) !== qs) return false;
         if (tp.auto !== /\b(auto|autograph\w*|autogramm\w*)\b/.test(q.n)) return false;
       }
