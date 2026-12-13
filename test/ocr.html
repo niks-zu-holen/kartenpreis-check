@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test: Angebot aus der eBay-App (Texterkennung)</title></head>
+<body>
+<!-- Ablauf wie am iPhone: Kurzbefehl öffnet ebay.de/itm/#kpc=<Bildschirmtext>, das Skript leitet zur Suche mit #kpcr=… weiter.
+     Hier: ?start=<datei> simuliert den Start (KPC_TEST_REDIRECT fängt die Weiterleitung ab),
+     ohne Parameter zeigt die Seite die Suche mit dem Angebots-Kasten (Adresse mit #kpcr=…). -->
+<main><ul id="liste">
+<li class="su-item-card"><div class="su-item-card__title"><span role="heading">Pokémon Mega Glurak Y ex 030 MEP Promo Deutsch PSA 10</span></div>
+<div class="su-item-card__price-container"><span class="su-item-card__price">EUR 39,00</span></div></li>
+</ul></main>
+<pre id="log"></pre>
+<script>
+  window.GM = { xmlHttpRequest(o) { fetch(o.url).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror()); } };
+  window.KPC_TEST_SOLD = q => ({ items: [
+    ['Pokemon Mega Glurak Y ex 030 MEP Promo Deutsch PSA 10', 34], ['Mega-Glurak Y ex 030 Promo PSA 10 DE', 31], ['Glurak Y ex MEP 030 Deutsch PSA 10 Gem Mint', 36],
+    ['Mega Charizard Y ex 030 MEP Promo PSA 10 English', 45], ['Mega Glurak Y ex 030 Promo PSA 9 Deutsch', 18]]
+    .map(([title, price], i) => ({ title, price, date: '12. Dez. 2026', offer: false, url: 'https://www.ebay.de/itm/' + (200 + i) })) });
+  window.KPC_TEST_REDIRECT = (target, o, q) => { window.KPC_REDIRECT = { target, o, q }; document.getElementById('log').textContent = q + '\n' + target; };
+</script>
+<script>
+  const f = new URLSearchParams(location.search).get('start');
+  if (f) { const x = new XMLHttpRequest(); x.open('GET', 'ocr/' + f, false); x.send(); history.replaceState(null, '', location.pathname + location.search + '#kpc=' + encodeURIComponent(x.responseText)); }
+</script>
+<script src="../kartenpreis.user.js"></script>
+</body></html>

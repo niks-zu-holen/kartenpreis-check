@@ -611,7 +611,46 @@
     return r;
   }
 
+  // ───────────── Bildschirmtext aus der eBay-App (Texterkennung per Kurzbefehl) ─────────────
+  // Aufbau der Artikelansicht: Bild(er) … Titel (1–3 Zeilen) · Verkäufer „name (123)“ · „100% positiv“ · Preis · Gebote/Sofort-Kaufen · Versand
+  const OCR_PRICE = /^(?:EUR\s*)?(\d{1,3}(?:[.\s]\d{3})*,\d{2})\s*(?:€|EUR)?$/i;
+  function parseOcr(text) {
+    const lines = String(text || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const pos = lines.findIndex(l => /\d{1,3}(?:[.,]\d)?\s*%\s*positiv/i.test(l));
+    const firstPrice = lines.findIndex((l, i) => i > pos && OCR_PRICE.test(l));
+    let end = pos >= 0 ? pos - 1 : firstPrice - 1; // letzte Zeile vor dem Titelende
+    if (pos >= 0) {
+      if (end >= 0 && /\(\d[\d.]*\)\s*$/.test(lines[end])) end--;   // Verkäufername „xyz (54)“
+      if (end >= 0 && lines[end].length <= 2) end--;                 // Profilbild-Buchstabe „S“
+    }
+    const isText = l => (l.match(/\p{L}/gu) || []).length >= 3 && l.length <= 60 && !/[.!?]$/.test(l) && !OCR_PRICE.test(l);
+    const parts = [];
+    let len = 0;
+    for (let i = end; i >= 0 && parts.length < 3; i--) {
+      const l = lines[i];
+      if (!isText(l) || len + l.length > 90) break;
+      parts.unshift(l); len += l.length + 1;
+    }
+    const title = parts.join(' ').trim() || null;
+    let price = null, auction = false, bin = null, ship = null;
+    for (let i = Math.max(pos, 0); i < lines.length; i++) {
+      const l = lines[i], next = lines[i + 1] || '';
+      if (OCR_PRICE.test(l)) {
+        const v = l.match(OCR_PRICE)[1];
+        if (/sofort/i.test(next)) { bin = bin || v; if (!price) price = v; }
+        else if (!price) { price = v; if (/gebot/i.test(next)) auction = true; }
+      }
+      if (ship == null) {
+        const m = /(\d{1,3},\d{2})\s*€\s*(Versand|Lieferung)/i.exec(l);
+        if (m) ship = m[1]; else if (/kostenlose?r?\s*(versand|lieferung)/i.test(l)) ship = '0,00';
+      }
+    }
+    if (!price && firstPrice >= 0) price = lines[firstPrice].match(OCR_PRICE)[1];
+    return { title, price, auction, bin, ship };
+  }
+
   return {
+    parseOcr,
     norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
     soldQueries, soldFilter, median, verdict, COND_FACTOR, COND_LABEL,

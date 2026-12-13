@@ -74,7 +74,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Artikelseiten laden wieder automatisch (gedrosselt), nur neue Werte in Suchlisten brauchen ein Antippen
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. ✅ Kurzbefehl für die eBay-App funktioniert (Link kopieren → Kurzbefehl → Safari, Anleitung im README;
-   Teilen direkt liefert keinen Link). v0.1.6: Grund und Uhrzeit einer eBay-Pause werden angezeigt, Captcha-Seite erkannt, dann Kleinanzeigen, Vinted, Whatnot,
+   Teilen direkt liefert keinen Link). v0.1.6: Grund und Uhrzeit einer eBay-Pause werden angezeigt, Captcha-Seite erkannt
+   v0.1.7: Kurzbefehl „nur hinten tippen“: Bildschirmfoto → Texterkennung → ebay.de/itm/#kpc=<Text>; das Skript
+   liest Titel/Preis (E.parseOcr), leitet zur Suche nach der Karte weiter und zeigt oben das Angebot mit Bewertung.
+   Test: test/ocr.html (Beispieltexte in test/ocr/), dann Kleinanzeigen, Vinted, Whatnot,
    Online-Shops. Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

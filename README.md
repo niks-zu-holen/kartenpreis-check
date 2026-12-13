@@ -23,24 +23,38 @@ Updates kommen über dieselbe Adresse.
 
 ## Kurzbefehl für die eBay-App
 
-Userscripts laufen nur in Safari. Die eBay-App gibt beim „Teilen“ an Kurzbefehle keinen Link weiter, „Link kopieren“
-dagegen schon. Darum arbeitet der Kurzbefehl mit der Zwischenablage (am iPhone getestet am 13.12.2026):
+Userscripts laufen nur in Safari. Es gibt zwei Kurzbefehle; beide startest du per Tippen auf die iPhone-Rückseite
+(**Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen**).
 
-1. App **Kurzbefehle** → **+** → Name **Kartenpreis**.
-2. Aktionen nacheinander hinzufügen:
-   1. **Zwischenablage abrufen**
-   2. **URL** (die Aktion heißt nur „URL“): ins Feld `x-safari-` tippen und **im selben Feld** direkt dahinter die
-      Variable *Zwischenablage* einfügen. Achtung: Die Aktion kann mehrere Links enthalten. Steht die Variable als
-      eigener Eintrag darunter, kommt „Ungültige URL: x-safari-“.
-   3. **URLs öffnen** – Eingabe: *URL*
+### A) Nur hinten tippen (Bildschirmfoto + Texterkennung) – empfohlen
 
-   Fertig: `Zwischenablage abrufen` → `URL: x-safari-Zwischenablage` → `URL öffnen`
-3. Bequem starten: **Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen → Doppeltippen → Kartenpreis**.
-   Ohne Nachfrage beim Einfügen: **Einstellungen → Apps → Kurzbefehle → Aus anderen Apps einsetzen → Erlauben**.
-4. Im Alltag: in der eBay-App **Teilen → Link kopieren**, dann zweimal hinten aufs iPhone tippen.
+Im Angebot in der eBay-App (Titel sichtbar, also oben im Angebot) doppelt hinten tippen. Der Kurzbefehl liest den
+Bildschirmtext auf dem iPhone aus und öffnet Safari: oben steht das Angebot mit Bewertung, darunter eine eBay-Suche
+nach derselben Karte zum Vergleichen.
 
-`x-safari-https://` öffnet den Link in Safari statt in der eBay-App (ab iOS 17). Den Kurzlink (ebay.io/m/…) löst
-Safari selbst auf; der Kurzbefehl fragt eBay nicht ab.
+1. Kurzbefehl **Kartenpreis Foto** mit diesen Aktionen:
+   1. **Bildschirmfoto aufnehmen**
+   2. **Text aus Bild extrahieren**
+   3. **URL codieren** (Suche: „codieren“)
+   4. **URL**: `x-safari-https://www.ebay.de/itm/#kpc=` und **im selben Feld** direkt dahinter die Variable aus
+      Schritt 3 (*URL-codierter Text*)
+   5. **URLs öffnen**
+2. Rückseite **Doppeltippen → Kartenpreis Foto**.
+
+Der Bildschirmtext steht nur hinter `#` in der Adresse (wird nicht an einen Server geschickt) und wird vom Skript
+sofort entfernt. Weiter zu eBay geht nur die Suche nach der Karte und Titel/Preis des Angebots.
+
+### B) Genau dieses Angebot öffnen (Link kopieren)
+
+Die eBay-App gibt beim „Teilen“ an Kurzbefehle keinen Link weiter, „Link kopieren“ dagegen schon.
+
+1. Kurzbefehl **Kartenpreis**: **Zwischenablage abrufen** → **URL** `x-safari-` + Variable *Zwischenablage*
+   (im selben Feld! Die Aktion kann mehrere Links halten; ein eigener Eintrag ergibt „Ungültige URL: x-safari-“)
+   → **URLs öffnen**.
+2. Rückseite **Dreimal tippen → Kartenpreis**. Im Alltag: eBay-App **Teilen → Link kopieren**, dann dreimal tippen.
+3. Ohne Nachfrage beim Einfügen: **Einstellungen → Apps → Kurzbefehle → Aus anderen Apps einsetzen → Erlauben**.
+
+`x-safari-https://` öffnet den Link in Safari statt in der eBay-App (ab iOS 17).
 
 ## Aufbau
 

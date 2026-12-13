@@ -227,6 +227,10 @@
 .kpc-panel a{color:#0654ba;text-decoration:underline}
 .kpc-panel .kpc-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
 .kpc-item{margin:8px 0 4px;padding:2px 0}
+.kpc-ocr{margin:10px 8px;padding:10px 12px;border:2px solid #3665f3;border-radius:12px;background:#f5f8ff;font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left}
+.kpc-ocr-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#5a5a5f;margin-bottom:3px}
+.kpc-ocr-t{font-weight:700;font-size:15px;margin-bottom:3px}
+.kpc-ocr-p{color:#3a3a3c}
 .kpc-item .kpc-pill{font-size:14px;padding:5px 11px}
 `;
   function injectCss() {
@@ -525,15 +529,64 @@
     run({ title: fullTitle, priceText: priceEl.textContent, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', auction, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override });
   }
 
+  // ───────────── Angebot aus der eBay-App (Kurzbefehl: Bildschirmfoto → Texterkennung → Safari) ─────────────
+  // Startadresse: ebay.de/itm/#kpc=<Bildschirmtext>. Der Text steht nur hinter „#“ (wird nicht an den Server gesendet)
+  // und wird sofort aus der Adresse entfernt. Danach geht es zu einer eBay-Suche nach der Karte, oben mit dem Angebot.
+  function ocrQuery(r, title) {
+    const p = r.p || {};
+    const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
+    if (r.queries && r.queries.length) return game + r.queries[0];
+    if (r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (p.opCode) return `${game}${p.opCode}`;
+    return title.split(' ').slice(0, 8).join(' ');
+  }
+  function ocrMessage(text) {
+    injectCss();
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, 'Kartenpreis-Check'), h('div', null, text), footer());
+    document.body.prepend(box); window.scrollTo(0, 0);
+  }
+  async function ocrStart() {
+    let raw = location.hash.slice(5);
+    try { raw = decodeURIComponent(raw); } catch (e) { /* schon lesbar */ }
+    history.replaceState(null, '', location.pathname + location.search);
+    const o = E.parseOcr(raw);
+    if (!o.title) return ocrMessage('Kein Angebotstitel erkannt. Bitte im Angebot ganz nach oben scrollen, sodass der Titel zu sehen ist, und noch einmal hinten tippen.');
+    let q = null;
+    try {
+      const pre = E.parse(o.title), ctx = {};
+      if (pre.game === 'pokemon' || !pre.game) ctx.pokemonDb = await pokemonDb();
+      if (pre.game === 'onepiece') ctx.opDb = await opDb();
+      q = ocrQuery(E.analyze(o.title, ctx), o.title);
+    } catch (e) { q = o.title.split(' ').slice(0, 8).join(' '); }
+    const target = `/sch/i.html?_nkw=${encodeURIComponent(q)}#kpcr=${encodeURIComponent(JSON.stringify(o))}`;
+    if (typeof KPC_TEST_REDIRECT === 'function') return KPC_TEST_REDIRECT(target, o, q); // Testseite
+    location.replace(target);
+  }
+  function ocrBanner() {
+    if (document.querySelector('.kpc-ocr')) return;
+    let o;
+    try { o = JSON.parse(decodeURIComponent(location.hash.slice(6))); } catch (e) { return; }
+    if (!o || !o.title) return;
+    injectCss();
+    const info = [o.price ? `${o.price} €${o.auction ? ' (aktuelles Gebot)' : ''}` : 'Preis nicht erkannt', o.bin ? `Sofort-Kaufen ${o.bin} €` : null,
+      o.ship ? (o.ship === '0,00' ? 'kostenloser Versand' : `Versand ${o.ship} €`) : null].filter(Boolean).join(' · ');
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, 'Angebot aus der eBay-App'),
+      h('div', { class: 'kpc-ocr-t' }, o.title), h('div', { class: 'kpc-ocr-p' }, info));
+    (document.querySelector('main, #mainContent') || document.body).prepend(box);
+    window.scrollTo(0, 0);
+    run({ title: o.title, priceText: o.price ? `${o.price} €` : '', shipText: o.ship ? `${o.ship} € Versand` : null, anchor: box.lastChild, mode: 'item', auction: !!o.auction, hint: searchHint() });
+  }
+
   // ───────────── Start ─────────────
   function scan() {
     if (/\/itm\//.test(location.pathname)) itemPage();
-    else scanResults();
+    else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
   }
   let pending = false;
   const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
   function start() {
     if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40)); return; } // eBay-Sperrseite: nichts weiter abfragen
+    if (/^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
