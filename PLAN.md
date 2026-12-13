@@ -66,6 +66,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.1.3 nach Bildschirmaufnahme der Artikelseite: richtiger Titel (eBay hat eine versteckte zweite Überschrift
    „Willkommen bei der Bildersuche“), nur ein Etikett pro Artikelseite, Grader/Note aus „Artikelzustand: Bewertet - PSA 10“,
    laufende Auktionen als „(Gebot)“ gekennzeichnet. Testseite Artikel: `test/itm/artikel.html`
+   **13.12. 18:26 eBay-Sperre** („Something went wrong on our end“) am iPhone nach mehreren Verkaufswert-Abfragen.
+   v0.1.4: eBay-Abfragen nur noch per Antippen (auch auf Artikelseiten), höchstens 2 Suchen je Karte, eine Abfrage
+   gleichzeitig mit 8 s Abstand, höchstens 20 pro Stunde, bei Sperre 2 Stunden Pause (auch wenn die Sperrseite selbst
+   angezeigt wird). Test: `test/sperre.html`
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
