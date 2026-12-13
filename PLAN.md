@@ -79,7 +79,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    liest Titel/Preis (E.parseOcr), leitet zur Suche nach der Karte weiter und zeigt oben das Angebot mit Bewertung.
    Test: test/ocr.html (Beispieltexte in test/ocr/)
    13.12. 20:01: Start über ebay.de/itm/#kpc=… → eBay-Schutzseite. Neu: Zwischenstation app/index.html auf GitHub Pages
-   (liest Bildschirmtext, öffnet normale eBay-Suche); 404.html fängt ein mitcodiertes „#“ ab. GitHub Pages: Freigabe offen, dann Kleinanzeigen, Vinted, Whatnot,
+   (liest Bildschirmtext, öffnet normale eBay-Suche); 404.html fängt ein mitcodiertes „#“ ab. GitHub Pages seit 13.12. aktiv (niks-zu-holen.github.io/kartenpreis-check), dann Kleinanzeigen, Vinted, Whatnot,
    Online-Shops. Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
