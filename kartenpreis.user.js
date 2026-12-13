@@ -765,8 +765,9 @@
       box,
       set(color, pillKids, panelKids, tap) {
         box.dataset.c = color;
-        pill.replaceChildren(...[].concat(pillKids));
-        panel.replaceChildren(...[].concat(panelKids || []));
+        const ok = x => x != null && x !== false && x !== '';
+        pill.replaceChildren(...[].concat(pillKids).flat().filter(ok));
+        panel.replaceChildren(...[].concat(panelKids || []).flat().filter(ok));
         onTap = tap || null;
       },
       open() { panel.hidden = false; },

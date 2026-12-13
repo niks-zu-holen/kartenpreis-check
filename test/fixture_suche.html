@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testseite: eBay-Suchergebnisse (Nachbau der mobilen Struktur)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; background: #fff; color: #191919; }
+  h1 { font-size: 16px; padding: 12px; margin: 0; background: #f5f5f5; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  .su-item-card { border-bottom: 1px solid #e5e5e5; padding: 12px; }
+  .su-card-container--horizontal { display: flex; gap: 12px; }
+  .su-card-container__media { width: 96px; height: 96px; background: #eee; border-radius: 8px; flex: none; }
+  .su-item-card__title { color: #191919; text-decoration: none; font-size: 15px; }
+  .su-item-card__subtitle { color: #707070; font-size: 13px; }
+  .su-item-card__price { font-weight: 700; font-size: 17px; }
+  .su-card-container__attributes { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+<h1>118 Ergebnisse (Testseite)</h1>
+<ul id="liste"></ul>
+<script>
+  const items = [
+    ['Pokémon TCG Glurak ex 199/165 – 151 SIR, Deutsch', 'EUR 305,00', '+EUR 5,19 Lieferung', 'Gebraucht · Privat'],
+    ['Pokémon TCG Glurak VSTAR Promo Holo SWSH262 Deutsch KP 280 Schwert & Schild', 'EUR 40,00', '+EUR 1,95 Lieferung', 'Gebraucht · Privat'],
+    ['Hoopa ex 098/182 Paradox Rift Tera Pokémon Pokemon Card English Near Mint', 'EUR 5,99', 'Kostenlose Lieferung', 'Gebraucht · Gewerblich'],
+    ['Pokémon Charizard ex #115 Shiny Treasure ex sv4a Japanisch Light Played', 'EUR 20,00', '+EUR 2,50 Lieferung', 'Gebraucht · Privat'],
+    ['Pokémon Mewtu VSTAR – s12a 221 – PSA 10 – Japanisch – Cert 83635367', 'EUR 260,00', '+EUR 6,99 Lieferung', 'Gebraucht · Privat'],
+    ['Monkey.D.Luffy OP07-109 Alt Art ONE PIECE Card Game Japanese NM', 'EUR 16,39', '+EUR 1,60 Lieferung', 'Gebraucht · Gewerblich'],
+    ['10 EX Double Rare Pokemon Karten Sammlung Holo/Glitzer Deutsch zufällige Auswahl', 'EUR 16,99', '+EUR 2,00 Lieferung', 'Neu · Gewerblich'],
+    ['Topps Chrome Bundesliga 2025-26 Jackson Irvine BA-JI Autograph 15/50 FCSP', 'EUR 24,99', '+EUR 1,80 Lieferung', 'Gebraucht · Privat'],
+  ];
+  const ul = document.getElementById('liste');
+  for (const [t, p, s, sub] of items) {
+    ul.insertAdjacentHTML('beforeend', `<li class="su-item-card s-item-card"><div class="su-card-container su-card-container--horizontal">
+      <div class="su-card-container__media"></div><div class="su-card-container__content"><div class="su-card-container__header">
+      <div class="su-item-card__header"><a class="su-link su-item-card__title" href="#"><span class="su-styled-text default clamped" role="heading">${t}</span></a>
+      <div class="su-item-card__subtitle"><span>${sub}</span></div></div>
+      <div class="su-item-card__price-container"><span class="su-styled-text primary bold medium su-item-card__price">${p}</span></div></div>
+      <div class="su-card-container__attributes"><div class="su-card-container__attributes__primary"><span>oder Preisvorschlag</span><span>${s}</span></div></div>
+      </div></div></li>`);
+  }
+</script>
+<script>
+  // Test-Ersatz für GM.xmlHttpRequest (auf dem iPhone stellt die Userscripts-App das bereit):
+  // Cardmarket-Dateien kommen hier aus dem lokalen Cache von tools/test_titel.js
+  window.GM = { xmlHttpRequest(o) {
+    const local = o.url.includes('products_singles_18') ? '../cache/op_products.json'
+      : o.url.includes('price_guide_18') ? '../cache/op_prices.json' : o.url;
+    fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
+  } };
+</script>
+<script src="../kartenpreis.user.js"></script>
+</body>
+</html>
