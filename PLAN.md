@@ -53,13 +53,31 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Online-Shops** mit Einzelkarten · Installation und Updates über ein **GitHub-Konto** (automatische Updates) ·
    Sprachen **DE, EN, JP**
 3. ✅ Erkennung gebaut und mit echten eBay-Titeln getestet (Ergebnis unten)
-4. ⏳ GitHub einrichten und Userscript v1 für eBay.de: RAW Pokémon + One Piece (Suchergebnisse + Artikelseite)
-5. Slabs + Topps über eBay-Verkäufe (Test auf dem iPhone, weil eBay dafür ein Login verlangt)
-6. Installation auf dem iPhone (Userscripts-App, Safari-Erlaubnis für ebay.de) und Test
+4. ✅ GitHub eingerichtet (öffentliches Repo `niks-zu-holen/kartenpreis-check`) und Userscript v0.1.0 für eBay.de
+   gebaut: RAW Pokémon + One Piece, Slabs/Topps per Antippen, Artikelseiten automatisch (Ergebnis unten)
+5. ⏳ Installation auf dem iPhone (Userscripts-App, Safari-Erlaubnis für ebay.de) und Test
+6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---
+
+## Ergebnis Schritt 4 (13.12.2026)
+
+- **Repo:** https://github.com/niks-zu-holen/kartenpreis-check (öffentlich, enthält keine Cardmarket-Preisdaten)
+- **Installations-/Update-Adresse:** `https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js`
+- **Automatik:** GitHub Actions baut den Pokémon-Katalog jeden Montag neu und speichert ihn nur bei Änderungen
+  (erster Lauf erfolgreich).
+- **Etikett:** grün (mehr als 10 % unter Markt), gelb (±10 %), rot (darüber), grau (Info/laden). Antippen öffnet Details
+  mit Trend, Ø 30/7 Tage, ab-Preis, Zustandsabschlag, Versand und Links zu Cardmarket und eBay-Verkäufen.
+- **Daten auf dem iPhone:** einmalig ca. 6 MB (Pokémon-Katalog 1,3 MB, One-Piece-Preisliste), danach im Speicher der
+  Seite; Pokémon-Katalog 7 Tage, One-Piece-Preise 20 h, Kartenpreise 12 h, eBay-Verkäufe 12 h.
+- **eBay-Verkäufe** in Suchlisten nur per Antippen (damit eBay das Konto nicht als Bot einstuft), auf Artikelseiten
+  automatisch. Artikelmerkmale (Zustand, Grader, Note, Sprache, Kartennummer) werden auf Artikelseiten mitgelesen.
+- **Test** mit nachgebauter eBay-Suchseite (`test/fixture_suche.html`, Server `kartenpreis-test` Port 8790):
+  Pokémon DE/EN/JP, One Piece Alt Art, PSA-Slab, Topps und Sammelangebot verhalten sich wie geplant.
+- **Neue Version veröffentlichen:** `@version` in `src/header.js` erhöhen → `node tools/baue_userscript.mjs` → commit + push.
+  Ohne höhere Versionsnummer lädt das iPhone kein Update.
 
 ## Ergebnis Schritt 3 (13.12.2026)
 
@@ -89,4 +107,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
 | `src/engine.js` | Erkennung: Spiel, Sprache, Zustand, Grader + Note, Karten-Zuordnung, eBay-Suchbegriffe |
 | `tools/baue_pokemon_index.mjs` | baut `data/pokemon_index.json` (410 Sets, 34.800 Karten, DE/EN/JP, ohne Preise) |
 | `tools/test_titel.js` | Testlauf: `node tools/test_titel.js --preise` |
+| `src/app.js` | Laufzeit im Browser: Daten laden und zwischenspeichern, Etiketten auf eBay.de |
+| `src/header.js` | Userscript-Kopf (Version, Berechtigungen, Update-Adresse) |
+| `tools/baue_userscript.mjs` | baut `kartenpreis.user.js` aus header + engine + app |
+| `kartenpreis.user.js` | fertiges Skript zum Installieren |
+| `.github/workflows/katalog.yml` | wöchentliche Katalog-Aktualisierung |
+| `test/fixture_suche.html` | nachgebaute eBay-Suchseite zum Testen im Browser |
 | `test/titel.txt` | echte eBay-Titel als Testmaterial |
