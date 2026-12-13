@@ -104,7 +104,12 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    iPhone 14.12. 00:17: Wert geholt und am Angebot angezeigt (Charizard V SWSH050 PSA 10: eBay 85,28 € aus 30).
    window.close() greift in Safari nicht; Zurückwischen schließt den Tab und springt zum Angebot – Nutzer: „so passt es“.
    v0.3.1: Schließversuch entfernt, Hinweis im eBay-Tab und Etikett-Text sagen „vom linken Rand nach rechts wischen“.
-   Danach: Vinted, Whatnot, Online-Shops.
+   v0.4.0 (Nutzer 14.12.: „Vinted als Nächstes“): Vinted-Adapter. Karten über data-testid „<präfix>-<id>“ +
+   --overlay-link (Titel im title-Attribut „Titel, marke: …, zustand: …“), --price-text, --description-title (Marke →
+   Spiel-Hinweis), --breakdown (Preis inkl. Vinted-Gebühr); Artikelseite item-page-summary-plugin h1, item-price,
+   item-sidebar-price-container. Vergleich mit Artikelpreis, Gebühr als Hinweis. Neu gezeichnete Karten bekommen ihr
+   Etikett zurück. Slabs über „eBay-Wert holen“. Tests: test/vinted/liste.html, test/vinted/artikel.html.
+   Danach: Whatnot, Online-Shops.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

@@ -15,7 +15,7 @@ Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
 1. App **Userscripts** aus dem App Store installieren (kostenlos).
 2. Einstellungen → Apps → Safari → Erweiterungen → **Userscripts** einschalten und unter „Berechtigungen“ für
-   `ebay.de` und `kleinanzeigen.de` **erlauben** (oder „Andere Websites: Erlauben“).
+   `ebay.de`, `kleinanzeigen.de` und `vinted.de` **erlauben** (oder „Andere Websites: Erlauben“).
 3. In Safari diese Adresse öffnen und im Userscripts-Menü (Puzzle-Symbol in der Adressleiste) **Installieren** tippen:
    `https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js`
 
@@ -43,7 +43,16 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
 - Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
 - Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).
 
-## Kurzbefehl für die eBay-App (und Kleinanzeigen-App)
+## Vinted
+
+- Katalog, Artikelseite und „Artikel des Mitglieds“, am iPhone wie am Computer. Das Spiel kommt zusätzlich aus der
+  Marke (Pokémon, OnePiece, Topps), Titel ohne „Pokemon“ werden so trotzdem zugeordnet.
+- Verglichen wird der Artikelpreis; den Preis mit Vinted-Gebühr (Käuferschutz) nennt das Etikett beim Antippen.
+- Slabs und Topps: **„eBay-Wert holen ▸“** wie auf Kleinanzeigen (Link lange drücken → „In neuem Tab öffnen“,
+  danach zurückwischen).
+- Aus der Vinted-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl).
+
+## Kurzbefehl für die eBay-App (und Kleinanzeigen-/Vinted-App)
 
 Userscripts laufen nur in Safari. Der Kurzbefehl öffnet ein Angebot aus der eBay-App in Safari; du startest ihn per
 Tippen auf die iPhone-Rückseite (**Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen**).

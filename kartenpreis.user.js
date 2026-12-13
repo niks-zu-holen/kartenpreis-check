@@ -1,13 +1,15 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.3.1
-// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay und Kleinanzeigen.
+// @version      0.4.0
+// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen und Vinted.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
 // @match        https://m.ebay.de/*
 // @match        https://www.kleinanzeigen.de/*
 // @match        https://kleinanzeigen.de/*
+// @match        https://www.vinted.de/*
+// @match        https://vinted.de/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM_xmlhttpRequest
 // @grant        GM.getValue
@@ -24,7 +26,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.3.1 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.4.0 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -723,12 +725,13 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.3.1';
+  const VERSION = 'v0.4.0';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
   const IS_EBAY = /(^|\.)ebay\.de$/.test(location.hostname);
   const IS_KA = /(^|\.)kleinanzeigen\.de$/.test(location.hostname) || typeof KPC_TEST_KA !== 'undefined'; // Testseite
+  const IS_VINTED = /(^|\.)vinted\.de$/.test(location.hostname) || typeof KPC_TEST_VINTED !== 'undefined'; // Testseite
 
   // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
   const idb = (() => {
@@ -862,8 +865,8 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const EBAY_LIKE = IS_EBAY || (!IS_KA && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
-  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : location.hostname;
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
+  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : location.hostname;
   async function ebayState() {
     const st = (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
     st.strikes = (st.strikes || []).filter(t => Date.now() - t < 24 * H); // Abweisungen der letzten 24 h
@@ -1107,7 +1110,9 @@
     const p = r.p;
     const offerVal = offer && !offer.range ? offer.value : null;
     const tag = L.auction ? ' (Gebot)' : L.vb ? ' (VB)' : ''; // Auktion bzw. Kleinanzeigen-Verhandlungsbasis
+    const fee = E.parsePrice(L.feeText);
     const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand ${fmt(offerVal + ship.value)}`) : null,
+      fee && !fee.range && offerVal && fee.value > offerVal ? h('div', { class: 'kpc-note' }, `Verglichen wird der Artikelpreis. Mit Vinted-Gebühr (Käuferschutz) zahlst du ${fmt(fee.value)}, dazu kommt der Versand.`) : null,
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
       L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
       L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null];
@@ -1273,6 +1278,7 @@
 
   function run(L) {
     injectCss();
+    if (L.el) L.el.__kpcShown = true; // (Vinted zeichnet Karten manchmal neu: dann Etikett wieder anhängen)
     const ui = mount(L.anchor, L.mode);
     evaluate(L, ui).catch(e => ui.set('wait', 'Kartenpreis: Fehler (antippen)', [h('div', null, String(e && e.message || e)), footer()]));
   }
@@ -1471,6 +1477,51 @@
     run({ title: tEl.textContent.replace(/\s+/g, ' ').trim(), priceText: pp.priceText, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', vb: pp.vb, hint: kaHint() });
   }
 
+  // ───────────── Vinted ─────────────
+  // Karten (Katalog, „Artikel des Mitglieds“ …): data-testid="<präfix>-<id>" mit --overlay-link, --price-text,
+  // --description-title (Marke) und --breakdown (Preis inkl. Vinted-Gebühr). Der Titel steht im title-Attribut im Link:
+  // „Titel, marke: Pokémon, zustand: Neu, 184.95 €, 194.90 €“. Artikelseite: item-page-summary-plugin (h1), item-price.
+  const gameOf = s => /pok[eé]mon/i.test(s) ? 'pokemon' : /one\s*piece/i.test(s) ? 'onepiece' : /topps/i.test(s) ? 'topps' : null;
+  function vtHint(brand) {
+    const g = gameOf(brand || '') || gameOf(new URLSearchParams(location.search).get('search_text') || '');
+    return g ? { game: g } : null;
+  }
+  const vtTitle = raw => String(raw || '').replace(/,\s*(?:marke|zustand|größe):[\s\S]*$/i, '').replace(/\s+/g, ' ').trim();
+  function vtResults() {
+    for (const a of document.querySelectorAll('a[data-testid$="--overlay-link"]')) {
+      const pre = a.dataset.testid.slice(0, -'--overlay-link'.length);
+      const box = a.closest(`[data-testid="${pre}"]`);
+      if (!box || box.closest('.kpc')) continue;
+      if (box.__kpc && !(box.__kpcShown && !box.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      const title = vtTitle((a.querySelector('[title]') || {}).title || (box.querySelector('img[alt]') || {}).alt);
+      const pr = box.querySelector(`[data-testid="${pre}--price-text"]`);
+      if (!title || !pr) continue;
+      const brand = box.querySelector(`[data-testid="${pre}--description-title"]`);
+      const total = box.querySelector('[data-testid="total-combined-price"]');
+      const anchor = box.querySelector(`[data-testid="${pre}--breakdown"]`) || pr;
+      const L = { title, priceText: pr.textContent, shipText: null, feeText: total ? total.textContent : null, anchor, mode: 'list', hint: vtHint(brand && brand.textContent), el: box };
+      box.__kpc = L; box.__kpcShown = false;
+      if (io) io.observe(box); else run(L);
+    }
+  }
+  let vtKey = null;
+  function vtItem() {
+    const sum = document.querySelector('[data-testid="item-page-summary-plugin"]');
+    const tEl = sum && sum.querySelector('h1');
+    if (!tEl) return;
+    const title = tEl.textContent.replace(/\s+/g, ' ').trim();
+    const key = location.pathname + '|' + title; // beim Wechsel zwischen Artikeln steht der neue Titel evtl. erst etwas später da
+    if (vtKey === key && document.querySelector('.kpc-item')) return;
+    vtKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    const pEl = document.querySelector('[data-testid="item-price"]');
+    const cont = document.querySelector('[data-testid="item-sidebar-price-container"]');
+    const total = cont && cont.querySelector('[data-testid="total-combined-price"]');
+    const brand = sum.querySelector('a[href*="/brand/"]');
+    const crumbs = [...document.querySelectorAll('a[href*="item-crumbs"]')].map(x => x.textContent).join(' ');
+    run({ title, priceText: pEl ? pEl.textContent : '', shipText: null, feeText: total ? total.textContent : null, anchor: cont || pEl || tEl, mode: 'item', hint: vtHint(`${brand ? brand.textContent : ''} ${crumbs}`) });
+  }
+
   // ───────────── eBay: Verkaufsliste für „eBay-Wert holen“ auslesen ─────────────
   function holenBox() {
     injectCss();
@@ -1526,6 +1577,7 @@
   // ───────────── Start ─────────────
   function scan() {
     if (IS_KA) { if (/^\/s-anzeige\//.test(location.pathname) || document.querySelector('#vip-ad-title, #viewad-title')) kaItem(); else kaResults(); return; }
+    if (IS_VINTED) { vtItem(); vtResults(); return; }
     if (/\/itm\//.test(location.pathname)) itemPage();
     else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
   }

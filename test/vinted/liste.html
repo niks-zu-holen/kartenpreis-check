@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: Vinted-Katalog (Nachbau)</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.img{height:90px;background:#ddd;border-radius:6px;position:relative}.img a{position:absolute;inset:0}p{margin:2px 0;font-size:12px;color:#555}.preis{font-size:12px;color:#777}
+[data-testid="total-combined-price"]{font-weight:700;color:#007782}</style></head>
+<body>
+<!-- Nachbau des Vinted-Katalogs (Struktur und data-testid wie www.vinted.de am 14.12.2026, Titel echt).
+     ?ohne-io → alles sofort bewerten; ?neu → Speicher leeren; ?neuzeichnen → nach 5 s alle Etiketten entfernen (wie Vinted). -->
+<div class="grid" id="grid"></div>
+<script>
+  window.KPC_TEST_VINTED = true;
+  const karten = [
+    ['PSA 10 Venusaur Bulbasaur Ivysaur PokemonClassic Japanese', 'Pokémon', '184,95', '194,90'],
+    ['Pokemon Glurak V 307 PSA 10', 'Pokémon', '130,00', '137,20'],
+    ['PSA 10 Glurak Charizard ex SAR 201/165 Pokemon 151 Japanisch', 'Pokémon', '629,00', '661,15'],
+    ['Pokémon Karte – Pikachu V Union Sehr guter Zustand leichtes Whitening hinten', 'Pokémon', '29,00', '31,15'],
+    ['Pokémon bundle - 250 Karten inkl 25 holos darunter 1 Evoli Entwicklung und 1 Ex oder Full Art', 'Pokémon', '16,00', '17,50'],
+    ['Glurak ex 199/165 151 Deutsch', 'Pokémon', '250,00', '263,20'],
+    ['Pokémon', 'Pokémon', '1,00', '1,75'],
+    ['Monkey D. Luffy #109 | OP07 | Psa 9 | Englisch', 'OnePiece', '38,80', '41,44'],
+    ['Silvers Rayleigh OP08-118 2024 Two Legends Cgc 9 One Piece', 'OnePiece', '32,25', '34,56'],
+    ['One Piece Card Game Sammlung – 120 Karten (Englisch & Japanisch) inkl. Sleeves', 'OnePiece', '10,00', '11,20'],
+  ];
+  document.getElementById('grid').innerHTML = karten.map(([t, marke, preis, gesamt], i) => {
+    const id = 5525595225 + i, p = `product-item-id-${id}`;
+    const alt = `${t}, marke: ${marke}, zustand: Neu, ohne Etikett, ${preis.replace(',', '.')} €, ${gesamt.replace(',', '.')} €`;
+    return `<div data-testid="grid-item" class="HmDNda_feed-grid__item"><div class="HmDNda_feed-grid__item-content"><div class="u-flex-grow"><div class="NoC3Da_new-item-box__container" data-testid="${p}">
+      <div class="img NoC3Da_new-item-box__image-container"><div data-testid="${p}--image"><img alt="${alt}" data-testid="${p}--image--img"></div>
+        <a href="/items/${id}-karte?referrer=catalog" class="NoC3Da_new-item-box__overlay" data-testid="${p}--overlay-link"><span hidden>${alt}</span><div title="${alt}" aria-hidden="true"><div></div></div></a></div>
+      <div data-testid="${p}--summary"><div data-testid="${p}--description"><p data-testid="${p}--description-title">${marke}</p><p data-testid="${p}--description-subtitle">Neu, ohne Etikett</p></div>
+        <div data-testid="${p}--title-container--parent"><span class="preis" data-testid="${p}--price-text">${preis}&nbsp;€</span></div>
+        <div data-testid="${p}--breakdown"><button type="button" aria-label="${gesamt}&nbsp;€ inklusive Vinted-Gebühr"><span data-testid="total-combined-price">${gesamt}&nbsp;€</span> <span data-testid="service-fee-included-title">inkl.</span></button></div>
+      </div></div></div></div></div>`;
+  }).join('');
+  if (location.search.includes('neuzeichnen')) setTimeout(() => document.querySelectorAll('.kpc').forEach(x => x.remove()), 5000);
+</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>

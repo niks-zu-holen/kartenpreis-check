@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: Vinted-Artikel (Nachbau)</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:12px}h1{font-size:20px;margin:0 0 4px}[data-testid="item-price"]{font-size:22px;font-weight:700}
+[data-testid="total-combined-price"]{color:#007782;font-weight:700}.foto{height:160px;background:#ddd;border-radius:8px;margin-bottom:10px}</style></head>
+<body>
+<!-- Nachbau einer Vinted-Artikelseite (data-testid wie www.vinted.de am 14.12.2026). ?titel=, ?preis=, ?gesamt=, ?neu. -->
+<main><div class="foto" data-testid="item-photo-1"></div>
+<ul><li><a href="/catalog/4874-trading-cards?referrer=item-crumbs">Sammelkarten</a></li><li><a href="/catalog/4874-trading-cards/brand/191646-pokemon?referrer=item-crumbs" id="krumen">Pokémon Sammelkarten</a></li></ul>
+<aside><div data-testid="item-page-summary-plugin"><h1 class="web_ui__Text__text web_ui__Text__title" id="titel"></h1><span>Neu, ohne Etikett</span> · <a href="/brand/191646-pokemon" id="marke">Pokémon</a></div>
+<div data-testid="item-sidebar-price-container"><div data-testid="item-price" id="preis"></div><button type="button"><span data-testid="total-combined-price" id="gesamt"></span> <span data-testid="service-fee-included-title">inkl. Vinted-Gebühr</span></button></div>
+<div data-testid="item-shipping-banner">Versand <span data-testid="item-shipping-banner-price">ab 0,00 €</span></div>
+<button data-testid="item-buy-button">Kaufen</button> <button data-testid="item-buyer-offer-button">Verhandeln</button></aside></main>
+<script>
+  window.KPC_TEST_VINTED = true;
+  const qs = new URLSearchParams(location.search);
+  document.getElementById('titel').textContent = qs.get('titel') || 'Pokemon Glurak V 307 PSA 10';
+  document.getElementById('preis').textContent = (qs.get('preis') || '130,00') + ' €';
+  document.getElementById('gesamt').textContent = (qs.get('gesamt') || '137,20') + ' €';
+  if (qs.get('marke')) { document.getElementById('marke').textContent = qs.get('marke'); document.getElementById('krumen').textContent = qs.get('marke') + ' Sammelkarten'; }
+</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>
