@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kartenpreis-Check</title>
+<style>
+  body{margin:0;padding:24px 18px;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;background:#f5f8ff}
+  h1{font-size:19px;margin:0 0 10px} .t{font-weight:700} .k{color:#5a5a5f;font-size:13px;margin-top:18px}
+  pre{white-space:pre-wrap;font-size:12px;background:#fff;border:1px solid #d6dbe6;border-radius:8px;padding:8px}
+</style></head>
+<body>
+<!-- Zwischenstation für den Kurzbefehl „Kartenpreis Foto“: Bildschirmtext der eBay-App kommt hinter #kpc= an
+     (bleibt im Browser, wird nicht an einen Server geschickt). Die Seite liest Titel und Preis, erkennt die Karte
+     und öffnet eine normale eBay-Suche nach der Karte; das Userscript zeigt dort oben das Angebot mit Bewertung. -->
+<h1>Kartenpreis-Check</h1>
+<div id="msg">Karte wird erkannt …</div>
+<div class="k">Kartenpreis-Check · Zwischenstation für den Kurzbefehl</div>
+<script src="../src/engine.js"></script>
+<script>
+(async () => {
+  const E = window.KPEngine;
+  const TEST = /[?&]test\b/.test(location.search); // Testlauf: nicht weiterleiten
+  const msg = document.getElementById('msg');
+  const say = (html) => { msg.innerHTML = html; };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  let raw = (location.hash.match(/^#kpc=([\s\S]*)$/) || [])[1];
+  if (raw == null) return say('Diese Seite wird vom Kurzbefehl „Kartenpreis Foto“ geöffnet. Allein aufgerufen tut sie nichts.');
+  // einmal decodieren; falls der Kurzbefehl doppelt codiert hat (Zeilenumbrüche noch als %0A), nochmal
+  for (let n = 0; n < 3 && (n === 0 || (!/\n/.test(raw) && /%0A/i.test(raw))); n++) { try { raw = decodeURIComponent(raw); } catch (e) { break; } }
+  history.replaceState(null, '', location.pathname + location.search); // Bildschirmtext aus der Adresse entfernen
+  const o = E.parseOcr(raw);
+  if (!o.title) return say('Kein Angebotstitel erkannt. Bitte in der eBay-App im Angebot ganz nach oben scrollen, sodass der Titel zu sehen ist, und noch einmal hinten tippen.'
+    + '<details class="k"><summary>Erkannter Bildschirmtext</summary><pre>' + esc(raw.slice(0, 3000)) + '</pre></details>');
+  say('<div class="t">' + esc(o.title) + '</div>' + (o.price ? esc(o.price) + ' €' : '') + '<div class="k">eBay-Suche wird geöffnet …</div>');
+  let q;
+  try {
+    const pre = E.parse(o.title), ctx = {};
+    if (pre.game === 'pokemon' || !pre.game) {
+      const r = await fetch('../data/pokemon_index.json');
+      if (r.ok) ctx.pokemonDb = E.preparePokemon(await r.json());
+    }
+    q = E.ocrQuery(E.analyze(o.title, ctx), o.title);
+  } catch (e) { q = E.ocrQuery(null, o.title); }
+  const target = 'https://www.ebay.de/sch/i.html?_nkw=' + encodeURIComponent(q) + '#kpcr=' + encodeURIComponent(JSON.stringify(o));
+  if (TEST) { window.KPC_TARGET = { q, target, o }; return say(msg.innerHTML + '<pre>' + esc(target) + '</pre>'); }
+  location.replace(target);
+})();
+</script>
+</body></html>

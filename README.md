@@ -36,13 +36,15 @@ nach derselben Karte zum Vergleichen.
    1. **Bildschirmfoto aufnehmen**
    2. **Text aus Bild extrahieren**
    3. **URL codieren** (Suche: „codieren“)
-   4. **URL**: `x-safari-https://www.ebay.de/itm/#kpc=` und **im selben Feld** direkt dahinter die Variable aus
-      Schritt 3 (*URL-codierter Text*)
+   4. **URL**: `x-safari-https://niks-zu-holen.github.io/kartenpreis-check/app/#kpc=` und **im selben Feld** direkt
+      dahinter die Variable aus Schritt 3 (*Text der codierten URL*)
    5. **URLs öffnen**
 2. Rückseite **Doppeltippen → Kartenpreis Foto**.
 
-Der Bildschirmtext steht nur hinter `#` in der Adresse (wird nicht an einen Server geschickt) und wird vom Skript
-sofort entfernt. Weiter zu eBay geht nur die Suche nach der Karte und Titel/Preis des Angebots.
+Die Zwischenstation `app/` (GitHub Pages dieses Repos) liest Titel und Preis aus dem Bildschirmtext und öffnet eine
+normale eBay-Suche nach der Karte. Der Bildschirmtext steht nur hinter `#` in der Adresse (wird nicht an einen Server
+geschickt) und wird sofort entfernt; eBay bekommt nur die Suche und – wieder hinter `#` – Titel und Preis.
+Früher ging der Kurzbefehl direkt auf `ebay.de/itm/#kpc=…`; das löste am 13.12. eBays Schutzseite aus.
 
 ### B) Genau dieses Angebot öffnen (Link kopieren)
 

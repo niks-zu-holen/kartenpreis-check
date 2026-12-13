@@ -649,8 +649,18 @@
     return { title, price, auction, bin, ship };
   }
 
+  // eBay-Suchbegriff für eine erkannte Karte (Vergleichsangebote)
+  function ocrQuery(r, title) {
+    const p = (r && r.p) || {};
+    const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
+    if (r && r.queries && r.queries.length) return game + r.queries[0];
+    if (r && r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (p.opCode) return `${game}${p.opCode}`;
+    return String(title || '').split(' ').slice(0, 8).join(' ');
+  }
+
   return {
-    parseOcr,
+    parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
     soldQueries, soldFilter, median, verdict, COND_FACTOR, COND_LABEL,

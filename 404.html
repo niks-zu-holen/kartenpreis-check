@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Kartenpreis-Check</title></head>
+<body style="font:16px -apple-system,system-ui,sans-serif;padding:24px">
+<!-- Falls der Kurzbefehl das „#“ mitcodiert (…/app/%23kpc=…), landet der Aufruf hier: weiter zur Zwischenstation. -->
+<p>Seite nicht gefunden.</p>
+<script>
+  const p = location.pathname, i = p.toLowerCase().indexOf('%23kpc=');
+  if (i >= 0) location.replace(p.slice(0, p.lastIndexOf('/', i) + 1).replace(/\/?$/, '/') + '#kpc=' + p.slice(i + 7) + location.search.replace(/^\?/, '%3F') + location.hash.replace(/^#/, '%23'));
+</script>
+</body></html>
