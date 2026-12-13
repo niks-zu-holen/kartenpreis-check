@@ -70,6 +70,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.1.4: eBay-Abfragen nur noch per Antippen (auch auf Artikelseiten), höchstens 2 Suchen je Karte, eine Abfrage
    gleichzeitig mit 8 s Abstand, höchstens 20 pro Stunde, bei Sperre 2 Stunden Pause (auch wenn die Sperrseite selbst
    angezeigt wird). Test: `test/sperre.html`
+   v0.1.5 (Wunsch: Preise ohne extra Antippen): gespeicherte eBay-Werte (12 h) erscheinen in Listen sofort ohne Anfrage,
+   Artikelseiten laden wieder automatisch (gedrosselt), nur neue Werte in Suchlisten brauchen ein Antippen
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog

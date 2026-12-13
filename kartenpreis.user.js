@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.1.4
+// @version      0.1.5
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -18,7 +18,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.1.4 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.1.5 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -645,7 +645,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.1.4';
+  const VERSION = 'v0.1.5';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -778,6 +778,19 @@
     return job;
   }
 
+  // nur im Speicher nachsehen (keine Anfrage an eBay)
+  async function peek(key, maxAge) {
+    const m = mem.get(key);
+    if (m && Date.now() - m.t < maxAge) return m.v;
+    const hit = await idb.get(key);
+    if (hit && Date.now() - hit.t < maxAge) { mem.set(key, hit); return hit.v; }
+    return undefined;
+  }
+  async function ebaySoldCached(query) {
+    const v = await peek(`sold:${query}`, 12 * H);
+    if (v === undefined) throw new NoCache('nicht gespeichert');
+    return v;
+  }
   function ebaySold(query) {
     return cached(`sold:${query}`, 12 * H, async () => {
       if (!IS_EBAY && typeof KPC_TEST_FETCH !== 'function') { if (typeof KPC_TEST_SOLD === 'function') return KPC_TEST_SOLD(query); throw new NoCache('nur auf ebay.de'); } // Testseite
@@ -802,7 +815,7 @@
     });
   }
 
-  async function soldValue(r) {
+  async function soldValue(r, cacheOnly) {
     const filter = E.soldFilter(r.p, r.pokemon);
     const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
     const hits = [], alt = [];
@@ -810,8 +823,9 @@
     let used = null;
     for (const q of (r.queries || []).slice(0, 2)) { // höchstens 2 eBay-Suchen je Karte
       let res;
-      try { res = await ebaySold(q); } catch (e) {
+      try { res = await (cacheOnly ? ebaySoldCached(q) : ebaySold(q)); } catch (e) {
         if (hits.length || alt.length) break; // Sperre/Limit bei der 2. Suche: vorhandene Treffer trotzdem zeigen
+        if (cacheOnly) return null;
         throw e;
       }
       used = used || q;
@@ -984,7 +998,7 @@
     if (r.queries && r.queries.length) {
       const g = p.grading;
       const label = g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte');
-      const load = async () => {
+      const load = async (open = true) => {
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
         let s;
         try { s = await soldValue(r); } catch (e) {
@@ -995,11 +1009,14 @@
             : 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'), footer()], load);
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
+        show(s, open);
+      };
+      const show = (s, open) => {
         const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, it.title.slice(0, 60)) : it.title.slice(0, 60), it.offer ? ' (Preisvorschlag)' : ''), h('td', null, fmt(it.price))));
         const list = rows(s.items);
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
-        const openSet = (...a) => { ui.set(...a); ui.open(); };
+        const openSet = (...a) => { ui.set(...a); if (open) ui.open(); };
         if (!s.n && s.alt.n) return openSet('wait',
           [`${label} · `, h('b', null, `eBay ${fmt(s.alt.median)}`), ` (${s.alt.n}) · andere Sprache`],
           [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
@@ -1015,8 +1032,13 @@
             ...shipNote,
             r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`) : null,
             links, footer(`Suche „${s.query}“`)]);
-        ui.open();
+        if (open) ui.open();
       };
+      // schon geladene Werte (12 h gespeichert) sofort zeigen, ohne eBay zu fragen
+      const saved = await soldValue(r, true).catch(() => null);
+      if (saved) return show(saved, false);
+      // Artikelseite: automatisch laden (gedrosselt), Suchliste: nur per Antippen
+      if (L.mode === 'item') return load(false);
       return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
     }
 
@@ -1096,7 +1118,7 @@
     if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }
     const zustand = find(/^(artikel)?zustand$/i);
     if (zustand && /ungrad|nicht bewertet/i.test(zustand)) override.ungraded = true;
-    else if (zustand && /bewertet|graded/i.test(zustand) && !override.grading) {
+    else if (zustand && /bewertet|graded|gecategoriseerd|grad[ée]/i.test(zustand) && !override.grading) {
       const g = E.parseGrading(E.words(zustand), E.norm(zustand));
       if (g && g.firm && g.grade) override.grading = { firm: g.firm, grade: g.grade, unsure: false };
     }

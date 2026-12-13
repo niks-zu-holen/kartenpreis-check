@@ -21,5 +21,6 @@
     return { ok: true, status: 200, url, text: async () => `<ul class="srp-results">${items}</ul>` };
   };
 </script>
+<script>if (location.search.includes('ohne-io')) delete window.IntersectionObserver; // Test im versteckten Browser</script>
 <script src="../kartenpreis.user.js"></script>
 </body></html>
