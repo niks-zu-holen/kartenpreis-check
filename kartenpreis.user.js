@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.4.2
+// @version      0.4.3
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen und Vinted.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -27,7 +27,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.4.2 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.4.3 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -726,7 +726,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.4.2';
+  const VERSION = 'v0.4.3';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -869,9 +869,9 @@
   const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
   const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : location.hostname;
   // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
-  // 14.12. für Vinted. Kleinanzeigen nicht: dort hat eBay am 13.12. mit 403 abgewiesen. Weist eBay ab, wird die
-  // Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
-  const DIRECT_SITE = IS_VINTED;
+  // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen erneut (dort am 13.12. einmal 403). Weist eBay ab,
+  // wird die Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
+  const DIRECT_SITE = IS_VINTED || IS_KA;
   const OFFSITE_OFF = 30 * 24 * H;
   async function offsiteOff() {
     const off = DIRECT_SITE ? await shared.get('offsite_off:' + SITE) : null;

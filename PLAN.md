@@ -114,6 +114,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Antippen, gemeinsame Drosselung). Abweisung (403/Sperre/Captcha) oder fehlende Anmeldung → offsite_off:Vinted
    30 Tage, keine eBay-Pause, Ausweichweg „eBay-Wert holen“ mit Grund. Kleinanzeigen bleibt beim Link.
    iPhone 14.12.: Direktabfrage von Vinted aus klappt („jetzt lädt es davor“) – anders als am 13.12. von Kleinanzeigen (403).
+   v0.4.3 (Nutzer 14.12.: „Kleinanzeigen auch direkt versuchen“): Direktabfrage auch auf Kleinanzeigen (neuer Schalter
+   offsite_off:Kleinanzeigen, die alte Abschaltung vom 13.12. gilt nicht mehr). OFFEN: am iPhone bestätigen.
    v0.4.2 (Nutzer 14.12., Mew ex 30C 152 PSA 10 auf Vinted: Median 380 € obwohl günstigere Verkäufe → „die letzten
    3–5 Verkäufe zusammenrechnen“): eBay-Wert = Durchschnitt der neuesten (höchstens) 5 Verkäufe, sortiert nach
    Verkaufsdatum (auch über beide Suchen); Preisvorschläge zählen nicht (eBay zeigt nur den alten Angebotspreis).

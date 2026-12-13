@@ -147,9 +147,9 @@
   const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
   const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : location.hostname;
   // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
-  // 14.12. für Vinted. Kleinanzeigen nicht: dort hat eBay am 13.12. mit 403 abgewiesen. Weist eBay ab, wird die
-  // Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
-  const DIRECT_SITE = IS_VINTED;
+  // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen erneut (dort am 13.12. einmal 403). Weist eBay ab,
+  // wird die Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
+  const DIRECT_SITE = IS_VINTED || IS_KA;
   const OFFSITE_OFF = 30 * 24 * H;
   async function offsiteOff() {
     const off = DIRECT_SITE ? await shared.get('offsite_off:' + SITE) : null;

@@ -33,12 +33,14 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
 
 - Suchliste und Anzeige, am iPhone wie am Computer. RAW-Karten (Pokémon, One Piece) bekommen sofort den Cardmarket-Wert,
   „VB“ wird als „(VB)“ markiert (verglichen wird der angegebene Preis).
-- Slabs und Topps: **„eBay-Wert holen ▸“** antippen, dann den Link darin **lange drücken → „In neuem Tab öffnen“**
-  (normales Antippen startet die eBay-App). Im eBay-Tab liest das Skript die offene Verkaufsliste aus (keine eigene
-  Abfrage) und speichert den Wert. Dann **vom linken Rand nach rechts wischen**: Safari schließt den eBay-Tab und
-  springt zurück ins Angebot, wo der Wert schon am Etikett steht (am iPhone so bestätigt, 14.12.).
-- Warum so: eBay weist Abfragen des Skripts von Kleinanzeigen aus ab (Status 403, am iPhone 13.12.). Das Skript fragt
-  eBay deshalb nur auf ebay.de selbst. Gilt auch für alle weiteren Seiten (Vinted, Whatnot, Shops).
+- Slabs und Topps wie auf eBay (ab v0.4.3): Die Anzeige lädt den eBay-Wert selbst, in der Liste
+  **„Verkaufswert laden ▸“** antippen. Die Abfrage läuft über die Userscripts-App (gleiche Drosselung wie auf eBay).
+- Ausweichweg, falls eBay die Abfrage von Kleinanzeigen abweist (am 13.12. einmal Status 403) oder die Anmeldung nicht
+  mitkommt: Die Direktabfrage ist dann 30 Tage aus (eBay selbst wird nicht pausiert), das Etikett zeigt
+  **„eBay-Wert holen ▸“**. Den Link darin **lange drücken → „In neuem Tab öffnen“** (normales Antippen startet die
+  eBay-App). Im eBay-Tab liest das Skript die offene Verkaufsliste aus (keine eigene Abfrage) und speichert den Wert.
+  Dann **vom linken Rand nach rechts wischen**: Safari schließt den eBay-Tab und springt zurück ins Angebot, wo der Wert
+  schon am Etikett steht (am iPhone so bestätigt, 14.12.).
 - Geholte und auf eBay geladene Werte gelten überall (gemeinsamer Speicher, 12 h).
 - Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
 - Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).
