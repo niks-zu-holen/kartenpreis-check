@@ -30,9 +30,9 @@ Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot 
    auswählen, bei „Wenn keine Eingabe“ **Zwischenablage abrufen** wählen.
 3. Diese Aktionen nacheinander hinzufügen (Suchfeld „Aktion suchen“):
    1. **URLs aus Eingabe abrufen** (Suche: „URLs“) – Eingabe: *Kurzbefehleingabe*
-   2. **Element aus Liste abrufen** (Suche: „Element aus Liste“) – *Erstes Element* aus *URLs*
+   2. **Element aus Liste abrufen** (Suche: „Element aus Liste“) – *Erstes Element* (neues iOS: *Erstes Objekt*) aus *URLs*
       (die eBay-App kann den Link doppelt mitschicken)
-   3. **Text** – Inhalt: `x-safari-` und direkt dahinter die Variable *Element aus Liste*
+   3. **Text** – Inhalt: `x-safari-` und direkt dahinter die Variable *Element aus Liste* (neues iOS: *Objekt aus Liste*)
    4. **URLs öffnen** – Eingabe: *Text* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
 
    Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `Erstes Element aus URLs abrufen` →
