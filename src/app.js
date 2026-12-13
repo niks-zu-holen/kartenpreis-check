@@ -232,7 +232,8 @@
     const r = E.analyze(L.title, ctx);
     const p = r.p;
     const offerVal = offer && !offer.range ? offer.value : null;
-    const shipNote = ship && offerVal ? `mit Versand ${fmt(offerVal + ship.value)}` : null;
+    const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand ${fmt(offerVal + ship.value)}`) : null,
+      L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null];
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
       if (L.mode === 'item') return ui.set('wait', r.kind === 'sealed' ? 'Sealed-Produkt – kein Einzelkarten-Wert' : 'Sammelangebot – kein Einzelkarten-Wert', footer());
@@ -256,7 +257,7 @@
       const value = pr.ref * factor;
       const v = E.verdict(offerVal, value);
       const vintage = !p.cond && m.set.released && m.set.released < '2004'; // WOTC-Ära: selten Near Mint
-      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', v ? ` · ${pctTxt(v)}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : ''];
+      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', v ? ` · ${pctTxt(v)}${L.auction ? ' (Gebot)' : ''}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : ''];
       return ui.set(v ? v.color : 'wait', pill, [
         h('div', { class: 'kpc-h' }, cardTxt),
         h('table', null,
@@ -265,9 +266,9 @@
           h('tr', null, h('td', null, 'Ø 7 Tage'), h('td', null, fmt(pr.avg7))),
           h('tr', null, h('td', null, 'ab-Preis'), h('td', null, fmt(pr.low))),
           h('tr', null, h('td', null, 'Wert für Zustand'), h('td', null, fmt(value))),
-          offerVal != null ? h('tr', null, h('td', null, 'Angebot'), h('td', null, `${fmt(offerVal)}${v ? ' (' + pctTxt(v) + ')' : ''}`)) : null),
+          offerVal != null ? h('tr', null, h('td', null, L.auction ? 'aktuelles Gebot' : 'Angebot'), h('td', null, `${fmt(offerVal)}${v ? ' (' + pctTxt(v) + ')' : ''}`)) : null),
         h('div', null, `Zustand: ${condLine}`),
-        shipNote ? h('div', { class: 'kpc-note' }, shipNote) : null,
+        ...shipNote,
         vintage ? h('div', { class: 'kpc-note' }, 'Vintage-Karte ohne Zustandsangabe: Der Wert gilt für Near Mint. Alte Karten sind selten NM, bitte die Bilder prüfen.') : null,
         p.firstEd ? h('div', { class: 'kpc-note' }, '1st Edition: Der Cardmarket-Wert gilt meist für die normale Auflage, echte 1st Editions liegen oft deutlich höher.') : null,
         m.unsure ? h('div', { class: 'kpc-note' }, `Zuordnung unsicher. Weitere Kandidaten: ${m.alternatives.join(' · ') || '–'}`) : null,
@@ -286,7 +287,7 @@
       const extra = [
         m.otherPrints ? h('div', { class: 'kpc-note' }, `${m.otherPrints} weitere Drucke (Promo, SP, Reprints)${m.otherRange ? ': ' + fmt(m.otherRange[0]) + ' – ' + fmt(m.otherRange[1]) : ''}`) : null,
         h('div', null, `Zustand: ${condLine}`),
-        shipNote ? h('div', { class: 'kpc-note' }, shipNote) : null,
+        ...shipNote,
         h('div', { class: 'kpc-links' },
           h('a', { href: cmSearchUrl('onepiece', m.code), target: '_blank', rel: 'noopener' }, 'Cardmarket'),
           h('a', { href: soldUrl(m.code), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
@@ -296,7 +297,7 @@
         const value = m.chosen.trend != null ? m.chosen.trend * factor : null;
         const v = E.verdict(offerVal, value);
         return ui.set(v && !m.unsure ? v.color : (v ? v.color : 'wait'),
-          [h('b', null, `CM ${fmt(value)}`), ` ${m.chosen.label.split(' ')[0]}`, v ? ` · ${pctTxt(v)}` : '', m.unsure ? ' ?' : ''],
+          [h('b', null, `CM ${fmt(value)}`), ` ${m.chosen.label.split(' ')[0]}`, v ? ` · ${pctTxt(v)}${L.auction ? ' (Gebot)' : ''}` : '', m.unsure ? ' ?' : ''],
           [head, versions, m.unsure === 'version' ? h('div', { class: 'kpc-note' }, 'Version nicht eindeutig: steht „Alt Art“, „Parallel“ oder „Manga“ nicht im Titel, nehme ich die normale Version.') : null, ...extra]);
       }
       return ui.set('wait', [`${m.rangeLabel}: `, h('b', null, `${fmt(m.rangeOnly[0])} – ${fmt(m.rangeOnly[1])}`)],
@@ -322,16 +323,16 @@
         if (!s.n && s.alt.n) return openSet('wait',
           [`${label} · `, h('b', null, `eBay ${fmt(s.alt.median)}`), ` (${s.alt.n}) · andere Sprache`],
           [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
-            h('div', null, `Zum Vergleich: Median aus ${s.alt.n} Verkäufen derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}. Englische Slabs sind meist teurer als deutsche.`),
+            h('div', null, `Zum Vergleich: Median aus ${s.alt.n} Verkäufen derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
             h('table', null, rows(s.alt.items)), links, footer(`Suche „${s.query}“`)]);
         if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
         const v = E.verdict(offerVal, s.median);
         const few = s.n < 3;
         ui.set(v && !few ? v.color : 'wait',
-          [`${label} · `, h('b', null, `eBay ${fmt(s.median)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}` : '', few ? ' · wenig Daten' : ''],
+          [`${label} · `, h('b', null, `eBay ${fmt(s.median)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${L.auction ? ' (Gebot)' : ''}` : '', few ? ' · wenig Daten' : ''],
           [h('div', { class: 'kpc-h' }, `Median aus ${s.n} Verkäufen auf eBay.de${few ? ' (wenig Daten)' : ''}`),
             h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}`), h('table', null, list),
-            shipNote ? h('div', { class: 'kpc-note' }, shipNote) : null,
+            ...shipNote,
             r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`) : null,
             links, footer(`Suche „${s.query}“`)]);
         ui.open();
@@ -376,7 +377,8 @@
       if (!title || /Shop on eBay/i.test(title)) continue;
       const ship = [...li.querySelectorAll('span')].map(s => s.textContent).find(x => /(Lieferung|Versand)/.test(x) && /(EUR|€)\s?\d/.test(x));
       const anchor = pr.closest('.su-item-card__price-container, .s-item__details, .s-card__attribute-row') || pr;
-      const L = { title, priceText: pr.textContent, shipText: ship || null, anchor, mode: 'list', hint };
+      const auction = /\b\d+\s*Gebote?\b/.test(li.textContent);
+      const L = { title, priceText: pr.textContent, shipText: ship || null, anchor, mode: 'list', hint, auction };
       if (io) { li.__kpc = L; io.observe(li); } else run(L);
     }
   }
@@ -413,21 +415,40 @@
     }
     const cond = find(/(kartenzustand|card condition|zustand der karte)/i);
     if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }
-    const zustand = find(/^zustand$/i);
-    if (zustand && /ungrad/i.test(zustand)) override.ungraded = true;
+    const zustand = find(/^(artikel)?zustand$/i);
+    if (zustand && /ungrad|nicht bewertet/i.test(zustand)) override.ungraded = true;
+    else if (zustand && /bewertet|graded/i.test(zustand) && !override.grading) {
+      const g = E.parseGrading(E.words(zustand), E.norm(zustand));
+      if (g && g.firm && g.grade) override.grading = { firm: g.firm, grade: g.grade, unsure: false };
+    }
     return { extra, override, hint };
   }
+  // Titel des Artikels: nur gezielte Selektoren (auf der Seite gibt es weitere <h1>, z. B. „Willkommen bei der Bildersuche“)
+  function itemTitle() {
+    for (const sel of ['h1.x-item-title__mainTitle', '.x-item-title__mainTitle', '[data-testid="x-item-title"] h1', '[data-testid="x-item-title"]', '.x-item-title h1', 'h1#itemTitle']) {
+      const el = document.querySelector(sel);
+      const t = el && el.textContent.replace(/\s+/g, ' ').trim();
+      if (t && t.length > 8) return t;
+    }
+    const og = document.querySelector('meta[property="og:title"]');
+    const t = (og && og.content) || '';
+    return t.replace(/\s*\|\s*eBay.*$/i, '').trim() || null;
+  }
+  let itemKey = null;
   function itemPage() {
-    const h1 = document.querySelector('h1.x-item-title__mainTitle, .x-item-title h1, h1');
-    if (!h1 || h1.hasAttribute('data-kpc')) return;
-    h1.setAttribute('data-kpc', '1');
-    const title = h1.textContent.trim();
+    const key = location.pathname;
+    if (itemKey === key) return;
+    const title = itemTitle();
     const priceEl = document.querySelector('.x-price-primary, [data-testid="x-price-primary"]');
-    const anchor = (priceEl && (priceEl.closest('.x-price-section, [data-testid="x-price-section"], .x-bin-price') || priceEl)) || h1;
+    if (!title || !priceEl) return; // Seite noch nicht fertig → nächster Durchlauf
+    itemKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove()); // Etikett einer vorher angezeigten Seite
+    const anchor = priceEl.closest('.x-price-section, [data-testid="x-price-section"], .x-bin-price') || priceEl;
+    const auction = [...document.querySelectorAll('a, button')].some(b => /^\s*Bieten\s*$/.test(b.textContent)) || /\b\d+\s*Gebote?\b/.test((anchor.parentElement || anchor).textContent);
     const shipEl = [...document.querySelectorAll('.ux-labels-values, [data-testid="ux-labels-values"]')].find(x => /Versand|Lieferung/.test(x.textContent) && /(EUR|€)\s?\d/.test(x.textContent));
     const sp = specificsHints(readSpecifics());
     const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');
-    run({ title: fullTitle, priceText: priceEl ? priceEl.textContent : '', shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override });
+    run({ title: fullTitle, priceText: priceEl.textContent, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', auction, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override });
   }
 
   // ───────────── Start ─────────────

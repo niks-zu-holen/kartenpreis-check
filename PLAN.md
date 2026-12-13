@@ -63,6 +63,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Abkürzungen CLSC. COLL./CELEB), Sondernummern ohne Nenner (#SV107), nackte Nummer + Set-Name („174 … Brilliant Stars“),
    Promo-Breitsuche, Gesamtzahl-Prüfung bei Verkäufen (4/102 ≠ 4/25), Ersatzwert aus anderen Sprachen, wenn es keine
    Verkäufe in der Sprache des Angebots gibt (grau, „andere Sprache“)
+   v0.1.3 nach Bildschirmaufnahme der Artikelseite: richtiger Titel (eBay hat eine versteckte zweite Überschrift
+   „Willkommen bei der Bildersuche“), nur ein Etikett pro Artikelseite, Grader/Note aus „Artikelzustand: Bewertet - PSA 10“,
+   laufende Auktionen als „(Gebot)“ gekennzeichnet. Testseite Artikel: `test/itm/artikel.html`
 6. Slabs + Topps über eBay-Verkäufe auf dem iPhone prüfen (eBay zeigt verkaufte Artikel nur eingeloggt)
 7. Kurzbefehl für die eBay-App, dann Kleinanzeigen, Vinted, Whatnot, Online-Shops
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
