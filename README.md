@@ -28,6 +28,7 @@ Updates kommen über dieselbe Adresse.
 - Slabs und Topps: „Verkaufswert laden ▸“ antippen. Die eBay-Abfrage läuft über die Userscripts-App und zählt zur selben
   Drosselung wie auf eBay (8 s Abstand, 20 pro Stunde, 2 h Pause bei Sperre). Gibt eBay von dort keine Verkäufe heraus
   (Anmeldung fehlt), fragt das Skript 24 Stunden lang von Kleinanzeigen aus gar nicht mehr und zeigt nur den Link.
+  Weist eBay eine Abfrage von Kleinanzeigen ab (Sperre, 403), fragt das Skript von dort 30 Tage lang gar nicht mehr.
 - Werte, die auf eBay geladen wurden, erscheinen auf Kleinanzeigen automatisch (gemeinsamer Speicher, 12 h).
 - Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
 - Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).

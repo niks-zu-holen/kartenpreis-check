@@ -1,6 +1,6 @@
 // Test-Ersatz für die Userscripts-App auf den Kleinanzeigen-Testseiten:
 // GM-Speicher (localStorage) und GM.xmlHttpRequest; Anfragen an ebay.de werden simuliert (keine echten eBay-Aufrufe).
-// ?login=nein → eBay antwortet mit der Anmeldeseite; ?neu → Speicher leeren.
+// ?login=nein → eBay antwortet mit der Anmeldeseite; ?ebay=403 → eBay weist ab; ?neu → Speicher leeren.
 window.KPC_TEST_KA = true;
 (function () {
   const qs = new URLSearchParams(location.search);
@@ -18,6 +18,7 @@ window.KPC_TEST_KA = true;
       if (o.url.startsWith('https://www.ebay.de/')) {
         const q = new URL(o.url).searchParams.get('_nkw');
         window.__ebayCalls.push(q);
+        if (qs.get('ebay') === '403') return setTimeout(() => o.onload({ status: 403, finalUrl: o.url, responseText: '<h1>Access Denied</h1>' }), 150); // ?ebay=403: eBay weist ab
         setTimeout(() => qs.get('login') === 'nein'
           ? o.onload({ status: 200, finalUrl: 'https://signin.ebay.de/ws/eBayISAPI.dll?SignIn', responseText: '<form action="https://signin.ebay.de/signin/s"><input id="userid"></form>' })
           : o.onload({ status: 200, finalUrl: o.url, responseText: soldHtml(q) }), 150);

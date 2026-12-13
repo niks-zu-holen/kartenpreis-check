@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.2.0
+// @version      0.2.1
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay und Kleinanzeigen.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -25,7 +25,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.2.0 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.2.1 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -724,7 +724,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.2.0';
+  const VERSION = 'v0.2.1';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -862,11 +862,26 @@
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
   const ebayState = async () => (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
+  const EBAY_LIKE = IS_EBAY || typeof KPC_TEST_FETCH === 'function' || typeof KPC_TEST_EBAY_SEITE !== 'undefined'; // (Testseiten simulieren eBay)
+  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : location.hostname;
+  const OFFSITE_OFF = 30 * 24 * H; // nach einer Abweisung von einer fremden Seite: 30 Tage von dort keine eBay-Abfragen
   async function ebayPause(reason) {
     const st = await ebayState();
-    st.pausedAt = Date.now(); st.pausedUntil = st.pausedAt + EBAY_PAUSE; st.reason = reason || 'unbekannt';
+    st.pausedAt = Date.now(); st.pausedUntil = st.pausedAt + EBAY_PAUSE; st.reason = reason || 'unbekannt'; st.site = SITE;
     await shared.set('ebay_state', st);
+    if (!EBAY_LIKE) await shared.set('ebay_offsite_off', { t: st.pausedAt, reason: st.reason });
     return st.pausedUntil;
+  }
+  // Hat eBay eine Abfrage von dieser (fremden) Seite abgewiesen? Eine Pause ohne Herkunftsangabe (bis v0.2.0) aus den
+  // letzten 24 h gilt vorsichtshalber als Abweisung von hier.
+  async function offsiteOff() {
+    if (EBAY_LIKE) return null;
+    let off = await shared.get('ebay_offsite_off');
+    if (!off) {
+      const st = await ebayState();
+      if (st.pausedAt && !st.site && Date.now() - st.pausedAt < 24 * H) { off = { t: st.pausedAt, reason: st.reason || 'unbekannt' }; await shared.set('ebay_offsite_off', off); }
+    }
+    return off && Date.now() - off.t < OFFSITE_OFF ? off : null;
   }
   // eBay-Abfrage: auf ebay.de direkt (gleiche Seite, mit Anmeldung), anderswo über die Userscripts-App
   function ebayRequest(path) {
@@ -1159,11 +1174,13 @@
           const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
           if (until) {
             const st = await ebayState();
-            const why = st.pausedAt ? `Ausgelöst um ${clock(st.pausedAt)}, Grund: ${st.reason}.` : 'Grund nicht gespeichert (ältere Version).';
-            return ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, [h('div', null, until[1] === 'pause'
-              ? 'eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay 2 Stunden lang nicht mehr ab. Cardmarket-Werte für RAW-Karten laufen normal weiter.'
+            const why = st.pausedAt ? `Ausgelöst um ${clock(st.pausedAt)}${st.site ? ' auf ' + st.site : ''}, Grund: ${st.reason}.` : 'Grund nicht gespeichert (ältere Version).';
+            ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, [h('div', null, until[1] === 'pause'
+              ? 'eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay 2 Stunden lang nicht mehr ab (gilt für eBay und Kleinanzeigen). Cardmarket-Werte für RAW-Karten laufen normal weiter.'
               : 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'),
-              until[1] === 'pause' ? h('div', { class: 'kpc-note' }, why) : null, footer()], load);
+              until[1] === 'pause' ? h('div', { class: 'kpc-note' }, why) : null, footer()]); // Antippen klappt die Erklärung auf (erneutes Fragen bringt während der Pause nichts)
+            if (open) ui.open();
+            return;
           }
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
@@ -1196,6 +1213,9 @@
       const saved = await soldValue(r, true).catch(() => null);
       if (saved) return show(saved, false);
       // fremde Seite, auf der eBay die Anmeldung schon abgelehnt hat: eBay gar nicht erst fragen
+      const off = await offsiteOff();
+      if (off) return ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
+        [h('div', null, `eBay hat am ${new Date(off.t).toLocaleDateString('de-DE')} um ${clock(off.t)} eine Abfrage von ${SITE} aus abgewiesen (${off.reason}). Damit eBay dich nicht sperrt, fragt das Skript eBay von hier aus nicht mehr. Werte, die du auf eBay geladen hast, erscheinen hier automatisch.`), soldLink, footer()]);
       const noLogin = !IS_EBAY && await shared.get('ebay_nologin');
       if (noLogin && Date.now() - noLogin < 24 * H) return ui.set('wait', `${label} · eBay-Wert auf eBay ansehen`,
         [h('div', null, 'Von hier aus gibt eBay keine Verkäufe heraus (Anmeldung fehlt). Werte, die du auf eBay geladen hast, erscheinen hier automatisch.'), soldLink, footer()]);
