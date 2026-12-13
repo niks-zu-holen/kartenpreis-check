@@ -32,11 +32,13 @@ Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot 
    1. **URLs aus Eingabe abrufen** (Suche: „URLs“) – Eingabe: *Kurzbefehleingabe*
    2. **Element aus Liste abrufen** (Suche: „Element aus Liste“) – *Erstes Element* (neues iOS: *Erstes Objekt*) aus *URLs*
       (die eBay-App kann den Link doppelt mitschicken)
-   3. **Text** – Inhalt: `x-safari-` und direkt dahinter die Variable *Element aus Liste* (neues iOS: *Objekt aus Liste*)
-   4. **URLs öffnen** – Eingabe: *Text* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
+   3. **URL** (Suche: „URL“, die Aktion heißt nur „URL“) – Inhalt: `x-safari-` und direkt dahinter die Variable
+      *Element aus Liste* (neues iOS: *Objekt aus Liste*). Nicht die Aktion „Text“ nehmen: daraus wird „Formatierter
+      Text“, und „URLs öffnen“ meldet einen Konvertierungsfehler.
+   4. **URLs öffnen** – Eingabe: *URL* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
 
    Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `Erstes Element aus URLs abrufen` →
-   `x-safari-Element aus Liste` → `Text öffnen`. Der Kurzlink (ebay.io/…) wird erst in Safari aufgelöst; der
+   `URL: x-safari-Element aus Liste` → `URL öffnen`. Der Kurzlink (ebay.io/…) wird erst in Safari aufgelöst; der
    Kurzbefehl selbst fragt eBay nicht ab (ein „URL erweitern“ im Kurzbefehl lieferte keine Artikelnummer).
 4. In der eBay-App: Angebot → **Teilen** → **Kartenpreis**. Steht er nicht in der Liste: ganz unten
    „Aktionen bearbeiten“ → Kartenpreis hinzufügen.
