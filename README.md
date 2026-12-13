@@ -30,14 +30,14 @@ Userscripts laufen nur in Safari. Mit diesem Kurzbefehl öffnest du ein Angebot 
    auswählen, bei „Wenn keine Eingabe“ **Zwischenablage abrufen** wählen.
 3. Diese Aktionen nacheinander hinzufügen (Suchfeld „Aktion suchen“):
    1. **URLs aus Eingabe abrufen** (Suche: „URLs“) – Eingabe: *Kurzbefehleingabe*
-   2. **URL erweitern** (Suche: „erweitern“) – Eingabe: Variable *URLs*; löst Kurzlinks wie ebay.us auf
-   3. **Text abgleichen** (Suche: „abgleichen“) – hinteres Feld („in …“): Variable *Erweiterte URL*; Muster:
-      `(?<=itm/)\d{9,14}|(?<=/)\d{12}(?=[?#/]|$)`
-   4. **Text** – Inhalt: `x-safari-https://www.ebay.de/itm/` und direkt dahinter die Variable *Treffer* (ältere iOS: *Übereinstimmungen*)
-   5. **URLs öffnen** – Eingabe: *Text* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
+   2. **Element aus Liste abrufen** (Suche: „Element aus Liste“) – *Erstes Element* aus *URLs*
+      (die eBay-App kann den Link doppelt mitschicken)
+   3. **Text** – Inhalt: `x-safari-` und direkt dahinter die Variable *Element aus Liste*
+   4. **URLs öffnen** – Eingabe: *Text* (als letzte Aktion hinzufügen, dann ist sie automatisch verknüpft)
 
-   Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `URLs erweitern` →
-   `(Muster) in Erweiterte URL abgleichen` → `x-safari-https://www.ebay.de/itm/Treffer` → `Text öffnen`
+   Fertig sieht es so aus: `URLs aus Kurzbefehleingabe abrufen` → `Erstes Element aus URLs abrufen` →
+   `x-safari-Element aus Liste` → `Text öffnen`. Der Kurzlink (ebay.io/…) wird erst in Safari aufgelöst; der
+   Kurzbefehl selbst fragt eBay nicht ab (ein „URL erweitern“ im Kurzbefehl lieferte keine Artikelnummer).
 4. In der eBay-App: Angebot → **Teilen** → **Kartenpreis**. Steht er nicht in der Liste: ganz unten
    „Aktionen bearbeiten“ → Kartenpreis hinzufügen.
 
