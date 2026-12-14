@@ -140,6 +140,12 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Yen ohne Vergleich, Pokémon ohne Hinweis nur mit Katalogtreffer. Dazu Erkennung „[SV-P 261]“/„M-P 020“
    (japanische Promos, Nummer hinter dem Kürzel). OFFEN: am iPhone bestätigen; Teilen-Link aus der Whatnot-App testen.
    Damit sind alle geplanten Plattformen drin (eBay, Kleinanzeigen, Vinted, Shops, Whatnot-Produkte).
+   iPhone 14.12. 02:46: Whatnot geht (Toedscool AR #080 PSA 10, eBay-Wert lädt selbst). Nutzer: „jetzt an die generelle
+   Verbesserung, weil noch Karten falsch sind in der Preisanfrage“. Fall: Toedscool #080 zählte Gastly #080, Magikarp #080
+   und One Piece Luffy P-080 (89,79 € statt ~20–57 €, echter Toedscool-Verkauf als Ausreißer aussortiert).
+   v0.6.1: Verkaufsfilter verlangt gleichen Kartennamen (EN/DE; nur bei nur-japanischem Katalognamen nicht), gleiches Spiel,
+   gleiche Variante (One Piece normal/Alt Art/Manga/SP/Treasure; Pokémon 1. Edition, Shadowless, Reverse Holo).
+   Neue Testsammlung tools/test_verkauf.js (echte Fälle, 33/33). Weitere Fehlfälle dort eintragen.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

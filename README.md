@@ -5,7 +5,7 @@ Sammelkarten-Angebote auf **eBay.de**, **Kleinanzeigen**, **Vinted**, **Whatnot*
 
 - **Pokémon RAW:** Cardmarket-Preise (Trend, Ø 30/7 Tage, ab-Preis) über [TCGdex](https://tcgdex.dev), Karten auf DE/EN/JP
 - **One Piece RAW:** offizielle Cardmarket-Preisliste (täglich)
-- **Slabs (PSA, CGC, BGS, AOG …) und Topps:** Durchschnitt der **letzten 5 verkauften** Angebote auf eBay.de, ohne Preisvorschläge, Sammelverkäufe und Ausreißer (dazu muss man bei eBay eingeloggt sein)
+- **Slabs (PSA, CGC, BGS, AOG …) und Topps:** Durchschnitt der **letzten 5 verkauften** Angebote auf eBay.de, nur dieselbe Karte (Name, Nummer, Note, Sprache, Variante wie 1. Edition, Reverse Holo, Manga, Alt Art), ohne Preisvorschläge, Sammelverkäufe und Ausreißer (dazu muss man bei eBay eingeloggt sein)
 - **Zustand** (NM, EX, GD, PL, Poor) wird erkannt und per Abschlag geschätzt
 
 Das Etikett ist grün, wenn das Angebot mehr als 10 % unter dem Markt liegt, gelb bei ±10 % und rot darüber.
@@ -112,7 +112,7 @@ eBay-App statt Safari. `app/` und `404.html` liegen noch im Repo, werden aber ni
 | `src/engine.js` | Erkennung: Spiel, Sprache, Zustand, Grader + Note, Karten-Zuordnung |
 | `src/app.js` | Laufzeit: Daten laden, Etiketten auf eBay einblenden |
 | `data/pokemon_index.json` | Pokémon-Kartenkatalog (TCGdex + PokéAPI, ohne Preise), wöchentlich automatisch aktualisiert |
-| `tools/` | Bau- und Testskripte (`node tools/baue_userscript.mjs`, `node tools/test_titel.js --preise`) |
+| `tools/` | Bau- und Testskripte (`node tools/baue_userscript.mjs`, `node tools/test_titel.js --preise`, `node tools/test_verkauf.js` = welche eBay-Verkäufe zählen, mit echten Fehlfällen) |
 
 Datenquellen: TCGdex (Karten + Cardmarket-Preise), Cardmarket-Preisliste (One Piece, wird direkt auf dem Gerät
 geladen), PokéAPI (Pokémon-Namen JP/EN/DE), eBay.de (verkaufte Artikel). Alle Werte sind Richtwerte ohne Gewähr.
