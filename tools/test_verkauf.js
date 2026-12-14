@@ -271,6 +271,23 @@ const FAELLE = [
     ['Topps Chrome Bundesliga 2023 Jamal Musiala #81 Base', false],
     ['Topps Chrome Bundesliga 2023 Jamal Musiala #81 Refractor PSA 10', false],
   ]],
+  // Chrome-Test 14.12.: „1 Edition“ (ohne Punkt) galt nicht als 1st Edition → englische Unlimited-Krabby zählten
+  ['Krabby 51/62 1 Edition Dschungel PSA 10 deutsch', 'pokemon', [
+    ['1999 Pokemon Fossil 51 Krabby PSA 10 GEM MINT', false],
+    ['1999 POKEMON FOSSIL #51 KRABBY PSA 10', false],
+    ['Pokemon Krabby 51/62 Fossil 1. Edition Deutsch PSA 10', true],
+  ]],
+  // Chrome-Test 14.12.: Doppelname mit Bindestrich fand sich im Verkaufstitel nie („heungmin“ ≠ „heung min“)
+  ['2022-23 Topps Chrome UCC Son Heung-Min Gold Refractor /50 PSA 10', 'topps', [
+    ['Topps Chrome UCC 2022/23 Heung-Min Son Gold Refractor /50 PSA 10', true],
+    ['2022-23 Topps Chrome UCC Son Heung Min Gold Refractor 12/50 PSA 10', true],
+    ['2022-23 Topps Chrome UCC Son Heung-Min Orange Refractor /25 PSA 10', false],
+  ]],
+  // Chrome-Test 14.12.: „Die-Cut“ wurde Teil des Spielernamens → kein Verkauf passte
+  ['2020-21 Topps Finest Bundesliga Jude Bellingham Die-Cut RC PSA 10', 'topps', [
+    ['2020-21 Topps Finest Bundesliga Jude Bellingham Die Cut Rookie PSA 10', true],
+    ['2020-21 Topps Finest Bundesliga Jobe Bellingham Die-Cut PSA 10', false],
+  ]],
 ];
 
 // Ersatzwert (14.12.): ohne Verkäufe mit dieser Note zählen Verkäufe derselben Karte vom selben Grader mit anderer Note
@@ -357,6 +374,18 @@ for (const [titel, spiel, suche, verkaeufe] of ERSATZ) {
     if (ist === soll) ok++; else bad++;
     console.log(`  ${ist}${ist === soll ? '  ' : ' FALSCH (soll ' + soll + ')'}  ${t}`);
   }
+}
+// Angebot ohne Kartennummer, gezählte Verkäufe mit verschiedenen Nummern → Hinweis (Chrome-Test 14.12. Haaland Topps Now)
+for (const [titel, verkaeufe, soll] of [
+  ['Erling Haaland PSA 10 2019 Topps Now BVB Pop 595', ['2019 Topps Now Bundesliga #173 Erling Haaland PSA 10', 'Erling Haaland 2019 Topps Now #144 Rookie PSA 10'], '#173, #144'],
+  ['Erling Haaland PSA 10 2019 Topps Now BVB #144', ['2019 Topps Now Bundesliga #173 Erling Haaland PSA 10', 'Erling Haaland 2019 Topps Now #144 Rookie PSA 10'], null],
+  ['Erling Haaland PSA 10 2019 Topps Now BVB', ['2019 Topps Now Bundesliga #144 Erling Haaland PSA 10', 'Erling Haaland 2019 Topps Now #144 Rookie PSA 10'], null],
+]) {
+  const r = E.analyze(titel, { hint: { game: 'topps' }, pokemonDb: db });
+  const m = E.mixedNumbers(r.p, r.pokemon, verkaeufe);
+  const ist = m ? m.join(', ') : null;
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nNummern gemischt: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
 console.log(`\n${ok} richtig, ${bad} falsch`);
 process.exitCode = bad ? 1 : 0;

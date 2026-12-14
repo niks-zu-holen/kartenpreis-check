@@ -32,6 +32,21 @@ Seit v0.7.9 (15.12., iPhone-Bilder Neuer/Kimmich):
 - Links: Jahr, Produkt, Verein (`toppsTeam`, nur ohne Liga), ganzer Name, #Nummer, Farbe …; Link „Verkäufe auf eBay.com (USA)“;
   Abweisung von eBay.com mit Zeitpunkt und Grund (`us_off`).
 
+Seit v0.8.0 (14.12., erster Testlauf mit der Chrome-Erweiterung am PC, ~240 echte eBay.de-Titel in `test/titel.txt`):
+- eBay.de-Abfragen aus der Erweiterung (Hintergrund-`fetch`) klappen am PC; eBay.com weist auch dort ab (403).
+- Sammelangebote: „Sequential“, „Complete (10) Set“, Nummernbereich „223-232/193“, „Einzelkarten“ ohne Nummer, mehrere
+  One-Piece-Promo-Codes (P-073 | P-074); „Cert Auswahl“ und „ETB Promo“ sind eine Karte.
+- Pokémon: unsicherer Treffer mit anderem/unlesbarem Namen wird verworfen (vorher Suchen wie „190 PSA 10“); 1st Edition auch
+  „1 Edition“, „1. Auflage“, „Erstauflage“; keine eBay-Suche für RAW ohne Nummer und ohne Pokémon-Namen; weitere Füllwörter
+  (carte, karten, nintendo, de/fr …) aus den Ersatz-Suchen.
+- One Piece: aus Set + Nummer zusammengesetzter Code („OP06 #064“) muss zum Namen passen, sonst kein Code (Ms. All Sunday ≠
+  Vinsmoke Niji); fehlt ein solcher Code im Katalog, Suche mit den Titelwörtern.
+- Topps: „ToppsNow“, „Stadium Club“ ohne „Topps“; Produkte Lineage, Reverence, Allen & Ginter, Paddock Pass; Insert-/Füllwörter
+  (Die-Cut, Helix, Gamers, Nucleus, Jahre/Years, Pokémon …) nicht im Namen; Kartencodes „BA-JI“ und Wortreste „R-“ kein Name;
+  Kürzel in gemischten Titeln nur 2–3 Buchstaben (LUKE LITTLER); Bindestrich-Doppelnamen im Filter auch getrennt.
+- Anzeige: gezählte Verkäufe immer in der Liste; `mixedNumbers` → „Nr. unklar“, wenn das Angebot keine Nummer nennt und die
+  gezählten Verkäufe verschiedene Nummern haben; Artikelseite liest „Versand: Gratis“ und `ux-labels-values-with-hints`.
+
 Seit v0.7.8 (15.12.):
 - **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
   `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),

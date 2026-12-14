@@ -181,6 +181,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Such-Links, eBay.com-Link + Abweisungsgrund. eBay.com wies am iPhone gleich die 1. Abfrage ab (vermutlich 403 wie eBay.de
    von fremden Seiten am 13.12.) → Vorschlag an Nutzer: USA-Wert über einen eBay.com-Tab holen (wie „eBay-Wert holen“).
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
+   v0.8.0 (14.12., Nutzer: „gezielte Tests … Suche, Auffindbarkeit, Zuordnung maximal optimieren“, Chrome-Erweiterung am PC):
+   4 Suchlisten ausgewertet (~240 Titel → test/titel.txt), 9 Werte live angetippt. eBay.de per Erweiterung ok, eBay.com 403,
+   Artikelseite ok (Versand „Gratis“ fehlte). Fehler: Krabby 1. Edition ← englische Unlimited, OP-Codes aus Set + Nummer falsch,
+   Suchen ohne Namen, Sequential/Complete-Set als Einzelkarte, Topps-Namen mit Insert-Wörtern. test_verkauf 201/201.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---
