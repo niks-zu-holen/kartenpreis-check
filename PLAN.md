@@ -150,6 +150,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    verlor den Namen („sword shield vstar universe fa PSA 10“), gezählt Charizard/Riolu/Suicune → 89,36 €. v0.6.2: Suche
    ohne Katalogtreffer mit Pokémon-Name zuerst, ohne doppelte Wörter und Ära („Sword & Shield“); Filter verlangt dann
    den Namen oder sein DE/EN-Gegenstück (Electivire ↔ Elevoltek). test_verkauf 41/41.
+   v0.6.3 (Nutzer-Entscheid 14.12., Limit am iPhone erreicht): höchstens 50 statt 20 eBay-Abfragen pro Stunde;
+   8 s Abstand und die gestaffelte Pause nach einer Abweisung bleiben.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

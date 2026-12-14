@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.6.2
+// @version      0.6.3
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -47,7 +47,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.6.2 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.6.3 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -803,7 +803,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.6.2';
+  const VERSION = 'v0.6.3';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -943,11 +943,11 @@
   // eBay „verkaufte Artikel“ (nur eingeloggt sichtbar → im eigenen Safari, gleiche Domain)
   // ───────────── eBay schonen ─────────────
   // eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Deshalb:
-  // nur eine Abfrage gleichzeitig, mindestens 8 s Abstand, höchstens 20 pro Stunde (über alle Tabs),
+  // nur eine Abfrage gleichzeitig, mindestens 8 s Abstand, höchstens 50 pro Stunde (über alle Tabs; bis v0.6.2 20, Nutzer-Entscheid 14.12.),
   // und nach einer Abweisung eine gestaffelte Pause: 15 min, bei der zweiten binnen 24 h 1 h, danach 4 h.
   // Die Pause lässt sich im Etikett aufheben (dann genau eine Abfrage). Abweisungen von fremden Seiten (Kleinanzeigen)
   // pausieren eBay nicht, sie schalten nur die Abfragen von dort ab.
-  const EBAY_GAP = 8000, EBAY_PER_HOUR = 20, EBAY_PAUSES = [15 * 60e3, H, 4 * H];
+  const EBAY_GAP = 8000, EBAY_PER_HOUR = 50, EBAY_PAUSES = [15 * 60e3, H, 4 * H];
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
@@ -1363,7 +1363,7 @@
               h('div', { class: 'kpc-note' }, why), lift,
               h('div', { class: 'kpc-note' }, `Nur aufheben, wenn eBay in Safari normal funktioniert. Weist eBay wieder ab, pausiert das Skript ${next >= 60 ? next / 60 + ' Stunde' + (next > 60 ? 'n' : '') : next + ' Minuten'}.`),
               footer()] : [
-              h('div', null, 'Stundenlimit für eBay-Abfragen erreicht (20 pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.'),
+              h('div', null, `Stundenlimit für eBay-Abfragen erreicht (${EBAY_PER_HOUR} pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 12 Stunden gespeichert.`),
               footer()]); // Antippen klappt die Erklärung auf (erneutes Fragen bringt während der Pause nichts)
             if (open) ui.open();
             return;

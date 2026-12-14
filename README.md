@@ -25,7 +25,7 @@ Updates kommen über dieselbe Adresse.
 ## eBay schonen
 
 eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Das Skript fragt eBay deshalb
-höchstens einmal gleichzeitig, mit 8 s Abstand und höchstens 20-mal pro Stunde. Weist eBay trotzdem eine Abfrage ab,
+höchstens einmal gleichzeitig, mit 8 s Abstand und höchstens 50-mal pro Stunde. Weist eBay trotzdem eine Abfrage ab,
 pausiert es gestaffelt: **15 Minuten**, bei der zweiten Abweisung binnen 24 Stunden **1 Stunde**, danach **4 Stunden**.
 Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und jetzt fragen“** schickt genau eine Abfrage
 (nur nutzen, wenn eBay in Safari normal läuft – weist eBay wieder ab, greift die nächste Stufe).
