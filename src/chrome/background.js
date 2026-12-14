@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true; // Antwort kommt später
 });
 
-// Die Erweiterung aktualisiert sich nicht selbst: Gibt es eine neue Version, zeigt das Symbol „neu“.
+// Aus dem ZIP installiert, aktualisiert sich die Erweiterung nicht selbst: Gibt es eine neue Version, zeigt das Symbol „neu“.
 const neuer = (a, b) => {
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
@@ -38,4 +38,20 @@ chrome.runtime.onInstalled.addListener(pruefeUpdate);
 chrome.runtime.onStartup.addListener(pruefeUpdate);
 chrome.alarms.create('update', { periodInMinutes: 24 * 60 });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'update') pruefeUpdate(); });
+// Neue Version im Ordner (Nutzer 14.12.: kein Klick in chrome://extensions mehr): Chrome liest die Dateien einer entpackt
+// geladenen Erweiterung bei jedem Abruf frisch von der Festplatte. Steht in manifest.json eine neuere Version als die
+// laufende, lädt sich die Erweiterung selbst neu. Der Bau schreibt manifest.json zuletzt; 10 s Wartezeit und ein zweiter
+// Blick sichern zusätzlich, dass alle Dateien fertig sind.
+async function ordnerVersion() {
+  try { return JSON.parse(await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).text()).version || null; }
+  catch (e) { return null; } // Datei gerade halb geschrieben
+}
+async function pruefeOrdner() {
+  const v = await ordnerVersion();
+  if (!v || !neuer(v, chrome.runtime.getManifest().version)) return;
+  await new Promise(r => setTimeout(r, 10000));
+  if ((await ordnerVersion()) === v) chrome.runtime.reload();
+}
+chrome.alarms.create('ordner', { periodInMinutes: 2 });
+chrome.alarms.onAlarm.addListener(a => { if (a.name === 'ordner') pruefeOrdner(); });
 chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: ANLEITUNG }));

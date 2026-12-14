@@ -49,7 +49,8 @@ const files = {
   'content.js': `/* Kartenpreis-Check ${version} – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */\n` + read('src/chrome/shim.js').trim() + '\n\n' + out,
   'background.js': read('src/chrome/background.js'),
 };
-for (const [f, txt] of Object.entries(files)) writeFileSync(join(EXT, f), txt);
+// manifest.json zuletzt: die entpackt geladene Erweiterung lädt sich neu, sobald dort eine neue Version steht (background.js)
+for (const f of ['content.js', 'background.js', 'manifest.json']) writeFileSync(join(EXT, f), files[f]);
 for (const f of readdirSync(join(EXT, 'icons'))) files['icons/' + f] = readFileSync(join(EXT, 'icons', f));
 
 // ZIP zum Herunterladen (Ordner „kartenpreis-check-chrome“ darin), feste Zeitstempel: gleicher Inhalt = gleiche Datei

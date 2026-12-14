@@ -53,6 +53,13 @@ Seit v0.8.1 (14.12., Nutzer: 403 am iPhone war nach dem Neuladen oft weg):
   Captcha, 429, 5xx, Sperrseite: weiter sofort Pause. Test: `test/sperre.html?einmal` (nur Abfrage 3 abgewiesen).
 - Artikelseite: automatische Abfrage erst 2,5 s nach `load` (Etikett zeigt bis dahin „wird geladen“).
 
+Seit v0.8.2 (14.12., Nutzer: kein Klick in chrome://extensions mehr, Claude kann chrome:// nicht öffnen):
+- `src/chrome/background.js`: Alarm `ordner` alle 2 min liest `manifest.json` der entpackt geladenen Erweiterung von der
+  Festplatte; neuere Version als die laufende → 10 s warten, nochmal lesen, `chrome.runtime.reload()`.
+  Der Bau schreibt `manifest.json` zuletzt.
+- `src/chrome/shim.js`: abgehängtes Inhaltsskript (Seite war vor dem Neuladen offen) zeigt oben „Kartenpreis-Check wurde
+  aktualisiert“, Antippen lädt die Seite neu. Test: `__kpcAbhaengen()` in `test/chrome_api.js`.
+
 Seit v0.7.8 (15.12.):
 - **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
   `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),

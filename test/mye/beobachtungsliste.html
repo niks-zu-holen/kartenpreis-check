@@ -50,7 +50,7 @@
   window.KPC_TEST_MYE = true;
   window.GM = { xmlHttpRequest(o) {
     if (o.url.includes('ecb.europa.eu')) return setTimeout(() => o.onload({ status: 200, finalUrl: o.url, responseText: "<Cube time='2026-12-14'><Cube currency='USD' rate='1.0820'/><Cube currency='JPY' rate='163.00'/></Cube>" }), 5);
-    const local = o.url.includes('products_singles_18') ? '../cache/op_products.json' : o.url.includes('price_guide_18') ? '../cache/op_prices.json' : o.url;
+    const local = o.url.includes('products_singles_18') ? '/cache/op_products.json' : o.url.includes('price_guide_18') ? '/cache/op_prices.json' : o.url;
     fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
   } };
   if (location.search.includes('ohne-io')) delete window.IntersectionObserver;

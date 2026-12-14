@@ -7,6 +7,7 @@
   const ls = () => Object.keys(localStorage).filter(k => k.startsWith(P));
   window.chrome = {
     runtime: {
+      id: 'kpc-test',
       lastError: undefined,
       sendMessage(msg, cb) {
         window.__extMsgs.push(msg.url);
@@ -28,4 +29,6 @@
     } },
   };
   if (/[?&]neu(&|=|$)/.test(location.search)) ls().forEach(k => localStorage.removeItem(k));
+  // Test: wie nach einem Neuladen der Erweiterung (neue Version), Seite noch offen: runtime.id fehlt
+  window.__kpcAbhaengen = () => { delete window.chrome.runtime.id; };
 })();

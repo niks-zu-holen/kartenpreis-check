@@ -1,32 +1,49 @@
-/* Kartenpreis-Check 0.8.1 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.8.2 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
   const store = chrome.storage.local;
+  // Hat sich die Erweiterung neu geladen (neue Version), ist dieses Skript auf schon offenen Seiten abgehängt:
+  // dann ein Hinweis oben, Antippen lädt die Seite neu
+  const alt = () => { try { return !chrome.runtime || !chrome.runtime.id; } catch (e) { return true; } };
+  const hinweis = () => {
+    if (document.getElementById('kpc-alt') || !document.body) return;
+    const d = document.createElement('div');
+    d.id = 'kpc-alt';
+    d.textContent = 'Kartenpreis-Check wurde aktualisiert. Hier tippen, um die Seite neu zu laden.';
+    d.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2147483647;background:#0b7a2a;color:#fff;padding:7px 14px;border-radius:8px;font:13px/1.3 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+    d.addEventListener('click', () => location.reload());
+    document.body.appendChild(d);
+  };
+  const wache = fn => (...a) => {
+    if (alt()) { hinweis(); return Promise.reject(new Error('Erweiterung neu geladen')); }
+    try { return fn(...a); } catch (e) { if (alt()) hinweis(); return Promise.reject(e); }
+  };
   return {
     xmlHttpRequest(o) {
       let done = false;
       const end = (fn, arg) => { if (done) return; done = true; clearTimeout(t); if (fn) fn(arg); };
       const t = setTimeout(() => end(o.ontimeout), (o.timeout || 45000) + 5000);
+      if (alt()) { hinweis(); return end(o.onerror, new Error('Erweiterung neu geladen')); }
       try {
         chrome.runtime.sendMessage({ kpc: 'xhr', url: o.url, method: o.method || 'GET', timeout: o.timeout || 45000 }, r => {
           const err = chrome.runtime.lastError; // (abfragen, sonst meldet Chrome einen unbehandelten Fehler)
           if (err || !r || r.error) return end(r && r.error === 'timeout' ? o.ontimeout : o.onerror, r || err);
           end(o.onload, { status: r.status, finalUrl: r.finalUrl, responseText: r.responseText });
         });
-      } catch (e) { end(o.onerror, e); } // Erweiterung neu geladen, während die Seite offen war
+      } catch (e) { if (alt()) hinweis(); end(o.onerror, e); } // Erweiterung neu geladen, während die Seite offen war
     },
-    getValue: k => store.get(k).then(r => r[k]),
-    setValue: (k, v) => store.set({ [k]: v }),
-    deleteValue: k => store.remove(k),
-    listValues: () => store.get(null).then(r => Object.keys(r)),
+    getValue: wache(k => store.get(k).then(r => r[k])),
+    setValue: wache((k, v) => store.set({ [k]: v })),
+    deleteValue: wache(k => store.remove(k)),
+    listValues: wache(() => store.get(null).then(r => Object.keys(r))),
   };
 })();
 
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.8.1
+// @version      0.8.2
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -74,7 +91,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.8.1 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.8.2 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1226,7 +1243,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.8.1';
+  const VERSION = 'v0.8.2';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
