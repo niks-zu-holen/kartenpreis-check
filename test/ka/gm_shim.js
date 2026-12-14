@@ -1,7 +1,7 @@
 // Test-Ersatz für die Userscripts-App auf den Kleinanzeigen-Testseiten:
 // GM-Speicher (localStorage) und GM.xmlHttpRequest; Anfragen an ebay.de werden simuliert (keine echten eBay-Aufrufe).
 // ?login=nein → eBay antwortet mit der Anmeldeseite; ?ebay=403 → eBay weist ab; ?neu → Speicher leeren.
-if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED) window.KPC_TEST_KA = true; // (test/sch/verkauft.html nutzt den Speicher als „eBay“)
+if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED && !window.KPC_TEST_SHOP) window.KPC_TEST_KA = true; // (test/sch/verkauft.html nutzt den Speicher als „eBay“)
 (function () {
   const qs = new URLSearchParams(location.search);
   if (qs.has('ohne-io')) delete window.IntersectionObserver; // verdeckter Browser-Bereich: sofort alles bewerten

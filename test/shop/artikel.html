@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: Shop-Artikel (Nachbau) – Testshop</title>
+<meta property="og:type" content="product">
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:12px}h1{font-size:20px}.ann{background:#222;color:#fff;padding:6px}product-card{display:block;border:1px solid #ddd;padding:8px;margin:6px 0}</style>
+<script type="application/ld+json" id="ld"></script></head>
+<body>
+<!-- Nachbau einer Shop-Artikelseite: Ankündigungsleiste mit Betrag, JSON-LD-Produkt, Preis mit „Angebot“, Preis im Knopf,
+     ähnliche Produkte als Kacheln. ?titel=, ?preis= (JSON-LD), ?anzeige= (angezeigter Preis), ?marke=, ?jtl (Hauptprodukt in itemtype=Product). -->
+<header><div class="ann announcement-bar">Kostenloser Versand ab 150€</div></header>
+<main><div id="haupt"><div class="foto"></div><h1 id="titel"></h1>
+  <div class="product-info"><price-list class="price-list price-list--product"><sale-price class="h4"><span class="sr-only">Angebot</span><span id="preis"></span></sale-price></price-list>
+  <p>inkl. MwSt. · Kostenloser Versand ab 150€</p><button class="btn">In den Warenkorb · <span id="knopf"></span></button></div></div>
+  <h2>Das könnte dir auch gefallen</h2>
+  <product-card class="product-card"><a href="/products/pokemon-mew-ex-30c-152-psa-10" class="product-card__title">Pokemon Mew ex 30C 152 PSA 10</a> <sale-price>330,00&nbsp;€</sale-price></product-card>
+</main>
+<script>
+  window.KPC_TEST_SHOP = true;
+  const qs = new URLSearchParams(location.search);
+  const titel = qs.get('titel') || 'Pokemon Charizard & Braixen GX - Remix Bout 008 PSA 10 Gem Mint';
+  const preis = qs.get('preis') || '149';
+  document.getElementById('titel').textContent = titel;
+  document.getElementById('preis').textContent = (qs.get('anzeige') || (+preis).toFixed(2).replace('.', ',')) + ' €';
+  document.getElementById('knopf').textContent = (+preis).toFixed(2).replace('.', ',') + ' €';
+  document.getElementById('ld').textContent = JSON.stringify({ '@context': 'http://schema.org/', '@type': 'Product', name: titel, brand: { '@type': 'Brand', name: qs.get('marke') || 'Pokémon' },
+    offers: [{ '@type': 'Offer', availability: 'https://schema.org/InStock', price: +preis, priceCurrency: 'EUR' }] });
+  if (qs.has('jtl')) { const m = document.getElementById('haupt'); m.setAttribute('itemscope', ''); m.setAttribute('itemtype', 'https://schema.org/Product'); }
+</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>

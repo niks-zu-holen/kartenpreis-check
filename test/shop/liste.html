@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: Shop-Liste (Shopify, JTL, WooCommerce) – Testshop</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.visually-hidden,.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}product-card,.productbox,li.product{display:block;position:relative;border:1px solid #ddd;border-radius:10px;padding:10px;list-style:none}
+.product-card__link{position:absolute;inset:0;z-index:1}.price-item--sale{display:none}.foto{height:70px;background:#eee;border-radius:6px}</style></head>
+<body>
+<!-- Nachbau der Produktkacheln echter Shops (14.12.2026): KaraCardz (Shopify Horizon), Bayzing/Cardcosmos (Shopify Impact),
+     Gate to the Games / Card-Corner / Lotticards (JTL), Cardcat (WooCommerce). -->
+<nav class="breadcrumb"><a href="/">Start</a> <a href="/collections/graded">Graded Cards</a></nav>
+<h1>Einzelkarten &amp; Slabs</h1>
+<div class="grid">
+  <!-- KaraCardz: ganze Kachel ist ein Overlay-Link, Titel nur unsichtbar, Preis ganze Euro -->
+  <product-card class="product-card" data-product-id="1"><a href="/products/mega-charizard-x-ex-223-193-ma-jp-psa-10" class="product-card__link"><span class="visually-hidden">Mega Glurak X ex · Mega Brave · 223/193 · Japanisch · PSA 10</span></a>
+    <div class="foto"></div><product-price class="text-block"><div><div><span class="price">75 €</span><span class="price-item--sale price">75 €</span></div></div></product-price></product-card>
+  <!-- Bayzing: Angebotspreis mit „Angebot“, durchgestrichener Altpreis und „Spare“-Abzeichen -->
+  <product-card class="product-card"><div class="product-card__figure"><on-sale-badge class="badge badge--on-sale">Spare 5,00 €</on-sale-badge><div class="foto"></div></div>
+    <div class="product-card__info"><a href="/products/pokemon-charizard-v-swsh050-psa-9" class="product-card__title">Pokemon Charizard V - SWSH050 Promo PSA 9 Mint</a>
+    <price-list class="price-list"><sale-price class="h6 text-on-sale"><span class="sr-only">Angebot</span>115,00&nbsp;€</sale-price><compare-at-price class="text-subdued line-through"><span class="sr-only">Regulärer Preis</span>120,00&nbsp;€</compare-at-price></price-list></div></product-card>
+  <!-- Cardcosmos: Sealed → kein Etikett -->
+  <product-card class="product-card"><div class="foto"></div><a href="/products/pokemon-abyss-eye-30er-display-japanisch" class="product-card__title">Pokémon - Abyss Eye 30er Display - JPN</a>
+    <price-list class="price-list"><sale-price class="text-on-sale">69,90&nbsp;€</sale-price></price-list></product-card>
+  <!-- RAW Pokémon (Shopify) -->
+  <product-card class="product-card"><div class="foto"></div><a href="/products/glurak-ex-199-165" class="product-card__title">Pokémon TCG Glurak ex 199/165 – 151 SIR, Deutsch</a>
+    <price-list class="price-list"><sale-price class="text-on-sale"><span class="sr-only">Angebot</span>250,00&nbsp;€</sale-price></price-list></product-card>
+</div>
+<div class="row">
+  <!-- Gate to the Games (JTL): Titel nur der Name, Kartencode steht in der Adresse; „Zum Artikel“-Knopf -->
+  <div class="productbox" itemscope itemtype="https://schema.org/Product"><div class="foto"></div>
+    <div class="productbox-title"><a href="/Alvida-OP01-064-Romance-Dawn-One-Piece-Karte" itemprop="url"><span itemprop="name">Alvida</span></a></div>
+    <div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="price" content="0.39"><div class="price_wrapper"><div class="price"><span>0,39 €</span></div></div></div>
+    <a href="/Alvida-OP01-064-Romance-Dawn-One-Piece-Karte#tab" class="btn">Zum Artikel</a></div>
+  <!-- Lotticards (JTL): Preis zusätzlich im Warenkorb-Knopf, Link zu Versandkosten -->
+  <div class="productbox h-100"><div class="foto"></div><div class="productbox-title"><a href="/Blitza-ex-PRE-153-131-PSA-9">Blitza ex - #153 Prismatische Entwicklungen - Deutsch - PSA 9 Mint</a></div>
+    <div class="price_wrapper"><span class="price-regular"><span class="js-product-counter-price">295,00 €</span></span></div><div class="small">inkl. MwSt. zzgl. <a href="/Zahlung-und-Versand?shipping_calculator=0">Versand</a></div>
+    <button class="btn"><span>In den Warenkorb</span> <span class="slpx-add-cart-btn-price">295,00 €</span></button></div>
+  <!-- Trader (JTL): andere Spiele → kein Etikett -->
+  <div class="productbox"><div class="foto"></div><div class="productbox-title"><a href="/Lightning-Bolt-M10">Lightning Bolt (M10) – Magic Einzelkarte Englisch</a></div><div class="price"><span>1,49 €</span></div></div>
+</div>
+<ul class="products">
+  <!-- Cardcat (WooCommerce): Angebot mit <del>/<ins>, Preis als €999,99 -->
+  <li class="product type-product"><a href="https://cardcat.de/produkt/psa-10-mewtwo-ex-team-rocket-jp/" class="woocommerce-LoopProduct-link"><div class="foto"></div>
+    <h2 class="woocommerce-loop-product__title">Pokemon Einzelkarten PSA 10 – Team Rockets Mewtwo EX Japanisch</h2>
+    <span class="price"><del><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">€</span>119,99</bdi></span></del> <ins><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">€</span>99,99</bdi></span></ins></span></a>
+    <a href="#quick-view" class="quick">Schnellansicht</a></li>
+</ul>
+<script>window.KPC_TEST_SHOP = true;</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>

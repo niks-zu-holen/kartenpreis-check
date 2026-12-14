@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.4.3
-// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen und Vinted.
+// @version      0.5.0
+// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
 // @match        https://m.ebay.de/*
@@ -10,6 +10,24 @@
 // @match        https://kleinanzeigen.de/*
 // @match        https://www.vinted.de/*
 // @match        https://vinted.de/*
+// @match        https://karacardz.com/*
+// @match        https://www.karacardz.com/*
+// @match        https://bayzing.com/*
+// @match        https://www.bayzing.com/*
+// @match        https://lotticards.de/*
+// @match        https://www.lotticards.de/*
+// @match        https://cardcat.de/*
+// @match        https://www.cardcat.de/*
+// @match        https://yugimon.de/*
+// @match        https://www.yugimon.de/*
+// @match        https://gate-to-the-games.de/*
+// @match        https://www.gate-to-the-games.de/*
+// @match        https://card-corner.de/*
+// @match        https://www.card-corner.de/*
+// @match        https://cardcosmos.de/*
+// @match        https://www.cardcosmos.de/*
+// @match        https://trader-online.de/*
+// @match        https://www.trader-online.de/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM_xmlhttpRequest
 // @grant        GM.getValue
@@ -27,7 +45,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.4.3 – gebaut 2026-12-13 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.5.0 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -726,13 +744,20 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.4.3';
+  const VERSION = 'v0.5.0';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
   const IS_EBAY = /(^|\.)ebay\.de$/.test(location.hostname);
   const IS_KA = /(^|\.)kleinanzeigen\.de$/.test(location.hostname) || typeof KPC_TEST_KA !== 'undefined'; // Testseite
   const IS_VINTED = /(^|\.)vinted\.de$/.test(location.hostname) || typeof KPC_TEST_VINTED !== 'undefined'; // Testseite
+  // Online-Shops (Nutzer-Auswahl 14.12.): [Adresse, Name, Spiel, falls der Shop nur eines führt]
+  const SHOPS = [[/(^|\.)karacardz\.com$/, 'KaraCardz', 'pokemon'], [/(^|\.)bayzing\.com$/, 'Bayzing', null],
+    [/(^|\.)lotticards\.de$/, 'Lotticards', null], [/(^|\.)cardcat\.de$/, 'Cardcat', null], [/(^|\.)yugimon\.de$/, 'Yugimon', null],
+    [/(^|\.)gate-to-the-games\.de$/, 'Gate to the Games', null], [/(^|\.)card-corner\.de$/, 'Card-Corner', null],
+    [/(^|\.)cardcosmos\.de$/, 'Cardcosmos', null], [/(^|\.)trader-online\.de$/, 'TRADER', null]];
+  const SHOP = SHOPS.find(([re]) => re.test(location.hostname)) || (typeof KPC_TEST_SHOP !== 'undefined' ? [null, 'Testshop', null] : null); // Testseite
+  const IS_SHOP = !!SHOP;
 
   // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
   const idb = (() => {
@@ -866,12 +891,12 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
-  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : location.hostname;
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
+  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : IS_SHOP ? SHOP[1] : location.hostname;
   // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
-  // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen erneut (dort am 13.12. einmal 403). Weist eBay ab,
+  // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen (am iPhone bestätigt) und die Online-Shops. Weist eBay ab,
   // wird die Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
-  const DIRECT_SITE = IS_VINTED || IS_KA;
+  const DIRECT_SITE = IS_VINTED || IS_KA || IS_SHOP;
   const OFFSITE_OFF = 30 * 24 * H;
   async function offsiteOff() {
     const off = DIRECT_SITE ? await shared.get('offsite_off:' + SITE) : null;
@@ -1147,7 +1172,7 @@
       L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null];
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
-      if (L.mode === 'item') {
+      if (L.mode === 'item' && !L.quiet) {
         if (r.kind === 'sealed') return ui.set('wait', 'Sealed-Produkt – kein Einzelkarten-Wert', footer());
         const why = p.multiWhy ? `„${p.multiWhy}“` : '';
         return ui.set('wait', `Sammelangebot ${why} – kein Einzelkarten-Wert`.replace('  ', ' '), [
@@ -1158,7 +1183,7 @@
       return ui.remove();
     }
     if (!p.game) {
-      if (L.mode === 'item') return ui.set('wait', 'Karte nicht erkannt', footer());
+      if (L.mode === 'item' && !L.quiet) return ui.set('wait', 'Karte nicht erkannt', footer());
       return ui.remove();
     }
     const condKey = p.cond || 'NM';
@@ -1315,7 +1340,7 @@
 
     // Zugeordnet, aber nicht bewertbar
     const why = (r.pokemon && r.pokemon.reason) || (r.onepiece && r.onepiece.reason) || 'nicht erkannt';
-    if (L.mode !== 'item' && /nicht erkannt|keine Kartennummer|kein Kartencode/.test(why)) return ui.remove();
+    if ((L.mode !== 'item' || L.quiet) && /nicht erkannt|keine Kartennummer|kein Kartencode/.test(why)) return ui.remove();
     return ui.set('wait', `? ${why}`, [h('div', null, why), footer()]);
   }
 
@@ -1565,6 +1590,110 @@
     run({ title, priceText: pEl ? pEl.textContent : '', shipText: null, feeText: total ? total.textContent : null, anchor: cont || pEl || tEl, mode: 'item', hint: vtHint(`${brand ? brand.textContent : ''} ${crumbs}`) });
   }
 
+  // ───────────── Online-Shops (Shopify, JTL, WooCommerce) ─────────────
+  // Artikelseite: eingebettete Produktdaten (JSON-LD: Name, Preis, Marke), Preis wie angezeigt (gewählte Variante).
+  // Listen: Produktkacheln (product-card, .productbox, li.product …), Preis = erster sichtbarer Preis ohne
+  // durchgestrichenen Altpreis und ohne „Spare …“. Shops führen viel anderes (Sealed, Zubehör, andere Spiele): Was
+  // keine erkannte Einzelkarte ist, bekommt kein Etikett (quiet).
+  const SHOP_CARDS = 'product-card, .product-card, .productbox, li.product, .product-box, .card-wrapper, .product-item, .product-miniature, [itemtype*="schema.org/Product"]';
+  const PRICE_RE = /(\d[\d.,]*\d|\d)\s*(?:€|EUR)|(?:€|EUR)\s*(\d[\d.,]*\d|\d)/i;
+  const NOT_PRICE = 'del, s, strike, button, select, option, compare-at-price, on-sale-badge, [class*="compare"], [class*="line-through"], [class*="badge"], [class*="old-price"], [class*="price--old"], [class*="was-price"], [class*="uvp"], [class*="saving"], .kpc';
+  const NOT_PRICE_TXT = /spare|sparen|statt|uvp|versand|grundpreis|lieferung/i;
+  // „195 €“, „1.195 €“, „Angebot65,00 €“, „€74.99“ → „195,00 €“ usw. (Format für E.parsePrice)
+  function shopPrice(text) {
+    const m = PRICE_RE.exec(String(text || '').replace(/\u00a0/g, ' '));
+    if (!m) return '';
+    const n = m[1] || m[2], d = /[.,](\d{2})$/.exec(n);
+    const int = (d ? n.slice(0, -3) : n).replace(/[.,]/g, '');
+    return int ? `${int},${d ? d[1] : '00'} €` : '';
+  }
+  const priceEls = root => [...root.querySelectorAll('*')].filter(e => PRICE_RE.test(e.textContent)
+    && ![...e.children].some(k => PRICE_RE.test(k.textContent)) && !e.closest(NOT_PRICE) && !NOT_PRICE_TXT.test(e.textContent) && e.getClientRects().length);
+  // Etikett hinter den Preisblock (nicht mitten in eine Preiszeile)
+  function priceBlock(e, stopAt) {
+    let x = e;
+    while (x.parentElement && x.parentElement !== stopAt && !x.parentElement.matches('a, ' + SHOP_CARDS)
+      && x.parentElement.textContent.replace(/\s+/g, ' ').trim().length < 60) x = x.parentElement;
+    return x;
+  }
+  // Letzter Teil der Produktadresse als Zusatz, wenn der Titel nur den Namen nennt („Alvida“ → …OP01-064-Romance-Dawn…)
+  function slugText(u) {
+    let s = '';
+    try { s = decodeURIComponent(new URL(u, location.href).pathname.split('/').filter(Boolean).pop() || ''); } catch (e) { return ''; }
+    return s.replace(/\.html?$/i, '').replace(/[-_+]+/g, ' ').replace(/\b((?:op|st|eb|prb)\d{2}) (\d{3})\b/gi, '$1-$2').trim();
+  }
+  const withSlug = (title, u) => /\d/.test(title) || !u ? title : `${title} ${slugText(u)}`.trim();
+  const JUNK_TITLE = /^(zum artikel|details?|in den warenkorb|schnellansicht|quick ?view|ansehen|mehr|jetzt kaufen|ausverkauft|neu|sale|angebot)$/i;
+  function cardTitle(c) {
+    const ip = c.querySelector('[itemprop="name"]');
+    const t = ip && (ip.getAttribute('content') || ip.textContent).replace(/\s+/g, ' ').trim();
+    if (t && t.length > 2) return t;
+    const cands = [...c.querySelectorAll('[class*="title"], [class*="name"], h2, h3, h4, a[href]')].map(e => e.textContent.replace(/\s+/g, ' ').trim())
+      .filter(x => x.length > 2 && x.length < 200 && !PRICE_RE.test(x) && !JUNK_TITLE.test(x));
+    if (cands.length) return cands.sort((a, b) => b.length - a.length)[0];
+    const img = c.querySelector('img[alt]');
+    return (img && img.alt.trim()) || null;
+  }
+  function shopHint(extra) {
+    const head = (document.title || '').split(/\s[|–-]\s/)[0];
+    let path = location.pathname; try { path = decodeURIComponent(path); } catch (e) { /* so lassen */ }
+    const crumbs = [...document.querySelectorAll('[class*="breadcrumb"] a, nav[aria-label*="read" i] a')].map(a => a.textContent).join(' ');
+    const g = gameOf(`${extra || ''} ${crumbs} ${head} ${path}`.replace(/[-_/]+/g, ' ')) || SHOP[2];
+    return g ? { game: g } : null;
+  }
+  function shopResults() {
+    const h1 = document.querySelector('h1');
+    const hint = shopHint(h1 ? h1.textContent : '');
+    for (const c of document.querySelectorAll(SHOP_CARDS)) {
+      if (c.closest('.kpc') || c.querySelector('h1')) continue; // (Artikelseite: Hauptprodukt steckt evtl. selbst in itemtype=Product)
+      const outer = c.parentElement && c.parentElement.closest(SHOP_CARDS);
+      if (outer && !outer.querySelector('h1')) continue; // Kachel in der Kachel
+      if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      const pr = priceEls(c)[0], title = cardTitle(c);
+      if (!pr || !title) continue; // evtl. noch nicht fertig geladen → nächster Durchlauf
+      const link = [...c.querySelectorAll('a[href]')].map(a => a.href).find(u => /^https?:/.test(u) && !/#/.test(u));
+      const L = { title: withSlug(title, link), priceText: shopPrice(pr.textContent), shipText: null, anchor: priceBlock(pr, c), mode: 'list', hint, el: c, quiet: true };
+      c.__kpc = L; c.__kpcShown = false;
+      if (io) io.observe(c); else run(L);
+    }
+  }
+  function ldProduct() {
+    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+      let j; try { j = JSON.parse(s.textContent); } catch (e) { continue; }
+      for (const x of [].concat(j).flatMap(y => [].concat((y && y['@graph']) || y))) if (x && /Product/.test([].concat(x['@type']).join())) return x;
+    }
+    return null;
+  }
+  function ldPrice(p) {
+    for (const o of [].concat(p.offers || []).flatMap(o => (o && o.offers ? [].concat(o.offers) : [o]))) {
+      const v = o && (o.price != null ? o.price : o.lowPrice);
+      if (v != null && v !== '' && !isNaN(+v)) return +v;
+    }
+    return null;
+  }
+  let shopKey = null;
+  function shopItem() {
+    const prod = ldProduct(), og = document.querySelector('meta[property="og:type"]');
+    if (!prod && !(og && /product/i.test(og.content))) return;
+    const h1 = document.querySelector('h1');
+    const ogt = document.querySelector('meta[property="og:title"]');
+    const title = ((prod && prod.name) || (h1 && h1.textContent) || (ogt && ogt.content) || '').replace(/\s+/g, ' ').trim();
+    if (!title) return;
+    const key = location.pathname + '|' + title;
+    if (shopKey === key && document.querySelector('.kpc-item')) return;
+    const want = prod ? ldPrice(prod) : null;
+    const val = e => (E.parsePrice(shopPrice(e.textContent)) || {}).value;
+    const all = priceEls(document.body).filter(e => { const c = e.closest('header, footer, nav, aside, [class*="announcement"], ' + SHOP_CARDS); return !c || (h1 && c.contains(h1)); });
+    const after = h1 ? all.filter(e => h1.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) : all;
+    const pEl = (want != null && (after.find(e => val(e) === want) || all.find(e => val(e) === want))) || after[0] || null;
+    if (!pEl && want == null) return; // Preis noch nicht da → nächster Durchlauf
+    shopKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    const brand = prod && prod.brand ? [].concat(prod.brand).map(b => (b && b.name) || b).join(' ') : '';
+    run({ title: withSlug(title, location.href), priceText: pEl ? shopPrice(pEl.textContent) : `${want.toFixed(2).replace('.', ',')} €`, shipText: null,
+      anchor: pEl ? priceBlock(pEl) : (h1 || document.body.firstElementChild), mode: 'item', hint: shopHint(`${brand} ${(prod && prod.category) || ''}`), quiet: true });
+  }
+
   // ───────────── eBay: Verkaufsliste für „eBay-Wert holen“ auslesen ─────────────
   function holenBox() {
     injectCss();
@@ -1621,6 +1750,7 @@
   function scan() {
     if (IS_KA) { if (/^\/s-anzeige\//.test(location.pathname) || document.querySelector('#vip-ad-title, #viewad-title')) kaItem(); else kaResults(); return; }
     if (IS_VINTED) { vtItem(); vtResults(); return; }
+    if (IS_SHOP) { shopItem(); shopResults(); return; }
     if (/\/itm\//.test(location.pathname)) itemPage();
     else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
   }
