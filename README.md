@@ -61,6 +61,32 @@ Seit v0.8.2 (14.12., Nutzer: kein Klick in chrome://extensions mehr, Claude kann
   aktualisiert“, Antippen lädt die Seite neu. Test: `__kpcAbhaengen()` in `test/chrome_api.js`.
 - v0.8.3: reiner Versionssprung; damit im echten Chrome geprüft, dass sich die Erweiterung selbst neu lädt (nach ≤ 2½ min).
 
+Seit v0.8.6–0.8.11 (14.12., Nutzer-Entscheide zu den Verbesserungsideen 1–5 + zweiter, gezielter Chrome-Testlauf über
+Pokémon Reverse/1st Edition/Vintage, One Piece Alt Art/SP/Manga, Topps Chrome-Parallels/Autos/Serien):
+- max. Gebot bzw. max. Preis immer fett in der ersten Zeile; unter 1 € „lohnt nicht“ / „lohnt nicht (Versand zu hoch)“.
+- Hellgrün (`lightgreen`): lohnt, aber weniger als 3 Verkäufe; dann Ankauf-Grenze vom billigsten Verkauf statt vom Durchschnitt.
+- Versand in Suchlisten: nach einmal geöffneter Artikelseite deren Versand + Einfuhrgebühren (`ship:<id>`, 5 Tage);
+  Hinweis „Versand laut Suchliste“ bei Verkäufern aus dem Ausland.
+- Verkäufer-Warnung (`sellerWarn`): 0 Bewertungen, unter 10 Bewertungen, unter 97 % positiv.
+- Topps Now ohne Nummer: Ereignis-Wörter („Derby Win“) in der Suche und als Mehrheits-Filter (`toppsEventWords`).
+- Stundenlimit: Karte wird nach Ablauf automatisch geladen („Vorgemerkt“), Anzeige „eBay-Abfragen in der letzten Stunde: N von 100“.
+- Preis gefallen: mind. 2 der 3 neuesten Verkäufe „zu billig“ und nah beieinander → nur sie zählen (`drop`, „⚠ zuletzt gefallen“).
+- Pokémon: „Glurak ex 006/165“ landete bei Expedition #6 (Kürzel EX, ebenfalls 165 Karten) → Kartenzusatz ex/GX/V/VMAX/VSTAR
+  zählt beim Treffer (`SUFFIX`), „ex“ hinter einem Pokémon-Namen ist kein Set-Kürzel; Set-Name „151“ ist keine Kartennummer
+  („Evoli … (Mew 151)“ wurde Mew ex); Tippfehler „Reserve Holo“; 1st Edition ab 2003 = Japanisch; RAW 1st Edition/Shadowless
+  → eBay-Verkäufe derselben Auflage (`rawSpecial`, Cardmarket hat dafür keinen eigenen Preis), ebenso Stamp/Prerelease/Staff;
+  1st Edition Base Set gilt als Shadowless.
+- Grader: „CGC 10 … Pristine“ getrennt, „PSA CGC Pristine 10“ (erster Grader ohne Note) = CGC, „CGC Pristine“/„PSA Gem Mint“
+  ohne Zahl = 10; „x220“ (Artikelnummer) kein Sammelangebot.
+- One Piece: Heimat-Sets nur die zwei vollen Ausgaben (vorher zählten 75-Karten-Nebensets → „alle Drucke 0,84–5.033 €“);
+  OP01–OP04 JP/EN vertauscht (Cardmarket legte die JP-Sets nachträglich an, `OP_JP_LATE`; Abgleich der Anlagedaten mit den
+  Erscheinungsterminen, danach ist EN in allen Sets meist teurer); SP als 3. Version im eigenen Set, SP-Spanne ohne billige
+  Nachdrucke; Jubiläums-/Nachdruck-Ausgaben („25th Anniversary“, „Premium Card Collection“) nie zum Parallel-Preis; „Alt.Art“;
+  Versionen ohne Preis werden nicht gewählt.
+- Topps: „Chrome Black“ als Produkt, Farbe White, Insert „Last Dance“, Grader CRG.
+- Nachbildungen (Proxy, Replik, Metallkarte, Fan-Art) → „Nachbildung · kein Originalwert“, zählen nicht als Verkauf;
+  „Pick your Card“/„wählen“ = Auswahl-Angebot.
+
 Seit v0.8.4/0.8.5 (14.12., Chrome-Testlauf „wie der Nutzer“: je 3 Pokémon/One Piece/Topps RAW + Slabs mit grünem Etikett
 auf die Beobachtungsliste, alle Werte von Hand nachgeprüft; Befunde A–NN):
 - Stundenlimit 100 statt 50 (bei 100/h keine Abweisung von eBay.de).

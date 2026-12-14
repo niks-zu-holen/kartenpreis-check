@@ -63,6 +63,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 .kp .sub{flex-basis:100%;font-size:12px;opacity:.85}
 .kp .ok{font-weight:800;color:#0b5a1f}
 .kp.green{background:#d6f5de;color:#0b5a1f}
+.kp.lightgreen{background:#f0fbec;color:#2c6e1e;box-shadow:inset 0 0 0 1.5px #b3e3a8}
 .kp.yellow{background:#fff0bf;color:#5e4500}
 .kp.red{background:#ffdcd8;color:#8a1a10}
 .kp.wait{background:#f1f2f4;color:#8a8a8e}
@@ -98,22 +99,27 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 
 <section id="was">
   <h2>Was es kann</h2>
-  <p>Unter jedem erkannten Angebot erscheint ein kleines Etikett mit dem Marktwert und dem Abstand zum Angebotspreis. Antippen klappt die Details auf: welche Verkäufe gezählt wurden, die Spanne, Links zu Cardmarket und eBay.</p>
+  <p>Unter jedem erkannten Angebot erscheint ein kleines Etikett mit dem Marktwert und dem höchsten Gebot bzw. Preis, bei dem sich der Ankauf noch lohnt. Antippen klappt die Details auf: welche Verkäufe gezählt wurden, die Spanne, Links zu Cardmarket und eBay.</p>
   <div class="demo">
     <div class="card ex">
       <div class="what">Slab-Auktion mit eBay-Verkäufen</div>
       <div class="offer">Pikachu 261/SV-P · PSA 10 <span>· Gebot 100,00 € + 6,19 € Versand</span></div>
-      <div><span class="kp green">PSA 10 · <b>eBay 192,72 €</b> (5) · −48 % (Gebot) · <span class="ok">✓ lohnt</span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · Ankauf bis 144–&#8288;154&nbsp;€ · max.&nbsp;Gebot&nbsp;147&nbsp;€</span></span></div>
+      <div><span class="kp green">PSA 10 · <b>eBay 192,72 €</b> (5) · <b>max.&nbsp;Gebot&nbsp;147&nbsp;€</b> · <span class="ok">✓ lohnt</span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · −48 % (Gebot) · Ankauf bis 144–&#8288;154&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">RAW-Karte mit Cardmarket-Preis</div>
       <div class="offer">Glurak ex 199/165 · Near Mint <span>· 290,00 €</span></div>
-      <div><span class="kp yellow"><b>CM 314,49 €</b> · −8 %<span class="sub">Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
+      <div><span class="kp yellow"><b>CM 314,49 €</b> · <b>max.&nbsp;Preis&nbsp;251&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">−8 % · Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Zu teuer</div>
       <div class="offer">Mew ex 152/128 · PSA 10 <span>· 449,00 €</span></div>
-      <div><span class="kp red">PSA 10 · <b>eBay 353,33 €</b> (3) · +27 %<span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
+      <div><span class="kp red">PSA 10 · <b>eBay 353,33 €</b> (3) · <b>max.&nbsp;Preis&nbsp;282&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · +27 % · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
+    </div>
+    <div class="card ex">
+      <div class="what">Lohnt, aber nur 1–2 Verkäufe</div>
+      <div class="offer">Haaland Chrome Purple /299 · PSA 10 <span>· Gebot 1,00 € + 6,99 € Versand</span></div>
+      <div><span class="kp lightgreen">PSA 10 · <b>eBay 176,54 €</b> (1) · wenig Daten · <b>max.&nbsp;Gebot&nbsp;134&nbsp;€</b> · <span class="ok">✓ lohnt</span><span class="sub">neuester vor 9 Tagen · −99 % (Gebot) · Ankauf bis 132–&#8288;141&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Keine Verkäufe mit dieser Note: Ersatzwert</div>
@@ -125,6 +131,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h3>Die Farben</h3>
   <div class="card legend">
     <span class="kp green">grün</span><span>Angebot liegt mehr als 10 % unter dem Marktwert. Ist der Versand bekannt, nur wenn es mit Versand (und Einfuhrkosten) auch „✓ lohnt“, sonst gelb. Bei „Nr. unklar“ höchstens gelb</span>
+    <span class="kp lightgreen">hellgrün</span><span>lohnt laut Ankauf-Grenze, aber weniger als 3 Verkäufe („wenig Daten“): Wert auf den Bildern und in den Verkäufen prüfen</span>
     <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber</span>
     <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
     <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, wenig Daten, Startpreis einer Auktion)</span>
@@ -134,11 +141,13 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h3>Im Etikett</h3>
   <ul>
     <li><b>Marktwert</b> und in Klammern, aus wie vielen Verkäufen er berechnet ist. „wenig Daten“ heißt: weniger als 3.</li>
-    <li><b>Prozent</b>: Abstand des Angebots zum Marktwert. „(Gebot)“ markiert laufende Auktionen, „(VB)“ Verhandlungsbasis.</li>
-    <li><b>Zweite Zeile</b>: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs und die Ankauf-Grenze.</li>
-    <li><b>Ankauf bis …</b>: 75–80 % des Marktwerts, also der Preis, bis zu dem sich ein Kauf zum Weiterverkaufen noch lohnt. <b>✓ lohnt</b> erscheint, wenn Angebot plus Versand darunter liegen. Ist der Versand nicht bekannt, zählt nur der Preis (steht dann in den Details). „Versand: Gratis“ auf der Artikelseite zählt als 0 €.</li>
+    <li><b>max. Gebot</b> bzw. <b>max. Preis</b> steht gleich in der ersten Zeile (fett), bei jedem Angebot: so viel darfst du höchstens bieten oder zahlen (Erklärung unten).</li>
+    <li><b>Zweite Zeile</b>: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs, Abstand des Angebots zum Marktwert in Prozent („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und die Ankauf-Grenze.</li>
+    <li><b>⚠ Verkäufer …</b>: Der Verkäufer hat keine oder weniger als 10 Bewertungen oder unter 97 % positive. Vor dem Kauf seine Bewertungen ansehen.</li>
+    <li><b>Ankauf bis …</b>: 75–80 % des Marktwerts, also der Preis, bis zu dem sich ein Kauf zum Weiterverkaufen noch lohnt. <b>✓ lohnt</b> erscheint, wenn Angebot plus Versand darunter liegen. Ist der Versand nicht bekannt, zählt nur der Preis (steht dann in den Details). „Versand: Gratis“ auf der Artikelseite zählt als 0 €. In der Suchliste nennt eBay bei Auslandsangeboten manchmal einen anderen Versand als auf der Artikelseite (z. B. 15 € statt 40 €). Deshalb merkt sich das Skript Versand und Einfuhrgebühren jeder geöffneten Artikelseite 5 Tage lang, und die Suchliste rechnet dann mit diesen Werten. Bei Auslandsangeboten ohne geöffnete Artikelseite steht in den Details „Versand laut Suchliste“.</li>
     <li><b>Angebote aus dem Ausland</b> (z. B. Großbritannien): Einfuhrumsatzsteuer („+ EUR 5,69 MwSt.“ in der Suchliste) und Einfuhrgebühren („Einfuhrgebühren: Ca. EUR 5,94“ auf der Artikelseite) rechnet das Skript zum Preis dazu, für ✓ lohnt und für das max. Gebot. Auf der Artikelseite steht die Steuer nicht, dort schätzt das Skript 19 % (steht in den Details). Preis und Versand in Pfund oder Dollar nimmt es auf der Artikelseite mit eBays eigenem Euro-Betrag („Ca. EUR …“), das max. Gebot ist dann in Euro: in der Pfund-Auktion entsprechend weniger bieten.</li>
-    <li><b>max. Gebot</b> (Auktionen) bzw. <b>max. Preis</b> (Sofortkauf, Preisvorschlag, Vinted): so viel darfst du höchstens bieten oder zahlen, damit es mit Versand (bei Vinted plus Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze von 80 % bleibt. Die Details nennen auch den Wert für 75 %. Ist der Versand nicht bekannt, steht „abzgl. Versand“ dabei.</li>
+    <li><b>max. Gebot</b> (Auktionen) bzw. <b>max. Preis</b> (Sofortkauf, Preisvorschlag, Vinted): so viel darfst du höchstens bieten oder zahlen, damit es mit Versand (bei Vinted plus Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze von 80 % bleibt. Die Details nennen auch den Wert für 75 %. Ist der Versand nicht bekannt, steht „abzgl. Versand“ dabei. Bei „wenig Daten“ (1–2 Verkäufe) rechnet das Skript vorsichtig vom <b>billigsten</b> Verkauf, nicht vom Durchschnitt. Lohnt sich die Karte gar nicht (unter 1 €, z. B. weil der Versand mehr kostet als die Karte wert ist), steht dort „lohnt nicht“ bzw. „lohnt nicht (Versand zu hoch)“.</li>
+    <li><b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren (z. B. heute 441 € und 482 €, vorher 800 – 1.692 €). Dann zählen nur die neuesten, die älteren stehen in der Liste als „älter und teurer, nicht gezählt“.</li>
     <li><b>?</b> am Ende: Die Karte wurde nicht ganz sicher erkannt, in den Details stehen die anderen Kandidaten.</li>
     <li><b>Preise in Yen, Dollar, Pfund oder Franken</b> (z. B. japanische Verkäufer auf Whatnot) rechnet das Skript mit dem Tageskurs der Europäischen Zentralbank in Euro um und vergleicht dann. Die Details nennen Kurs und Datum, Gebühren für die Umrechnung sind nicht drin.</li>
   </ul>
@@ -200,8 +209,10 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <tr><th>Karte</th><th>Quelle</th><th>Wert</th></tr>
     <tr><td><b>Pokémon RAW</b></td><td>Cardmarket-Preise über die offene Schnittstelle TCGdex</td><td>Trend (Details: Ø 30 Tage, Ø 7 Tage, ab-Preis)</td></tr>
     <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste</td><td>Trend der passenden Version</td></tr>
+    <tr><td><b>Pokémon RAW 1st Edition / Shadowless / Stamp / Prerelease / Staff</b></td><td>verkaufte ungegradete Karten derselben Auflage auf eBay.de (Cardmarket hat für diese Auflagen keinen eigenen Preis)</td><td>Durchschnitt der letzten 5 passenden Verkäufe, Zustand unterschiedlich: nur grob</td></tr>
     <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de (Topps ersatzweise eBay.com, USA)</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
   </table>
+  <p class="small muted">One Piece: Cardmarket führt die englische und die japanische Ausgabe als eigene Sets. Bei OP01 bis OP04 hat Cardmarket die japanischen Sets erst später angelegt; das Skript berücksichtigt das (seit v0.8.8). „Alt Art“ ohne weitere Angabe = Parallel-Version, „SP“/„Special“ = Sonderdruck (nur Drucke, die teurer sind als die normale Alt Art). Jubiläums- und Sammel-Ausgaben („25th Anniversary“, „2nd Anniversary Set“, „Premium Card Collection“) zeigen die Spanne ihrer Drucke, nie den Preis der normalen Alt Art.</p>
   <p class="small muted">Erkannt wird die Karte über Name, Nummer und Set im Titel, mit dem Kartenkatalog von TCGdex (Pokémon) und Cardmarket (One Piece). Für etwa 80 ältere oder besondere japanische Sets (z. B. Eevee Heroes, Shiny Star V, Blue Sky Stream, 25th Anniversary, japanische Promos „S-P“ und „SM-P“) hat TCGdex keine Kartenliste. Dort erkennt das Skript die Karte am Set-Kürzel oder Set-Namen, der Nummer und dem Pokémon-Namen im Titel und holt den Wert aus eBay-Verkäufen. Einen Cardmarket-Preis gibt es für diese Karten nicht. One-Piece-Codes dürfen auch getrennt stehen („OP07 · #109“ = OP07-109). Japanische Sets heißen in den Details mit ihrem englischen Namen (z. B. „Shiny Treasure ex (SV4a)“), und auch diese Namen erkennt das Skript im Titel.</p>
 
   <h3>Zustand bei RAW-Karten</h3>
@@ -217,19 +228,20 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
       <li>gleiches Set: Nennt ein Verkauf eine andere Gesamtzahl („4/130“ statt „4/102“), ein anderes Jahr (laut Slab-Etikett) oder ein anderes Set mit derselben Karte, zählt er nicht</li>
       <li>gleiche Variante: 1. Edition (auch „1 Edition“, „1. Auflage“, „Erstauflage“), Shadowless, Reverse Holo, gestempelt (Stamp), Prerelease, Staff, Box-Topper/Jumbo und Fehldruck, bei One Piece Manga, Alt Art, SP</li>
       <li>ohne Katalogtreffer: Nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein („011/020“ ≠ „025/020“)</li>
-      <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname, Jobe ≠ Jude Bellingham), gleiche Produktlinie (Stadium Club Chrome ≠ Chrome ≠ Topps Now ≠ Living ≠ Joga Bonito …), gleiche Kartennummer („#54“), gleicher Jahrgang („2020-21“, „20/21“), gleiche Liga (UCL ≠ Bundesliga), gleiche Parallele (Refractor, Farbe, Wave …), gleiche Nummerierung („/50“, „12/50“, „#/50“, „1/1“) und Autogramm/Patch. Nennt der Verkauf keine Produktlinie, zählt er nur mit derselben Kartennummer. Die Nummer darf auch ohne „#“ dastehen („BULI 2021 83“, „099“ = #99). Bei Topps Now (jede Nummer ein anderes Ereignis) zählt ein Verkauf ohne Nummer nicht, wenn das Angebot eine hat. Inserts (Wonderkids, Youthquake, Cup Hunters, Say Cheese, That UCL Feeling, Beast Mode, Future Stars, Progression, Moon Ballers, Members Only …) und Insert-Codes (WK-8, YQ-8) müssen übereinstimmen, außer die Kartennummer ist gleich. Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“) erkennt das Skript genauso. Insert-Namen wie „Die-Cut“, „Helix“, „Radiating Rookies“, „60 Jahre“ hält es nicht für den Spielernamen, Doppelnamen mit Bindestrich („Son Heung-Min“) findet es auch ohne Bindestrich. Farb-Parallelen: „Green Auto“ zählt auch als „Green Refractor Auto“. Nennt das Angebot eine Farbe, aber keine Nummerierung, zählen Verkäufe derselben Farbe auch mit Nummerierung, aber nur die, die die meisten Verkäufe nennen (z. B. /99, nicht /25)</li>
+      <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname, Jobe ≠ Jude Bellingham), gleiche Produktlinie (Stadium Club Chrome ≠ Chrome ≠ Topps Now ≠ Living ≠ Joga Bonito …), gleiche Kartennummer („#54“), gleicher Jahrgang („2020-21“, „20/21“), gleiche Liga (UCL ≠ Bundesliga), gleiche Parallele (Refractor, Farbe, Wave …), gleiche Nummerierung („/50“, „12/50“, „#/50“, „1/1“) und Autogramm/Patch. Nennt der Verkauf keine Produktlinie, zählt er nur mit derselben Kartennummer. Die Nummer darf auch ohne „#“ dastehen („BULI 2021 83“, „099“ = #99). Bei Topps Now (jede Nummer ein anderes Ereignis) zählt ein Verkauf ohne Nummer nicht, wenn das Angebot eine hat. Hat das Angebot keine Nummer, nutzt das Skript den Ereignistext („Derby Win“, „Hat-Trick“): Es sucht damit zuerst und zählt nur Verkäufe mit der Nummer, die bei diesem Ereignis steht. Inserts (Wonderkids, Youthquake, Cup Hunters, Say Cheese, That UCL Feeling, Beast Mode, Future Stars, Progression, Moon Ballers, Members Only …) und Insert-Codes (WK-8, YQ-8) müssen übereinstimmen, außer die Kartennummer ist gleich. Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“) erkennt das Skript genauso. Insert-Namen wie „Die-Cut“, „Helix“, „Radiating Rookies“, „60 Jahre“ hält es nicht für den Spielernamen, Doppelnamen mit Bindestrich („Son Heung-Min“) findet es auch ohne Bindestrich. Farb-Parallelen: „Green Auto“ zählt auch als „Green Refractor Auto“. Nennt das Angebot eine Farbe, aber keine Nummerierung, zählen Verkäufe derselben Farbe auch mit Nummerierung, aber nur die, die die meisten Verkäufe nennen (z. B. /99, nicht /25)</li>
       <li>gleiche Sprache: Deutsch und Japanisch nur bei ausdrücklicher Angabe. Steht beim Angebot keine Sprache, gibt es die Karte aber nur auf Japanisch (z. B. Promos „SV-P“, „S-P“, Sets nur aus Japan), nimmt das Skript Japanisch an und sagt das in den Details</li>
-      <li>gleiche Sonderstufe: CGC, SGC und TAG „Pristine 10“, CGC „Perfect 10“ und BGS „Black Label“ zählen nur unter sich, nicht zusammen mit der normalen 10 (BGS „Pristine 10“ ist die normale BGS 10)</li>
+      <li>gleiche Sonderstufe: CGC, SGC und TAG „Pristine 10“, CGC „Perfect 10“ und BGS „Black Label“ zählen nur unter sich, nicht zusammen mit der normalen 10 (BGS „Pristine 10“ ist die normale BGS 10). „CGC Pristine“ ohne Zahl gilt als Pristine 10, „PSA Gem Mint“ ohne Zahl als PSA 10; „pristine condition“ ist nur eine Zustandsbeschreibung</li>
     </ul>
     <p><b>Nicht gezählt</b> werden:</p>
     <ul>
       <li>Verkäufe per Preisvorschlag: eBay zeigt dort nur den alten Angebotspreis, nicht den gezahlten</li>
       <li>Sammelverkäufe mit mehreren Karten (auch „3 Set“, „Sequential“, drei verschiedene Pokémon im Titel ohne „&amp;“)</li>
       <li>Slabs mit Sprung („cracked slab“) und Verkäufe mit zwei Haupt-Gradern im Titel („PSA 10 CGC“)</li>
+      <li>Nachbildungen: Proxy, Replik, Metallkarte, Fan-Art. Solche Angebote bekommen selbst das graue Etikett „Nachbildung (Proxy/Replik) · kein Originalwert“</li>
       <li><b>One Piece:</b> Verkäufe mit einem Jahr mehr als 1 Jahr neben dem Angebot (Neudrucke), andere Promo-Art (Winner, Judge, Championship, Finalist, One Piece Day, Treasure Cup bzw. Pre-Release, Storage Box, Standard Battle, Flagship), anderer voller Code. Steht im Angebot nur „OP05 … 016“ (PSA-Etikett-Stil), muss der Verkauf den Figurennamen und dieselbe Nummer nennen. „Alt Art“ ohne passende Parallel-Version im Katalog nimmt nicht mehr den Normal-Preis, sondern zeigt alle Drucke</li>
       <li>„PSA 10 Kandidat“, „PSA ready“, „PSA-10-Qualität“ und Ähnliches: keine echte Note</li>
       <li>andere Ausgabe derselben Karte: Fehlt im Angebot Jahrgang, Kartennummer oder Produktlinie, gilt, was die meisten Verkäufe nennen. Verkäufe mit anderem Jahrgang oder anderer Nummer zählen dann nicht. Gibt es keine klare Mehrheit (z. B. Topps Now Haaland #144 und #173 gleich oft), steht im Etikett <b>„Nr. unklar“</b> und in den Details, welche Nummern gezählt wurden. Dann die Nummer auf den Bildern prüfen</li>
-      <li>Ausreißer: mehr als das 1,8-Fache oder weniger als die Hälfte des Mittelwerts (Median) der letzten 10 Verkäufe, ab 4 Verkäufen. Bei 3 Verkäufen nur grobe Ausreißer (mehr als das 2,5-Fache oder weniger als 40 %)</li>
+      <li>Ausreißer: mehr als das 1,8-Fache oder weniger als die Hälfte des Mittelwerts (Median) der letzten 10 Verkäufe, ab 4 Verkäufen. Bei 3 Verkäufen nur grobe Ausreißer (mehr als das 2,5-Fache oder weniger als 40 %). Ausnahme: Sind mindestens 2 der 3 neuesten Verkäufe „zu billig“ und liegen nah beieinander, ist der Preis gefallen (siehe „⚠ zuletzt gefallen“).</li>
     </ul>
     <p class="small muted">Die Details listen die gefundenen Verkäufe auf, auch die nicht gezählten mit Grund. Gezählte Verkäufe stehen immer in der Liste, nicht gezählte nur bis 8 Zeilen insgesamt.</p>
   </div>
@@ -249,7 +261,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <div class="card">
     <ul>
       <li>höchstens eine eBay-Abfrage gleichzeitig, mindestens 8 Sekunden Abstand</li>
-      <li>höchstens 100 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist</li>
+      <li>höchstens 100 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist. Angetippte Karten werden dann vorgemerkt und laden von selbst, sobald wieder eine Abfrage frei ist (Seite offen lassen). Wie viele der 100 schon verbraucht sind, steht in den Details jedes eBay-Werts</li>
       <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte</li>
       <li>geladene eBay-Werte bleiben <b>5 Tage</b> gespeichert und kosten danach keine Abfrage. <b>„Neu laden“</b> in den Details holt frische Werte</li>
       <li>Status 403 ist oft nur eine kurze Störung: Dann fragt das Skript nach etwa 8 Sekunden genau einmal nach. Klappt das, merkst du nichts davon. Die Wiederholung zählt zu den 100 Abfragen pro Stunde</li>

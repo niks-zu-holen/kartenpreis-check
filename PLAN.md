@@ -193,6 +193,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    echten Chrome 0.8.3 (Etikett-Fußzeile auf eBay) → Selbst-Neuladen geprüft.
    v0.8.4 (Nutzer 14.12.: Limit erhöhen, wenn unproblematisch): 100 eBay-Abfragen/h. v0.8.5 (Nutzer 14.12.: voller Testlauf
    eBay, Fehler festhalten und optimieren): Korrekturen aus dem Chrome-Testlauf (siehe README „Seit v0.8.4/0.8.5“).
+   v0.8.6–0.8.11 (Nutzer 14.12.: Ideen 1–5 umsetzen, dann gezielt genauste Tests aller Karten/Varianten, Gefundenes gleich
+   breit mit optimieren): siehe README „Seit v0.8.6–0.8.11“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---

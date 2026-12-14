@@ -403,6 +403,13 @@ const MEHRHEIT = [
     ['2013 POKEMON JPN B&W SHINY COLLECTION 1ST EDITION #011 MELOETTA EX PSA 10', null],
     ['Japanese Pokemon - PSA 10 Meloetta EX Holo BW Shiny Collection 1st Ed', null],
   ]],
+  // Topps Now ohne Nummer (Nutzer 14.12.: Ereignistext nutzen): „Derby Win“ entscheidet über die Nummer
+  ['Erling Haaland 2021 Topps Now Bundesliga Derby Win PR 477 PSA 10', 'topps', [
+    ['2021 Topps Now Bundesliga #143 Erling Haaland Derby Win PSA 10', null],
+    ['Erling Haaland 2021 Topps Now #144 PSA 10', 'anderes Ereignis (andere Nr.)'],
+    ['Erling Haaland Topps Now Derby PSA 10', null],
+    ['erling haaland psa 10 topps now card', 'anderes Ereignis'],
+  ]],
   // Gleichstand: nichts aussortieren
   ['Jude Bellingham PSA 10 Topps Stadium Club Chrome', 'topps', [
     ['2020-21 Topps Stadium Club Chrome Jude Bellingham PSA 10', null],
@@ -483,6 +490,81 @@ for (const [titel, spiel, soll] of [
   const q = (r.queries || []).join(' | '), gut = /\bace\b/.test(q);
   if (gut) ok++; else bad++;
   console.log(`\nSuche mit „Ace“: ${q}${gut ? '' : ' FALSCH (Ace fehlt)'}`);
+}
+// Karten-Zuordnung Pokémon (Chrome-Test 14.12.)
+for (const [titel, soll] of [
+  ['Pokemon Karte Evoli Reverse Holo (Mew 151)', '-'],                          // „Mew 151“ ist das Set, nicht Mew ex 151
+  ['Pokemon Glurak ex 006/165 deutsch', 'sv03.5-006 rev=false'],               // nicht Expedition #6 (auch 165 Karten)
+  ['Pokemon 151 Glurak ex 006 deutsch', 'sv03.5-006 rev=false'],               // „ex 006“ ist kein Expedition-Kürzel
+  ['Pokemon Charizard 6/165 Expedition holo', 'ecard1-6 rev=false'],
+  ['Pokemon Mew ex 151 Gold', 'sv03.5-151 rev=false'],
+  ['Pokémon Karte TCG Dratini 147/165 Reserve Holo', 'sv03.5-147 rev=true'],  // Tippfehler „Reserve“
+  ['Carte Pokémon Carchacrok 104/182 PSA 10 POP 1 ex de Cynthia Rivalités Destinées', 'sv10-104 rev=false'],
+]) {
+  const r = E.analyze(titel, { hint: { game: 'pokemon' }, pokemonDb: db, opDb });
+  const m = r.pokemon, ist = m && m.ok ? `${m.tcgdexId || m.set.id + '-' + m.card.localId} rev=${r.p.reverse}` : '-';
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nZuordnung: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// 1st Edition ab 2003 = Japanisch; RAW 1st Edition / Shadowless → eBay-Verkäufe statt Cardmarket
+{
+  const g = E.analyze('2008 Pokemon 1st Edition Giratina Holo Cry Mysterious #526 PSA 10 pop 75', { hint: { game: 'pokemon' }, pokemonDb: db, opDb });
+  const r1 = E.analyze('Charizard 4/102 Base Set Shadowless 1st Edition Holo Englisch Pokemon', { hint: { game: 'pokemon' }, pokemonDb: db, opDb });
+  const r2 = E.analyze('Pokemon Glurak 4/102 Base Set holo', { hint: { game: 'pokemon' }, pokemonDb: db, opDb });
+  for (const [was, gut] of [['Giratina 1st Ed. 2008 → ja', g.p.lang === 'ja'], ['Glurak 1st Ed. RAW → eBay', r1.rawSpecial === '1st Edition' && r1.queries[0] === 'charizard 4 1st edition'],
+    ['Glurak unlimited RAW → Cardmarket', !r2.rawSpecial && !r2.queries]]) {
+    if (gut) ok++; else bad++;
+    console.log(`\n${was}${gut ? '' : ' FALSCH'}`);
+  }
+}
+// One Piece: Sprache der Heimat-Sets (OP01–OP04 JP nachträglich angelegt) und Versionen (Chrome-Test 14.12.)
+if (opDb) for (const [titel, soll] of [
+  ['One Piece Card Game Shanks OP01-120 SEC Alt Art EN', '5229 Parallel'],
+  ['One Piece Card Game Shanks OP01-120 SEC Alt Art JP', '5484 Parallel'],
+  ['One Piece Card Game Shanks OP17-022 EN Foil Alt Art SR', '6723 Parallel'],         // nicht das 75-Karten-Nebenset
+  ['One Piece Card Game Edward Newgate OP17-005 Special Alt Art Foil EN', '6723 SP'], // SP als 3. Version im eigenen Set
+  ['One Piece Card Game Monkey.D.Luffy OP05-119 SEC Alt Art JP', '5481 Parallel'],
+]) {
+  const m = E.analyze(titel, { hint: { game: 'onepiece' }, opDb }).onepiece || {};
+  const ist = m.chosen ? `${m.chosen.exp} ${/^SP/.test(m.chosen.label) ? 'SP' : m.chosen.label.split(' ')[0]}` : (m.rangeLabel || m.reason || '-');
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nOne Piece: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// Topps-Suchen (Chrome-Test 14.12.): „Chrome Black“ ist ein Produkt, White Refractor, Insert „Last Dance“, Grader CRG, „Pick your Card“
+for (const [titel, soll] of [
+  ['2025-26 Topps Chrome Black Jeremiah Fears RC White Refractor 10/10 #72', 'Jeremiah Fears topps chrome black white refractor /10'],
+  ['2025-26 Topps Chrome UEFA Gareth Bale Last Dance Gold Refractor /50 LD-3', 'Gareth Bale topps chrome last dance gold refractor /50'],
+  ['2025-26 Topps Chrome Update - Nikola Jokic - REFRACTOR - Denver Nuggets - CRG 10', 'Nikola Jokic topps chrome refractor CRG 10'],
+  ['2025-26 Topps Stadium Club Chrome UEFA Champions League - Pick your Card', 'multi'],
+]) {
+  const r = E.analyze(titel, { hint: { game: 'topps' } });
+  const ist = r.kind === 'multi' ? 'multi' : (r.queries || [])[0];
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nTopps-Suche: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// Chrome-Test 14.12. (CGC-Pristine-Suche, One Piece Alt Art): Grader/Stufe, Nachbildungen
+for (const [titel, soll] of [
+  ['Japanese CGC 10 Solgaleo & Lunala Gx Dream League Pristine 020/049 Holo Pokemon', 'graded CGC 10.2'],
+  ['Pokémon TCG Zamazenta 107/098 SV10 Karte JP Japanese PSA CGC Pristine 10', 'graded CGC 10.2'],
+  ['Oricorio 176/172 Japanese CGC Pristine', 'graded CGC 10.2'],
+  ['Pokemon Charizard PSA Gem Mint Base Set 4/102', 'graded PSA 10'],
+  ['Charizard 4/102 Base Set Holo CGC 10 Gem Mint pristine condition', 'graded CGC 10'],
+  ['One Piece Card Game Enel Leader OP05-098 Alt Art PROXY', 'fake'],
+  ['Pokemon Charizard 4/102 Solid Metal Trading Card - Gold - 1st Edition', 'fake'],
+  ['Pokemon Metal Energy 95/102 Base Set', 'raw'],
+]) {
+  const r = E.analyze(titel, { pokemonDb: db, opDb });
+  const g = r.p.grading, k = g && E.gradeKey ? E.gradeKey(g) : g && g.grade;
+  const ist = r.kind + (g && r.kind === 'graded' ? ` ${g.firm} ${g.grade === 10 && g.pristine && g.firm !== 'PSA' && g.firm !== 'BGS' ? '10.2' : g.grade}` : '');
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nErkennung: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// Gestempelte Karten: Cardmarket-Preis gilt für die normale Karte → eBay-Verkäufe derselben Variante (Chrome-Test 14.12.)
+{
+  const r = E.analyze('Pokémon Karte Evoli 116/128 Promo 30 Jahre Stamp Deutsch Holo Pokemon Jubiläum', { pokemonDb: db, opDb });
+  const ist = `${r.rawSpecial} ${(r.queries || [])[0]}`, soll = 'Stamp evoli 116 stamp';
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nStamp RAW: → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
 console.log(`\n${ok} richtig, ${bad} falsch`);
 process.exitCode = bad ? 1 : 0;
