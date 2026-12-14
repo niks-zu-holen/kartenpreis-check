@@ -33,6 +33,18 @@ const FAELLE = [
     ['Mew ex 152/128 30C Pokémon EN Illustration Rare PSA 10', true],
     ['Mewtwo ex 152/128 30C PSA 10', false],
   ]],
+  // iPhone 14.12. 03:23, Whatnot: FA Electivire VSTAR Universe PSA 10 ohne Nummer (kein Katalogtreffer). Die Suche hatte den
+  // Namen verloren („sword shield vstar universe fa PSA 10“), gezählt hatten Charizard, Riolu, Suicune …
+  ['Sword & Shield Vstar Universe Fa/Electivire Vstar Universe PSA GEM MT 10 Japanese', 'pokemon', [
+    ['FA/CHARIZARD V VSTAR UNIVERSE POKEMON SWSH 2022 211 JAP PSA 10', false],
+    ['FA/RIOLU VSTAR UNIVERSE POKEMON SWSH 201 2022 JAPANESE PSA 10', false],
+    ['Pokémon Suicune V 215/172 Japanese VSTAR Universe Holo PSA 10 Ultra', false],
+    ['2022 POKEMON JAPANESE SWORD & SHIELD VSTAR UNIVERSE #014 CHARIZARD PSA 10', false],
+    ['2022 POKEMON JAPANESE VSTAR UNIVERSE FA/CHARIZARD V #211 PSA 10 GEM MT', false],
+    ['2022 POKEMON JAPANESE SWORD & SHIELD VSTAR UNIVERSE FA/ELECTIVIRE PSA 10', true],
+    ['Elevoltek VSTAR Universe Japanisch PSA 10', true],
+    ['Electivire VSTAR Universe Japanese PSA 9', false],
+  ]],
   // One Piece: anderes Spiel mit gleicher Nummer zählt nicht; Varianten nur unter sich (14.12.)
   ['Monkey D. Luffy OP01-120 PSA 10', 'onepiece', [
     ['One Piece Monkey D. Luffy OP01-120 Romance Dawn PSA 10', true],

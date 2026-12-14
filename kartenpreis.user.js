@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.6.1
+// @version      0.6.2
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -47,7 +47,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.6.1 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.6.2 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -307,16 +307,26 @@
   // ohne „Pokémon“ im Titel (Whatnot führt auch Sport und Magic). Allgemeine Wörter aus Paradox-Namen zählen nicht.
   const SPECIES_STOP = new Set(['bolt', 'moon', 'fire', 'tail', 'wake', 'tusk', 'long', 'hands', 'leaves', 'thorns', 'mane', 'moth',
     'treads', 'crown', 'boulder', 'valiant', 'bonnet', 'wing', 'shocks', 'jugulis', 'bundle', 'toro', 'king', 'queen', 'star', 'baby']);
-  function pokemonNamed(title, db) {
-    if (!db.species) {
-      db.species = new Set();
-      for (const s of db.sets) for (const c of s.k) for (const nm of [c[1], c[2]]) {
-        const w = words(nm || '');
-        for (let i = 1; i < w.length; i++) if (/^(ex|gx|v|vmax|vstar|break|prime|lv)$/.test(w[i]) && w[i - 1].length >= 3 && !/\d/.test(w[i - 1]) && !SPECIES_STOP.has(w[i - 1])) db.species.add(w[i - 1]);
-      }
+  // Verzeichnis: Name → er selbst und sein Gegenstück in der anderen Sprache derselben Karte („electivire“ ↔ „elevoltek“)
+  function speciesIndex(db) {
+    if (db.species) return db.species;
+    const idx = new Map();
+    const add = (a, b) => { if (!idx.has(a)) idx.set(a, new Set([a])); if (b) idx.get(a).add(b); };
+    for (const s of db.sets) for (const c of s.k) {
+      const per = c.slice(1).map(nm => {
+        const w = words(nm || ''), out = [];
+        for (let i = 1; i < w.length; i++) if (/^(ex|gx|v|vmax|vstar|break|prime|lv)$/.test(w[i]) && w[i - 1].length >= 3 && !/\d/.test(w[i - 1]) && !SPECIES_STOP.has(w[i - 1])) out.push(w[i - 1]);
+        return [...new Set(out)];
+      }).filter(x => x.length);
+      for (const ws of per) for (const w of ws) add(w);
+      const one = per.filter(x => x.length === 1).map(x => x[0]); // nur eindeutige Namen verknüpfen
+      for (const a of one) for (const b of one) if (a !== b) add(a, b);
     }
-    return words(title).some(t => db.species.has(t));
+    return db.species = idx;
   }
+  function pokemonNamed(title, db) { const idx = speciesIndex(db); return words(title).some(t => idx.has(t)); }
+  // Pokémon-Namen im Titel, je mit Gegenstück: [["electivire", "elevoltek"], …]
+  function speciesOf(title, db) { const idx = speciesIndex(db); return [...new Set(words(title).filter(t => idx.has(t)))].map(t => [...idx.get(t)]); }
 
   function nameScore(names, wset, n) {
     let best = null;
@@ -621,7 +631,12 @@
     // unbekannt: Titel ohne Füllwörter
     const keep = p.w.filter(t => !TOPPS_VOCAB.has(t) && !GRADERS[t] && !NEG.has(t) && !GRADE_FILL.has(t) && !isGrade(t) && !/^\d{5,}$/.test(t) &&
       !['pokemon', 'tcg', 'karte', 'card', 'game', 'japanisch', 'japanese', 'deutsch', 'englisch', 'english', 'jp', 'jap', 'cert', 'pop', 'vintage', 'swirl', 'bandai', 'one', 'piece'].includes(t));
-    return [J([keep.slice(0, 5).join(' '), gradeTxt])];
+    // Pokémon-Name zuerst und doppelte Wörter weg (iPhone 14.12.: „Vstar Universe Fa/Electivire Vstar Universe“ ergab
+    // „sword shield vstar universe fa“ ohne Electivire); „Sword & Shield“ / „Scarlet & Violet“ sind nur die Ära
+    const era = new Set([...(/\bsword\s*(?:&|and|und)?\s*shield\b/.test(p.n) ? ['sword', 'shield'] : []), ...(/\bscarlet\s*(?:&|and|und)?\s*violet\b/.test(p.n) ? ['scarlet', 'violet'] : [])]);
+    const names = new Set((p.species || []).map(g => g[0]).filter(x => keep.includes(x)));
+    const order = [...new Set([...keep.filter(t => names.has(t)), ...keep.filter(t => !names.has(t) && !era.has(t))])];
+    return [J([order.slice(0, 5).join(' '), gradeTxt])];
   }
 
   // Filter für verkaufte Treffer: gleicher Grader + gleiche Note (bzw. ungegradet), gleiche Karte, passende Sprache
@@ -669,6 +684,11 @@
         const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
         if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
       }
+      // ohne Katalogtreffer: einer der Pokémon-Namen des Angebots (oder sein Gegenstück) muss im Verkauf stehen
+      if (p.game === 'pokemon' && !(match && match.ok) && p.species && p.species.length) {
+        const qw = new Set(q.w);
+        if (!p.species.some(g => g.some(x => qw.has(x)))) return false;
+      }
       if (tp) {
         if (tp.surname && !q.n.replace(/[^a-z ]/g, ' ').split(' ').includes(tp.surname.replace(/[^a-z]/g, ''))) return false;
         const qs = toppsSerial(q.n);
@@ -713,7 +733,7 @@
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
-    if (p.game === 'pokemon' && ctx.pokemonDb) r.pokemon = matchPokemon(p, ctx.pokemonDb);
+    if (p.game === 'pokemon' && ctx.pokemonDb) { r.pokemon = matchPokemon(p, ctx.pokemonDb); p.species = speciesOf(title, ctx.pokemonDb); }
     if (p.game === 'onepiece' && ctx.opDb) r.onepiece = matchOnePiece(p, ctx.opDb);
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
     const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
@@ -783,7 +803,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.6.1';
+  const VERSION = 'v0.6.2';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

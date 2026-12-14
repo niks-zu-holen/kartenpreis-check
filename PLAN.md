@@ -146,6 +146,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.6.1: Verkaufsfilter verlangt gleichen Kartennamen (EN/DE; nur bei nur-japanischem Katalognamen nicht), gleiches Spiel,
    gleiche Variante (One Piece normal/Alt Art/Manga/SP/Treasure; Pokémon 1. Edition, Shadowless, Reverse Holo).
    Neue Testsammlung tools/test_verkauf.js (echte Fälle, 33/33). Weitere Fehlfälle dort eintragen.
+   iPhone 14.12. 03:23, Whatnot „Sword & Shield Vstar Universe Fa/Electivire …“ (ohne Nummer, kein Katalogtreffer): Suche
+   verlor den Namen („sword shield vstar universe fa PSA 10“), gezählt Charizard/Riolu/Suicune → 89,36 €. v0.6.2: Suche
+   ohne Katalogtreffer mit Pokémon-Name zuerst, ohne doppelte Wörter und Ära („Sword & Shield“); Filter verlangt dann
+   den Namen oder sein DE/EN-Gegenstück (Electivire ↔ Elevoltek). test_verkauf 41/41.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
