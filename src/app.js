@@ -867,8 +867,10 @@
     const int = (d ? n.slice(0, -3) : n).replace(/[.,]/g, '');
     return int ? `${int},${d ? d[1] : '00'} €` : '';
   }
+  // Ausschluss nur am Preis selbst und den 3 Ebenen darüber (Lotticards hat „…compare…“ als Klasse am <body>)
+  const notPrice = e => { for (let x = e, i = 0; x && i < 4; x = x.parentElement, i++) if (x.matches(NOT_PRICE)) return true; return false; };
   const priceEls = root => [...root.querySelectorAll('*')].filter(e => PRICE_RE.test(e.textContent)
-    && ![...e.children].some(k => PRICE_RE.test(k.textContent)) && !e.closest(NOT_PRICE) && !NOT_PRICE_TXT.test(e.textContent) && e.getClientRects().length);
+    && ![...e.children].some(k => PRICE_RE.test(k.textContent)) && !notPrice(e) && !NOT_PRICE_TXT.test(e.textContent) && e.getClientRects().length);
   // Etikett hinter den Preisblock (nicht mitten in eine Preiszeile)
   function priceBlock(e, stopAt) {
     let x = e;
