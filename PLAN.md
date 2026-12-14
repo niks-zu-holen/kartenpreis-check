@@ -157,6 +157,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    in mehreren Sets); Ersatzwert aus der nächsten Note (3. Suche nur dann, gestrichelt orange, ohne Vergleich);
    Ankauf-Grenze 75–80 % vom Marktwert mit „✓ lohnt“ (Angebot + Versand, Vinted mit Käuferschutz).
    Anleitungsseite index.html (GitHub Pages, neutral ohne Shop-Bezug). test_verkauf 59/59.
+   v0.7.1 (Nutzer 14.12.: „alles noch in eine Chrome-Erweiterung für den PC“): chrome-erweiterung/ (MV3) und
+   kartenpreis-check-chrome.zip aus demselben Bau; GM-Ersatz über Hintergrund-Abrufe + chrome.storage; Symbol zeigt
+   „neu“ bei neuer Version (kein Selbst-Update ohne Chrome Web Store, der einmalig 5 $ kostet).
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

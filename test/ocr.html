@@ -22,5 +22,5 @@
   const f = new URLSearchParams(location.search).get('start');
   if (f) { const x = new XMLHttpRequest(); x.open('GET', 'ocr/' + f, false); x.send(); history.replaceState(null, '', location.pathname + location.search + '#kpc=' + encodeURIComponent(x.responseText)); }
 </script>
-<script src="../kartenpreis.user.js"></script>
+<script src="/test/lade_skript.js"></script>
 </body></html>

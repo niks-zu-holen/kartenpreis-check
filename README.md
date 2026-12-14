@@ -34,6 +34,21 @@ Seit v0.7.0 (14.12.):
 
 Updates kommen über dieselbe Adresse.
 
+## Chrome-Erweiterung (PC)
+
+Dasselbe Skript als Erweiterung für Chrome/Edge/Brave (seit v0.7.1, Nutzer-Wunsch 14.12.). `node tools/baue_userscript.mjs`
+baut neben `kartenpreis.user.js` auch `chrome-erweiterung/` (Manifest V3) und `kartenpreis-check-chrome.zip`.
+
+- `content.js` = GM-Ersatz (`src/chrome/shim.js`: Abrufe per Nachricht an den Hintergrund, Speicher in
+  `chrome.storage.local`) + das fertige Userscript. Seiten wie `@match`, Abrufe nur an die `@connect`-Adressen.
+- `background.js` (`src/chrome/background.js`): holt die Seiten mit deiner Chrome-Anmeldung bei eBay; prüft einmal am
+  Tag, ob es eine neue Version gibt, und zeigt dann „neu“ am Symbol. Klick aufs Symbol öffnet die Anleitung.
+- Installation: `chrome://extensions` → Entwicklermodus → „Entpackte Erweiterung laden“ → Ordner `chrome-erweiterung`
+  (oder `kartenpreis-check-chrome` aus der ZIP). Auf diesem PC direkt den Ordner im Repo laden: Chrome liest ihn bei
+  jedem Start neu, neue Versionen sind dann ohne Download da.
+- Symbole: `python tools/baue_icons.py`. Test im normalen Browser: Testseiten mit `?ext` laden `content.js` mit
+  nachgebauter chrome-Schnittstelle (`test/chrome_api.js`).
+
 ## eBay schonen
 
 eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Das Skript fragt eBay deshalb
@@ -122,6 +137,7 @@ eBay-App statt Safari. `app/` und `404.html` liegen noch im Repo, werden aber ni
 |---|---|
 | `kartenpreis.user.js` | das fertige Skript (gebaut, nicht direkt bearbeiten) |
 | `index.html` | Anleitungsseite (GitHub Pages) |
+| `chrome-erweiterung/`, `kartenpreis-check-chrome.zip` | Chrome-Erweiterung (gebaut, nicht direkt bearbeiten; Quellen `src/chrome/`) |
 | `src/engine.js` | Erkennung: Spiel, Sprache, Zustand, Grader + Note, Karten-Zuordnung |
 | `src/app.js` | Laufzeit: Daten laden, Etiketten auf eBay einblenden |
 | `data/pokemon_index.json` | Pokémon-Kartenkatalog (TCGdex + PokéAPI, ohne Preise), wöchentlich automatisch aktualisiert |

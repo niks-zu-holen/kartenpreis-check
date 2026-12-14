@@ -1,0 +1,2080 @@
+/* Kartenpreis-Check 0.7.1 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+// Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
+// Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
+const GM = (() => {
+  const store = chrome.storage.local;
+  return {
+    xmlHttpRequest(o) {
+      let done = false;
+      const end = (fn, arg) => { if (done) return; done = true; clearTimeout(t); if (fn) fn(arg); };
+      const t = setTimeout(() => end(o.ontimeout), (o.timeout || 45000) + 5000);
+      try {
+        chrome.runtime.sendMessage({ kpc: 'xhr', url: o.url, method: o.method || 'GET', timeout: o.timeout || 45000 }, r => {
+          const err = chrome.runtime.lastError; // (abfragen, sonst meldet Chrome einen unbehandelten Fehler)
+          if (err || !r || r.error) return end(r && r.error === 'timeout' ? o.ontimeout : o.onerror, r || err);
+          end(o.onload, { status: r.status, finalUrl: r.finalUrl, responseText: r.responseText });
+        });
+      } catch (e) { end(o.onerror, e); } // Erweiterung neu geladen, während die Seite offen war
+    },
+    getValue: k => store.get(k).then(r => r[k]),
+    setValue: (k, v) => store.set({ [k]: v }),
+    deleteValue: k => store.remove(k),
+    listValues: () => store.get(null).then(r => Object.keys(r)),
+  };
+})();
+
+// ==UserScript==
+// @name         Kartenpreis-Check
+// @namespace    https://github.com/niks-zu-holen/kartenpreis-check
+// @version      0.7.1
+// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
+// @author       Niks-zu-holen
+// @match        https://www.ebay.de/*
+// @match        https://m.ebay.de/*
+// @match        https://www.kleinanzeigen.de/*
+// @match        https://kleinanzeigen.de/*
+// @match        https://www.vinted.de/*
+// @match        https://vinted.de/*
+// @match        https://karacardz.com/*
+// @match        https://www.karacardz.com/*
+// @match        https://bayzing.com/*
+// @match        https://www.bayzing.com/*
+// @match        https://lotticards.de/*
+// @match        https://www.lotticards.de/*
+// @match        https://cardcat.de/*
+// @match        https://www.cardcat.de/*
+// @match        https://yugimon.de/*
+// @match        https://www.yugimon.de/*
+// @match        https://gate-to-the-games.de/*
+// @match        https://www.gate-to-the-games.de/*
+// @match        https://card-corner.de/*
+// @match        https://www.card-corner.de/*
+// @match        https://cardcosmos.de/*
+// @match        https://www.cardcosmos.de/*
+// @match        https://trader-online.de/*
+// @match        https://www.trader-online.de/*
+// @match        https://whatnot.com/*
+// @match        https://www.whatnot.com/*
+// @grant        GM.xmlHttpRequest
+// @grant        GM_xmlhttpRequest
+// @grant        GM.getValue
+// @grant        GM.setValue
+// @grant        GM.deleteValue
+// @grant        GM.listValues
+// @connect      api.tcgdex.net
+// @connect      downloads.s3.cardmarket.com
+// @connect      raw.githubusercontent.com
+// @connect      www.ebay.de
+// @run-at       document-end
+// @inject-into  content
+// @noframes
+// @updateURL    https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
+// @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
+// ==/UserScript==
+
+/* Kartenpreis-Check 0.7.1 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check – Erkennungs-Engine
+ * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
+ * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
+ * Kataloge und Preise werden von außen hineingereicht.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.KPEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // ───────────────────────── Grundfunktionen ─────────────────────────
+  function norm(s) {
+    return String(s || '')
+      .replace(/ß/g, 'ss')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[’`´‘]/g, "'")
+      .replace(/[–—]/g, '-');
+  }
+  const GRADER_WORDS = 'psa|cgc|bgs|aog|tag|pgs|sgc|gsg|rpa|rgs|graad|mnt|ags|egs|pca';
+  const GRADER_START = new RegExp(`^(${GRADER_WORDS})\\d`);
+  function words(s) {
+    return norm(s)
+      .replace(/(\d),(\d)/g, '$1.$2')
+      .replace(new RegExp(`\\b(${GRADER_WORDS})(\\d)`, 'g'), '$1 $2')
+      .split(/[^a-z0-9.]+/)
+      .map(t => t.replace(/^\.+|\.+$/g, ''))
+      .filter(Boolean);
+  }
+  // „001“ → „1“, „SWSH001“ → „SWSH1“, „TG05“ → „TG5“
+  function normId(x) {
+    return String(x || '').toUpperCase().replace(/-/g, '').replace(/(^|[A-Z])0+(\d)/g, '$1$2');
+  }
+  function parsePrice(text) {
+    if (!text) return null;
+    const nums = [...String(text).matchAll(/(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/g)].map(m => parseFloat(m[1].replace(/\./g, '') + '.' + m[2]));
+    if (!nums.length) return null;
+    return { value: nums[0], max: nums[nums.length - 1], range: nums.length > 1 && /bis|-/.test(text) };
+  }
+
+  // ───────────────────────── Titel-Analyse ─────────────────────────
+  function detectGame(n, hint) {
+    if (/\btopps\b/.test(n)) return 'topps';
+    if (/one\s*piece|\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/.test(n)) return 'onepiece';
+    if (/\bpokemon(kart\w*|cards?)?\b|\bpkmn\b|\bptcg\b/.test(n)) return 'pokemon';
+    if (hint) return hint;
+    if (/\b[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}\d{2,3}\b/.test(n)) return 'pokemon';
+    return null;
+  }
+
+  const LANGS = [
+    ['ja', /\b(japanisch\w*|japanese|japan|jap|jpn|jp)\b|\bjapa/],
+    ['zh', /\b(chinesisch\w*|chinese|s-?chinese|t-?chinese|cn|chn|simplified|traditional)\b/],
+    ['ko', /\b(koreanisch\w*|korean|kor|kr)\b/],
+    ['de', /\b(deutsch\w*|german|ger)\b|[(\[]de[)\]]/],
+    ['en', /\b(englisch\w*|english|eng|en)\b|[(\[]en[)\]]/],
+    ['fr', /\b(franzosisch\w*|french|francais|fr)\b/],
+    ['it', /\b(italienisch\w*|italian|italiano|ita)\b/],
+  ];
+  function detectLang(n) {
+    let best = null;
+    for (const [lang, re] of LANGS) {
+      const m = re.exec(n);
+      if (m && (!best || m.index < best.i)) best = { lang, i: m.index };
+    }
+    return best ? best.lang : null;
+  }
+
+  const SEALED_RE = /\b(booster\s*(display|box|bundle)|display|etb|elite\s*trainer|top\s*trainer\s*box|sealed|versiegelt|blister|tin\s*box|premium\s*collection|pre-?order|(hobby|blaster|value|mega|hanger|jumbo|retail)\s*box)\b/;
+  // Sammelangebote: Wörter mit Wortgrenze (sonst trifft „lot“ auch „Lotad“), Mengen erst ab 2 („1x“ = eine Karte)
+  const MULTI_RE = /\b(?:(?:konvolut\w*|sammlung\w*|bundles?|job\s*lots?|lots?|bulk|paket|pakete|auswahl|aussuchen|choose|mystery|zufall\w*|random|playset|binder|complete|komplett\w*)\b|(?:[2-9]|\d{2,})\s*(?:x|stk|stuck|karten|cards|card set|slabs)\b|x\s*(?:[2-9]|\d{2,})\b|\d+er[- ]set)/g;
+  // Setnamen, die ein Sammel-Stichwort enthalten
+  const MULTI_SETNAMES = /klassische\s*sammlung|mystery\s*of\s*the\s*fossils?|fossil\s*mystery|mystery\s*dungeon/g;
+  // schwache Stichwörter: bei eindeutigem Slab (Grader + Note) kein Sammelangebot
+  const MULTI_WEAK = /^(complete|komplett\w*)$/;
+
+  const GRADERS = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', aog: 'AOG', tag: 'TAG', pgs: 'PGS', sgc: 'SGC', gsg: 'GSG', rpa: 'RPA', rgs: 'RGS', graad: 'GRAAD', mnt: 'MNT', ags: 'AGS', egs: 'EGS', pca: 'PCA' };
+  const MAJOR = new Set(['PSA', 'CGC', 'BGS', 'AOG', 'PGS', 'SGC']);
+  const NEG = new Set(['no', 'kein', 'keine', 'nicht', 'not', 'non', 'ohne', 'statt']);
+  const GRADE_FILL = new Set(['grade', 'graded', 'gem', 'mint', 'gm', 'mt', 'pristine', 'black', 'label', 'perfect', 'note']);
+  const isGrade = t => /^(10|[1-9](\.5)?)$/.test(t);
+
+  function parseGrading(w, n) {
+    const occ = [];
+    let neg = false;
+    for (let i = 0; i < w.length; i++) {
+      const t = w[i];
+      if (NEG.has(t)) { neg = true; continue; }
+      const firm = GRADERS[t];
+      if (firm) { occ.push({ i, firm, neg }); continue; }
+      if (isGrade(t) || GRADE_FILL.has(t)) continue; // Note nach verneintem Grader beendet die Verneinung nicht
+      neg = false;
+    }
+    const gradeAfter = (from) => {
+      const cand = [];
+      for (let j = from + 1; j < Math.min(w.length, from + 8); j++) {
+        const t = w[j];
+        if (isGrade(t)) { cand.push({ g: parseFloat(t), direct: cand.length === 0 && j <= from + 2 }); continue; }
+        if (GRADERS[t] || NEG.has(t) || GRADE_FILL.has(t)) continue;
+        if (cand.length) break;
+        if (j > from + 2) break;
+      }
+      return cand;
+    };
+    // echter Grader = erster nicht verneinter; Neben-Grader (TAG, RGS …) zählen nur mit Note direkt dahinter
+    let real = null, cand = [];
+    for (const o of occ) {
+      if (o.neg) continue;
+      const c = gradeAfter(o.i);
+      if (!MAJOR.has(o.firm) && !(c.length && c[0].direct)) continue;
+      real = o; cand = c; break;
+    }
+    // „PSA 10/CGC10 … CGC 10“: ein Grader, der öfter mit Note direkt dahinter steht, ist der echte
+    if (real) {
+      const cnt = {};
+      for (const o of occ) { if (o.neg) continue; const c = gradeAfter(o.i); if (c.length && c[0].direct) (cnt[o.firm] = cnt[o.firm] || []).push(c); }
+      const own = (cnt[real.firm] || []).length;
+      const best = Object.entries(cnt).filter(([f, l]) => f !== real.firm && l.length >= 2 && l.length > own).sort((a, b) => b[1].length - a[1].length)[0];
+      if (best) { real = occ.find(o => !o.neg && o.firm === best[0]); cand = best[1][0]; }
+    }
+    const slabWords = /\b(graded|slab|gem\s*mint|pristine)\b/.test(n);
+    if (!real) {
+      if (!slabWords) return null;
+      const m = /(?:grade|graded card|gem mint|mint)\s*(10|[1-9](?:\.5)?)\b|\b(10|[1-9](?:\.5)?)\s*(?:gem\s*mint|pristine)/.exec(n.replace(/(\d),(\d)/g, '$1.$2'));
+      const g = m ? parseFloat(m[1] || m[2]) : null;
+      return { firm: null, grade: g, unsure: true, note: 'Grader unbekannt' };
+    }
+    if (!cand.length) {
+      // „Grade 10“, „10 Gem Mint“ irgendwo im Titel
+      const m = /(?:grade|gem mint|pristine)\s*(10|[1-9](?:\.5)?)\b|\b(10|[1-9](?:\.5)?)\s*(?:gem\s*mint|pristine)/.exec(n.replace(/(\d),(\d)/g, '$1.$2'));
+      if (!m) return slabWords ? { firm: real.firm, grade: null, unsure: true } : null; // nur Stichwort-Spam → als RAW behandeln
+      return { firm: real.firm, grade: parseFloat(m[1] || m[2]), unsure: false };
+    }
+    const distinct = [...new Set(cand.map(c => c.g))];
+    return {
+      firm: real.firm, grade: cand[0].g,
+      unsure: !cand[0].direct && distinct.length > 1,
+      pristine: /pristine/.test(n), blackLabel: /black\s*label/.test(n),
+    };
+  }
+
+  // Zustand bei RAW-Karten (eBay-/TCGplayer-Begriffe auf Cardmarket-Stufen abgebildet)
+  const COND = [
+    ['PO', /\b(damaged|dmg|beschadigt|knick\w*|crease\w*|wasserschaden)\b/],
+    ['PL', /\b(heavily played|heavy played|hp|stark bespielt|poor)\b/],
+    ['GD', /\b(moderately played|mp|massig bespielt|good condition|very good|gd)\b/],
+    ['EX', /\b(lightly played|light played|lp|excellent|leicht bespielt|ex\+|ex\/nm|ex-nm)\b/],
+    ['NM', /\b(near\s*mint|nm|nm\/m|nm-mt|nm\+|neuwertig|pack\s*fresh|booster\s*frisch|direkt aus (dem )?booster|mint condition|mint)\b/],
+  ];
+  const COND_FACTOR = { NM: 1.0, EX: 0.85, GD: 0.7, PL: 0.5, PO: 0.3 };
+  const COND_LABEL = { NM: 'Near Mint', EX: 'Excellent / leicht bespielt', GD: 'Good / mäßig bespielt', PL: 'Played / stark bespielt', PO: 'Poor / beschädigt' };
+  // eBay-Artikelmerkmal „Zustand – Einzelkarte“
+  function conditionFromEbay(text) {
+    const n = norm(text);
+    if (/near mint|nm/.test(n)) return 'NM';
+    if (/excellent|leicht/.test(n)) return 'EX';
+    if (/very good|massig|moderately/.test(n)) return 'GD';
+    if (/poor|stark|heavily/.test(n)) return 'PL';
+    if (/damaged|beschadigt/.test(n)) return 'PO';
+    return null;
+  }
+  function parseCondition(n) {
+    for (const [c, re] of COND) if (re.test(n)) return c; // schlechtester genannter Zustand gewinnt
+    return null;
+  }
+
+  function parse(title, hint) {
+    const n = norm(title);
+    const w = words(title);
+    const game = detectGame(n, hint && hint.game);
+    const grading = parseGrading(w, n);
+    const p = {
+      title, n, w, game,
+      lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
+      sealed: SEALED_RE.test(n),
+      multi: false, multiWhy: null, multiWeak: false,
+      grading,
+      cond: grading ? null : parseCondition(n),
+      reverse: /\b(reverse|rev\.?\s*holo|rh)\b/.test(n),
+      firstEd: /\b(1st\s*ed\w*|1\.\s*edition|first\s*edition|erste\s*edition)\b/.test(n),
+      opCode: null, opPromo: null,
+    };
+    // „Klassische Sammlung“, „Mystery of the Fossils“ … sind Sets, kein Sammelangebot
+    const mm = [...n.replace(MULTI_SETNAMES, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
+    if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
+    if (game === 'onepiece') {
+      const m = /\b(op|st|eb|prb)\s?-?(\d{2})\s?-\s?(\d{3})\b/.exec(n);
+      if (m) p.opCode = `${m[1].toUpperCase()}${m[2]}-${m[3]}`;
+      else { const pm = /\bp\s?-\s?(\d{3})\b/.exec(n); if (pm) p.opCode = `P-${pm[1]}`; }
+      const codes = [...n.matchAll(/\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/g)].map(x => x[0].replace(/\s/g, ''));
+      if (new Set(codes).size > 1 && !/\d{3}\/\d{3}/.test(n)) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartencodes ' + [...new Set(codes)].join(', ').toUpperCase(); }
+      p.variant = {
+        manga: /\bmanga\b|super\s*parallel|\bsp\s*manga|\bred\s*super/.test(n),
+        alt: /\b(alt\s*-?\s*art|alternat\w*\s*art|aa|parallel)\b/.test(n),
+        sp: /\bsp\b|\bspecial\b/.test(n),
+        wanted: /\bwanted\b/.test(n),
+        tr: /\b(treasure\s*rare|tr)\b/.test(n),
+        gold: /\bgold\b/.test(n),
+      };
+    }
+    if (game === 'pokemon') {
+      const slash = [...n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)]
+        .filter(m => !(m[2] === '10' && /^\d+$/.test(m[1]) && +m[1] <= 10) // Notenangabe „9.5/10“, „10/10“
+          && !GRADER_START.test(m[1]) && !GRADER_START.test(m[2])); // „PSA 10/CGC10“
+      const distinct = new Set(slash.map(m => normId(m[1]) + '/' + m[2]));
+      if (distinct.size > 1) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartennummern ' + [...distinct].join(', '); }
+    }
+    return p;
+  }
+
+  // ───────────────────────── Pokémon ─────────────────────────
+  const GENERIC = new Set(['ex', 'gx', 'v', 'vmax', 'vstar', 'vunion', 'break', 'prime', 'lv', 'x', 'delta', 'star', 'mega', 'm', 'team', 's', 'of', 'the', 'de', 'der', 'die', 'das', 'von', 'und', 'and', 'trainer', 'energie', 'energy', 'pokemon', 'tag', 'team']);
+  const CODE_STOP = new Set(['ex', 'mew', 'go', 'sc', 'll', 'ds', 'mf', 'mc', 'm', 's', 'pr', 'np', 'bs', 'e', 'v', 'pop', 'cel', 'dp', 'tg', 'gg', 'rc', 'sv', 'svk', 'svp', 'mep', 'dex', 'mega']);
+  // Nachdrucke alter Karten mit Originalnummer (Celebrations 2021, 30 Jahre 2026)
+  const CLASSIC_RE = /classic\s*coll\w*|clsc\.?\s*coll\w*|klassische\s*(sammlung|kollektion)/;
+  const REPRINT_WORD = /\bceleb\w*|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
+  const REPRINT_RE = new RegExp(CLASSIC_RE.source + '|' + REPRINT_WORD.source);
+  const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b|\bceleb\b|\b25\s*jahre\b/;
+  // Gesamtzahlen aus „Nummer/Gesamt“; ohne Notenangaben („9.5/10“) und Grader („10/CGC10“)
+  const GRADER_ONLY = new RegExp(`^(${GRADER_WORDS})$`);
+  const slashDens = n => [...n.matchAll(/(\d+(?:\.\d)?)\s*\/\s*([a-z]{0,3})(\d{2,3})(?![0-9])/g)]
+    .filter(m => !GRADER_ONLY.test(m[2]) && !(m[3] === '10' && !m[2] && parseFloat(m[1]) <= 10)).map(m => parseInt(m[3], 10));
+  // Nachdruck-Titel: „Classic Collection“ oder „Celebrations/25th/30th“ mit Originalnummer (nicht der Nummer des Hauptsets)
+  const isReprintTitle = (n, mainDens) => CLASSIC_RE.test(n) || (REPRINT_WORD.test(n) && slashDens(n).some(d => !mainDens.has(d)));
+  const isClassicSet = s => /classic collection/i.test(s.en || '');
+  const PROMO_SETS = { svp: 'svp', swsh: 'swshp', sm: 'smp', smp: 'smp', xy: 'xyp', xyp: 'xyp', bw: 'bwp', bwp: 'bwp', hgss: 'hgssp', dp: 'dpp', dpp: 'dpp', mep: 'mep' };
+
+  function preparePokemon(index) {
+    const db = { sets: index.sets, byCode: new Map(), byId: new Map(), byDen: new Map(), names: [] };
+    for (const s of index.sets) {
+      s.cardMap = new Map(s.k.map(c => [normId(c[0]), c]));
+      // Promo-Sets mit Präfix-Nummern (SM224, XY121, SWSH261) auch über die reine Zahl finden
+      for (const c of s.k) { const m = /^([A-Z]+)(\d+)$/.exec(normId(c[0])); if (m && !s.cardMap.has(m[2])) s.cardMap.set(m[2], c); }
+      db.byId.set(s.id, s);
+      const codes = new Set(s.codes || []);
+      if (s.g === 'i' && /\d/.test(s.id)) codes.add(s.id.toLowerCase());
+      for (const c of codes) { if (!db.byCode.has(c)) db.byCode.set(c, []); db.byCode.get(c).push(s); }
+      s.codeList = [...codes]; s.nws = [];
+      for (const d of new Set([s.o, s.t])) { if (!d) continue; if (!db.byDen.has(d)) db.byDen.set(d, []); db.byDen.get(d).push({ s, official: d === s.o }); }
+      for (const nm of [s.en, s.de]) {
+        if (!nm) continue;
+        const nw = words(nm).filter(x => !['pokemon', 'tcg', 'the', 'of'].includes(x));
+        if (nw.length && (nw.join('').length >= 4 || /^\d{3}$/.test(nw.join('')))) { db.names.push({ s, nw }); s.nws.push(nw); }
+      }
+    }
+    // Karten ohne deutschen Namen (z. B. Celebrations Classic Collection): häufigsten DE-Namen derselben EN-Karte übernehmen
+    const deOf = new Map();
+    for (const s of index.sets) if (s.g === 'i') for (const c of s.k) if (c[1] && c[2]) {
+      const m = deOf.get(c[1]) || new Map(); m.set(c[2], (m.get(c[2]) || 0) + 1); deOf.set(c[1], m);
+    }
+    for (const s of index.sets) if (s.g === 'i') for (const c of s.k) if (c[1] && !c[2] && deOf.has(c[1])) c[2] = [...deOf.get(c[1])].sort((a, b) => b[1] - a[1])[0][0];
+    db.mainDens = new Set(index.sets.filter(s => s.id === 'cel25' || s.id === '30th').flatMap(s => [s.o, s.t]).filter(Boolean));
+    return db;
+  }
+
+  // Pokémon-Namen aus dem Katalog (das Wort vor „ex/GX/V/VMAX …“: „Pikachu V“, „Glurak-ex“): erkennt Pokémon-Karten
+  // ohne „Pokémon“ im Titel (Whatnot führt auch Sport und Magic). Allgemeine Wörter aus Paradox-Namen zählen nicht.
+  const SPECIES_STOP = new Set(['bolt', 'moon', 'fire', 'tail', 'wake', 'tusk', 'long', 'hands', 'leaves', 'thorns', 'mane', 'moth',
+    'treads', 'crown', 'boulder', 'valiant', 'bonnet', 'wing', 'shocks', 'jugulis', 'bundle', 'toro', 'king', 'queen', 'star', 'baby']);
+  // Verzeichnis: Name → er selbst und sein Gegenstück in der anderen Sprache derselben Karte („electivire“ ↔ „elevoltek“)
+  function speciesIndex(db) {
+    if (db.species) return db.species;
+    const idx = new Map();
+    const add = (a, b) => { if (!idx.has(a)) idx.set(a, new Set([a])); if (b) idx.get(a).add(b); };
+    for (const s of db.sets) for (const c of s.k) {
+      const per = c.slice(1).map(nm => {
+        const w = words(nm || ''), out = [];
+        for (let i = 1; i < w.length; i++) if (/^(ex|gx|v|vmax|vstar|break|prime|lv)$/.test(w[i]) && w[i - 1].length >= 3 && !/\d/.test(w[i - 1]) && !SPECIES_STOP.has(w[i - 1])) out.push(w[i - 1]);
+        return [...new Set(out)];
+      }).filter(x => x.length);
+      for (const ws of per) for (const w of ws) add(w);
+      const one = per.filter(x => x.length === 1).map(x => x[0]); // nur eindeutige Namen verknüpfen
+      for (const a of one) for (const b of one) if (a !== b) add(a, b);
+    }
+    return db.species = idx;
+  }
+  function pokemonNamed(title, db) { const idx = speciesIndex(db); return words(title).some(t => idx.has(t)); }
+  // Pokémon-Namen im Titel, je mit Gegenstück: [["electivire", "elevoltek"], …]
+  function speciesOf(title, db) { const idx = speciesIndex(db); return [...new Set(words(title).filter(t => idx.has(t)))].map(t => [...idx.get(t)]); }
+
+  function nameScore(names, wset, n) {
+    let best = null;
+    const nc = n.replace(/[^a-z0-9]/g, ''); // „Wasser-Energie“ ↔ „Wasserenergie“
+    for (const name of names) {
+      if (!name) continue;
+      let nw = words(name).filter(x => x.length > 1 && !GENERIC.has(x));
+      if (!nw.length) nw = words(name);
+      if (!nw.length) continue;
+      const hit = nw.filter(x => wset.has(x) || (x.length >= 4 && nc.includes(x))).length / nw.length;
+      if (best === null || hit > best) best = hit;
+    }
+    return best;
+  }
+
+  // Set-Merkmale für den Verkaufsfilter. Für fremde Sets nur eindeutige: keine Ären-Namen („Sword & Shield“ steht auch bei
+  // Evolving Skies im Titel), keine reinen Zahlen („151“), keine mehrdeutigen Kürzel („mew“, „pre“ …)
+  const ERA_SET = new Set(['Base Set', 'Grundset', 'Sword & Shield', 'Schwert & Schild', 'Scarlet & Violet', 'Karmesin & Purpur', 'Sun & Moon',
+    'Sonne & Mond', 'Black & White', 'Schwarz & Weiß', 'Diamond & Pearl', 'Diamant & Perl', 'HeartGold SoulSilver', 'Mega Evolution',
+    'Mega-Entwicklung', 'Evolution', 'Evolutions', 'Entwicklungen'].map(x => words(x).join(' ')));
+  const PROMO_SET_RE = /(^|-)p$|promo/i;
+  function setTags(s, strict) {
+    const nws = (s.nws || []).filter(nw => !strict || (!ERA_SET.has(nw.join(' ')) && !/^\d+$/.test(nw.join(''))));
+    const codes = (s.codeList || []).filter(c => !strict || (c.length >= 3 && !CODE_STOP.has(c)));
+    return { id: s.id, year: +(s.r || '').slice(0, 4) || null, promo: PROMO_SET_RE.test(s.id) || PROMO_SET_RE.test(s.en || ''), nws, codes };
+  }
+  function matchPokemon(p, db) {
+    const n = p.n, w = p.w, wset = new Set(w);
+    const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
+    if (p.lang === 'zh' || p.lang === 'ko') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
+    const okGroup = s => !group || s.g === group;
+
+    // Set-Namen im Titel („Stellarkrone“, „151“, „Paldean Fates“ …)
+    const nameSets = new Set();
+    for (const { s, nw } of db.names) if (okGroup(s) && nw.every(x => wset.has(x))) nameSets.add(s);
+    // Set-Kürzel im Titel („sm11b“, „s12a“, „POR“, „PAF“ …)
+    const codeHits = [];
+    w.forEach((t, i) => {
+      const sets = db.byCode.get(t);
+      if (!sets) return;
+      const adjNum = [w[i + 1], w[i - 1]].find(x => x && /^\d{1,3}$/.test(x));
+      if (CODE_STOP.has(t) && !adjNum) return;
+      codeHits.push({ code: t, sets: sets.filter(okGroup), adjNum: w[i + 1] && /^\d{1,3}$/.test(w[i + 1]) ? w[i + 1] : (w[i - 1] && /^\d{1,3}$/.test(w[i - 1]) ? w[i - 1] : null) });
+    });
+
+    const refs = [];
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)) {
+      const den = m[2];
+      if (/^\d+$/.test(den)) {
+        const d = parseInt(den, 10);
+        refs.push({ local: m[1], sets: (db.byDen.get(d) || []).filter(x => okGroup(x.s)).map(x => ({ s: x.s, base: x.official ? 40 : 35 })), kind: 'nummer/gesamt' });
+        if (/[a-z]/.test(m[1])) refs.push({ local: m[1], sets: db.sets.filter(okGroup).filter(s => s.cardMap.has(normId(m[1]))).map(s => ({ s, base: 30 })), kind: 'sondernummer' });
+      } else if (/\d/.test(den)) {
+        const [, pre, dd] = /^([a-z]{1,3})(\d{2,3})$/.exec(den);
+        const d = parseInt(dd, 10), P = pre.toUpperCase();
+        const sets = db.sets.filter(okGroup).filter(s => s.cardMap.has(normId(m[1])));
+        refs.push({ local: m[1], sets: sets.map(s => {
+          const cnt = s.k.filter(c => new RegExp(`^${P}\\d`, 'i').test(c[0])).length;
+          return { s, base: cnt === d || s.o === d || s.t === d ? 40 : 30 };
+        }), kind: 'sondernummer/gesamt' });
+      } else {
+        const id = den.replace('-', '').toUpperCase() === 'SVP' ? 'SV-P' : den.toUpperCase().replace(/^([A-Z]+)-?P$/, '$1-P');
+        const s = db.byId.get(id);
+        if (s) refs.push({ local: m[1], sets: [{ s, base: 45 }], kind: 'promo' });
+      }
+    }
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(svp|swsh|smp?|xyp?|bwp?|hgss|dpp?|mep)\s?-?\s?(\d{1,3})(?![a-z0-9])/g)) {
+      const s = db.byId.get(PROMO_SETS[m[1]]);
+      if (s && okGroup(s)) refs.push({ local: m[2], alt: m[1].replace(/p$/, '').toUpperCase() + m[2], sets: [{ s, base: 45 }], kind: 'promo' });
+    }
+    // japanische Promos mit der Nummer dahinter („[SV-P 261]“, „M-P 020“), gleichwertig zu „261/SV-P“ (Whatnot, 14.12.)
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(sv|m|sm|xy|bw|s)-p\s?#?(\d{1,3})(?![0-9])/g)) {
+      const s = db.byId.get(m[1].toUpperCase() + '-P');
+      if (s) refs.push({ local: m[2], sets: [{ s, base: 45 }], kind: 'promo' });
+    }
+    for (const h of codeHits) if (h.adjNum) refs.push({ local: h.adjNum, sets: h.sets.map(s => ({ s, base: 45 })), kind: 'kürzel+nummer' });
+    const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1])
+      .concat([...n.matchAll(/(?:^|\s)(0\d{1,2})(?=\s|$)/g)].map(m => m[1]));
+    const promoWord = /\bpromo/.test(n);
+    for (const num of new Set(loose)) {
+      for (const h of codeHits) refs.push({ local: num, sets: h.sets.map(s => ({ s, base: 40 })), kind: 'kürzel+#' });
+      if (nameSets.size) refs.push({ local: num, sets: [...nameSets].map(s => ({ s, base: 35 })), kind: 'setname+#' });
+      if (promoWord) for (const id of ['svp', 'mep', 'SV-P']) { const s = db.byId.get(id); if (s && okGroup(s)) refs.push({ local: num, sets: [{ s, base: 25 }], kind: 'promo?' }); }
+    }
+    // nackte Zahl + Set-Name („Glurak VSTAR 174 … Brilliant Stars“), nicht die Note hinter dem Grader
+    if (nameSets.size) w.forEach((t, i) => {
+      if (/^\d{1,3}$/.test(t) && !(i > 0 && (GRADERS[w[i - 1]] || GRADE_FILL.has(w[i - 1])))) refs.push({ local: t, sets: [...nameSets].map(s => ({ s, base: 30 })), kind: 'setname+zahl' });
+    });
+    // Sondernummer ohne Nenner („#SV107“, „TG03“, „GG44“, „RC5“)
+    for (const t of new Set(w)) {
+      if (!/^[a-z]{1,4}\d{1,3}$/.test(t) || db.byCode.has(t)) continue;
+      const sets = db.sets.filter(okGroup).filter(s => s.k.some(c => normId(c[0]) === normId(t)));
+      if (sets.length && sets.length <= 12) refs.push({ local: t, sets: sets.map(s => ({ s, base: 30 })), kind: 'sondernummer' });
+    }
+
+    // „Classic Collection“: Nachdruck mit Originalnummer → Karte über den Namen im Nachdruck-Set suchen
+    const classic = isReprintTitle(n, db.mainDens);
+    let classicRefs = 0;
+    if (classic) {
+      const w30 = Y30_RE.test(n), w25 = Y25_RE.test(n);
+      for (const s of db.sets.filter(s => okGroup(s) && isClassicSet(s))) {
+        const is30 = (s.r || '') >= '2026';
+        const pref = w30 && !w25 ? is30 : (w25 && !w30 ? !is30 : null);
+        if (pref === false) continue;
+        for (const c of s.k) if (nameScore([c[1], c[2]], wset, n) >= 0.5) { refs.push({ local: c[0], sets: [{ s, base: 55 + (pref === null && is30 ? 2 : 0) }], kind: 'classic collection' }); classicRefs++; }
+      }
+    }
+
+    const cands = [];
+    for (const r of refs) {
+      for (const { s, base } of r.sets) {
+        const c = s.cardMap.get(normId(r.local)) || (r.alt && s.cardMap.get(normId(r.alt)));
+        if (!c) continue;
+        const names = s.g === 'i' ? [c[1], c[2]] : [c[2], c[3]];
+        const ns = nameScore(names, wset, n);
+        let score = base + (ns === null ? 15 : ns * 45);
+        if (nameSets.has(s)) score += 10;
+        if (codeHits.some(h => h.sets.includes(s))) score += 8;
+        if (group && s.g === group) score += 5;
+        if (classicRefs && !isClassicSet(s)) score -= 20;
+        cands.push({ s, c, score, ns, base, kind: r.kind });
+      }
+    }
+    const seen = new Map();
+    for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
+    const list = [...seen.values()].sort((a, b) => b.score - a.score);
+    const best = list[0];
+    if (!best) return { ok: false, reason: 'keine Kartennummer/Set erkannt' };
+    // Japanische Trainerkarten haben keinen übersetzbaren Namen → nur Set + Nummer, dann als „unsicher“
+    const trainerJa = best.ns === null && best.base >= 40 && !list.some(x => x !== best && x.ns >= 0.5);
+    const accept = best.ns === null ? trainerJa : (best.score >= 70 && best.ns >= 0.5);
+    const second = list.find(x => x !== best && x.c[1] !== best.c[1]);
+    // Sets mit gleichnamiger Karte unter derselben Nummer (Pikachu #27 gibt es in 5 Sets): ihre Namen/Kürzel und das Jahr
+    // helfen dem Verkaufsfilter, fremde Sets auszusortieren (Nutzer 14.12.: „Set-Prüfung bitte prüfen“)
+    const enOf = (s, c) => ((s.g === 'i' ? c[1] : c[2]) || '').toLowerCase();
+    const bestEn = enOf(best.s, best.c), numKey = normId(best.c[0]);
+    const rivals = bestEn ? db.sets.filter(s => s !== best.s && s.g === best.s.g && !isClassicSet(s))
+      .filter(s => { const c = s.cardMap.get(numKey); return c && enOf(s, c) === bestEn; }) : [];
+    return {
+      ok: accept,
+      unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
+      reason: accept ? null : 'Treffer zu unsicher',
+      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
+      mainDens: [...db.mainDens],
+      card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
+      setTags: setTags(best.s, false), rivals: rivals.map(s => setTags(s, true)),
+      tcgdexId: `${best.s.id}-${best.c[0]}`,
+      tcgdexLang: best.s.g === 'j' ? 'ja' : 'en',
+      score: Math.round(best.score), via: best.kind,
+      alternatives: list.slice(1, 4).map(x => `${x.s.id}-${x.c[0]} ${x.c[1]} (${Math.round(x.score)})`),
+    };
+  }
+
+  // Cardmarket-Preise aus der TCGdex-Antwort (pricing.cardmarket)
+  function pokemonPrice(cm, p) {
+    if (!cm) return null;
+    const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
+    const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
+    const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
+    const ref = trend || avg30 || avg7;
+    if (!ref) return null;
+    return { ref, trend, avg30, avg7, low, variant: rev ? 'Reverse Holo' : null, idProduct: cm.idProduct, updated: cm.updated };
+  }
+
+  // ───────────────────────── One Piece ─────────────────────────
+  // products: Cardmarket products_singles_18.json  ·  guides: price_guide_18.json
+  function prepareOnePiece(products, guides) {
+    const price = new Map(guides.map(g => [g.idProduct, g]));
+    const codes = new Map(), exp = new Map();
+    const re = /\(([A-Z]{1,4}\d{0,2}-\d{3})[A-Z]?\)/;
+    for (const p of products) {
+      const m = re.exec(p.name);
+      if (!m) continue;
+      const code = m[1], prefix = code.split('-')[0];
+      const e = exp.get(p.idExpansion) || { id: p.idExpansion, pre: {}, first: '9999', n: 0 };
+      e.pre[prefix] = (e.pre[prefix] || 0) + 1; e.n++;
+      if (p.dateAdded && p.dateAdded > '1000' && p.dateAdded < e.first) e.first = p.dateAdded;
+      exp.set(p.idExpansion, e);
+      const g = price.get(p.idProduct) || {};
+      if (!codes.has(code)) codes.set(code, []);
+      codes.get(code).push({ id: p.idProduct, name: p.name.replace(re, '').trim(), exp: p.idExpansion, trend: g.trend ?? null, avg30: g.avg30 ?? null, avg7: g.avg7 ?? null, low: g.low ?? null });
+    }
+    // Heimat-Sets je Präfix: Set, in dem dieser Präfix dominiert; das früher angelegte ist die japanische Ausgabe
+    const home = new Map();
+    for (const e of exp.values()) {
+      const [pre, cnt] = Object.entries(e.pre).sort((a, b) => b[1] - a[1])[0];
+      if (cnt / e.n < 0.6 || pre === 'P') continue;
+      if (!home.has(pre)) home.set(pre, []);
+      home.get(pre).push(e);
+    }
+    for (const list of home.values()) list.sort((a, b) => a.first.localeCompare(b.first));
+    return { codes, home, exp };
+  }
+
+  function matchOnePiece(p, op) {
+    if (!p.opCode) return { ok: false, reason: 'kein Kartencode (z. B. OP05-119) im Titel' };
+    if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'fr') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
+    const all = op.codes.get(p.opCode);
+    if (!all || !all.length) return { ok: false, reason: 'Code nicht im Cardmarket-Katalog: ' + p.opCode };
+    const pre = p.opCode.split('-')[0];
+    let homes = op.home.get(pre) || [];
+    if (!homes.length) {
+      // Fallback (z. B. Starterdecks): Sets, in denen der Code vorkommt, nach Anlagedatum
+      const exps = [...new Set(all.map(x => x.exp))].map(id => op.exp.get(id)).filter(Boolean).sort((a, b) => a.first.localeCompare(b.first));
+      homes = exps.filter(e => (e.pre[pre] || 0) / e.n >= 0.3).slice(0, 2);
+      if (!homes.length) homes = exps.slice(0, 1);
+    }
+    const jaExp = homes.length >= 2 ? homes[0].id : null;
+    const enExp = homes.length >= 2 ? homes[1].id : (homes[0] ? homes[0].id : null);
+    const want = p.lang === 'ja' ? 'ja' : 'en';
+    const homeExp = want === 'ja' ? (jaExp || enExp) : enExp;
+    // Versionen im Heimat-Set nach Preis: günstigste = Normal, dann Parallel, Rest = Sonderversionen
+    const label = i => ['Normal', 'Parallel / Alt Art'][i] || 'Sonderversion (Manga, Red Super …)';
+    const inHome = all.filter(x => x.exp === homeExp)
+      .sort((a, b) => (a.trend ?? 1e9) - (b.trend ?? 1e9)).map((x, i) => ({ ...x, label: label(i) }));
+    const others = all.filter(x => x.exp !== homeExp && x.exp !== (want === 'ja' ? enExp : jaExp));
+    const priced = xs => xs.filter(x => x.trend != null);
+    const range = xs => priced(xs).length ? [Math.min(...priced(xs).map(x => x.trend)), Math.max(...priced(xs).map(x => x.trend))] : null;
+    const v = p.variant || {};
+    let chosen = null, unsure = false, rangeOnly = null, rangeLabel = null;
+    if (v.sp || v.wanted || v.tr || v.gold) {
+      // SP-/Wanted-/TR-Drucke liegen in späteren Sets und tragen denselben Namen → nur Spanne ehrlich zeigen
+      const pool = priced(others);
+      if (pool.length === 1) chosen = { ...pool[0], label: 'SP / Sonderdruck' };
+      else if (pool.length > 1) { rangeOnly = range(pool); rangeLabel = 'SP / Sonderdruck'; }
+    }
+    if (!chosen && !rangeOnly && inHome.length) {
+      if (v.manga) {
+        const special = inHome.slice(2);
+        if (special.length === 1) chosen = special[0];
+        else if (special.length > 1) { rangeOnly = range(special); rangeLabel = 'Manga / Sonderversion'; }
+        else chosen = inHome[inHome.length - 1];
+      } else if (v.alt) chosen = inHome[Math.min(1, inHome.length - 1)];
+      else { chosen = inHome[0]; if (inHome.length > 1) unsure = 'version'; }
+    }
+    if (!chosen && !rangeOnly) { const pool = priced(all); if (pool.length) { rangeOnly = range(pool); rangeLabel = 'alle Drucke'; } }
+    if (!chosen && !rangeOnly) return { ok: false, reason: 'keine Preise vorhanden' };
+    return {
+      ok: true, unsure: unsure || !!rangeOnly, code: p.opCode, name: (chosen || all[0]).name, lang: want, assumedLang: !p.lang,
+      chosen, rangeOnly, rangeLabel, versions: inHome, otherPrints: others.length, otherRange: range(others),
+    };
+  }
+
+  // ───────────────────────── eBay-Verkäufe (Slabs, Topps) ─────────────────────────
+  // Topps: Spieler, Jahrgang, Produkt, Parallel, Seriennummer
+  const TOPPS_VOCAB = new Set(('topps chrome stadium club sapphire finest museum merlin match attax flagship dynasty uefa champions league competitions ' +
+    'competition bundesliga premier ucc ucl uel uecl pl rc rookie auto autograph autogramm autographs refractor refractors parallel numbered nummeriert wave prizm ' +
+    'case hit selten sehr gold orange red green blue purple aqua black pink silver yellow sepia mojo speckle raywave lava future stars all etch rush members ' +
+    'only wot variation variations logo lightboard leather football soccer fussball trading card cards karte graded slab top rar new neu sammelkarte hologramm ' +
+    'holo insert short print sp ssp ex image foil chrome-refractor gem mint pristine').split(' '));
+  const TEAM = new Set(('fc vfl vfb sc sv tsg rb bvb bayern munchen borussia dortmund wolfsburg leverkusen bayer union berlin freiburg stuttgart chelsea arsenal ' +
+    'barcelona barca madrid real atletico inter milan ac juventus psg paris city united manchester man liverpool tottenham spurs mainz koln hoffenheim frankfurt ' +
+    'eintracht bremen werder augsburg gladbach monchengladbach bochum heidenheim kiel st pauli hsv hamburg schalke hertha napoli roma lazio benfica porto ' +
+    'ajax psv celtic rangers newcastle aston villa everton brighton fcsp b04 svw bmg').split(' '));
+  const COLORS = ['gold', 'orange', 'red', 'green', 'blue', 'purple', 'aqua', 'black', 'pink', 'silver', 'yellow', 'sepia', 'lava'];
+
+  // Seriennummer „/25“ bzw. „12/25“, aber nicht die Saison „2020/21“
+  function toppsSerial(n) {
+    for (const m of n.matchAll(/(?:^|\s|(\d+))\/\s?(\d{1,3})\b/g)) if (!m[1] || m[1].length < 4) return m[2];
+    return null;
+  }
+  function toppsParts(p) {
+    const player = [];
+    let started = false;
+    for (const raw of String(p.title).split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
+      const t = norm(raw).replace(/[.'’-]/g, '');
+      const isName = raw.length >= 2 && /^[A-ZÀ-Þ]/.test(raw) && !/^[A-Z0-9]{2,6}$/.test(raw.replace(/[-.]/g, '')) && !TOPPS_VOCAB.has(t) && !TEAM.has(t) && !GRADERS[t];
+      if (isName) { player.push(raw.replace(/[.'’]$/, '')); started = true; if (player.length === 3) break; }
+      else if (started) break;
+    }
+    const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
+    const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
+    const product = /sapphire/.test(p.n) ? 'chrome sapphire' : /stadium club/.test(p.n) ? 'stadium club' : /chrome/.test(p.n) ? 'chrome' : /finest/.test(p.n) ? 'finest' : /match attax/.test(p.n) ? 'match attax' : null;
+    const league = /bundesliga/.test(p.n) ? 'bundesliga' : /\b(ucc|ucl|uefa|champions league|club competitions)\b/.test(p.n) ? 'uefa' : /premier league|\bpl\b/.test(p.n) ? 'premier league' : null;
+    const serial = toppsSerial(p.n);
+    const auto = /\b(auto|autograph\w*|autogramm\w*)\b/.test(p.n);
+    const color = COLORS.find(c => new RegExp(`\\b${c}\\b`).test(p.n)) || null;
+    return { player: player.join(' '), surname: player.length ? norm(player[player.length - 1]) : null, year, product, league, serial, auto, color };
+  }
+
+  // Suchbegriffe für eBay „verkaufte Artikel“: von genau nach grob
+  function soldQueries(p, match) {
+    const g = p.grading;
+    const gradeTxt = g && g.firm && g.grade ? `${g.firm} ${g.grade}` : '';
+    const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    if (p.game === 'pokemon' && match && match.ok) {
+      const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
+      const num = match.card.localId; // wie gedruckt („023“, „SM211“, „TG03“)
+      const den = match.set.total && /^\d+$/.test(match.card.localId) ? `${match.card.localId}/${String(match.set.total).padStart(match.card.localId.length, '0')}` : null;
+      const qs = [];
+      if (match.set.classic) {
+        for (const k of (match.set.released || '') >= '2026' ? ['classic collection', '30th'] : ['celebrations', 'classic collection']) {
+          if (p.lang === 'de') qs.push(J([nm(match.card.de), k, gradeTxt]));
+          qs.push(J([nm(match.card.en), k, gradeTxt]));
+        }
+        return [...new Set(qs)];
+      }
+      if (p.lang === 'de') qs.push(J([nm(match.card.de), num, gradeTxt]));
+      qs.push(J([nm(match.card.en), num, gradeTxt]));
+      if (den) qs.push(J([den, gradeTxt]));
+      // Promos schreiben Verkäufer sehr unterschiedlich („SM211“, „SM 211“, „#211“) → breite Suche, Nummer prüft der Filter
+      if (Object.values(PROMO_SETS).includes(match.set.id) || match.set.id === 'SV-P') qs.push(J([nm(p.lang === 'de' ? match.card.de : match.card.en), 'promo', gradeTxt]));
+      return [...new Set(qs)];
+    }
+    if (p.game === 'onepiece' && p.opCode) {
+      const v = p.variant || {};
+      const extra = v.manga ? 'manga' : v.alt ? 'alt art' : v.sp ? 'sp' : '';
+      return [...new Set([J([p.opCode, extra, gradeTxt]), J([p.opCode, gradeTxt])])];
+    }
+    if (p.game === 'topps') {
+      const t = toppsParts(p);
+      if (!t.player) return [];
+      const ser = t.serial ? `/${t.serial}` : '';
+      return [...new Set([
+        J([t.player, 'topps', t.product, t.league, t.year, t.auto && 'auto', t.color, ser, gradeTxt]),
+        J([t.player, 'topps', t.product, t.year, t.auto && 'auto', ser, gradeTxt]),
+        J([t.player, 'topps', t.auto && 'auto', ser, gradeTxt]),
+      ])];
+    }
+    // unbekannt: Titel ohne Füllwörter
+    const keep = p.w.filter(t => !TOPPS_VOCAB.has(t) && !GRADERS[t] && !NEG.has(t) && !GRADE_FILL.has(t) && !isGrade(t) && !/^\d{5,}$/.test(t) &&
+      !['pokemon', 'tcg', 'karte', 'card', 'game', 'japanisch', 'japanese', 'deutsch', 'englisch', 'english', 'jp', 'jap', 'cert', 'pop', 'vintage', 'swirl', 'bandai', 'one', 'piece'].includes(t));
+    // Pokémon-Name zuerst und doppelte Wörter weg (iPhone 14.12.: „Vstar Universe Fa/Electivire Vstar Universe“ ergab
+    // „sword shield vstar universe fa“ ohne Electivire); „Sword & Shield“ / „Scarlet & Violet“ sind nur die Ära
+    const era = new Set([...(/\bsword\s*(?:&|and|und)?\s*shield\b/.test(p.n) ? ['sword', 'shield'] : []), ...(/\bscarlet\s*(?:&|and|und)?\s*violet\b/.test(p.n) ? ['scarlet', 'violet'] : [])]);
+    const names = new Set((p.species || []).map(g => g[0]).filter(x => keep.includes(x)));
+    const order = [...new Set([...keep.filter(t => names.has(t)), ...keep.filter(t => !names.has(t) && !era.has(t))])];
+    return [J([order.slice(0, 5).join(' '), gradeTxt])];
+  }
+
+  // Filter für verkaufte Treffer: gleicher Grader + gleiche Note (bzw. ungegradet), gleiche Karte, passende Sprache
+  // Sammel-Slabs im Verkauf („Tohoku Hiroshima Fukuoka Pikachu 260 261 289/SV-P“): drei oder mehr verschiedene
+  // Kartennummern im Titel (ohne Noten bis 10, Gesamtzahlen hinter „/“, Jahreszahlen, „Pop 123“)
+  function lotNumbers(n) {
+    const set = new Set();
+    for (const m of n.replace(/\bpop\s*\d+/g, ' ').matchAll(/(^|[^a-z0-9.,\/#])#?(\d{2,3})(?![0-9a-z.,])/g)) if (+m[2] > 10) set.add(+m[2]);
+    return set.size;
+  }
+  const SHADOWLESS_RE = /\bshadow\s?less\b/;
+  const opVariant = q => { const v = q.variant || {}; return v.manga ? 'manga' : v.sp ? 'sp' : v.tr ? 'tr' : v.alt ? 'alt' : 'normal'; };
+  function soldFilter(p, match, opts) {
+    const anyLang = !!(opts && opts.anyLang);
+    const mainDens = new Set((match && match.mainDens) || []);
+    const g = p.grading;
+    const tp = p.game === 'topps' ? toppsParts(p) : null;
+    const anyGrade = !!(opts && opts.anyGrade);
+    // Set-Prüfung (14.12.), nur bei sicherem Treffer: Jahr im Verkaufstitel (PSA-Etikett) muss zum Set passen (±1),
+    // und ein anderes Set mit derselben Karte darf nicht genannt sein, ohne dass das eigene Set dasteht
+    const has = (q, t) => t.nws.some(nw => nw.every(x => q.wset.has(x))) || t.codes.some(c => q.wset.has(c));
+    const yearsOf = n => [...n.matchAll(/(?:^|[^0-9])(199\d|20[0-3]\d)(?![0-9])/g)].map(m => +m[1]);
+    const own = match && match.ok && !match.unsure && !match.set.classic ? match.setTags : null;
+    const ownYears = own ? yearsOf(p.n) : [];
+    const yearOk = y => Math.abs(y - own.year) <= 1;
+    const checkYear = own && own.year && !own.promo && ownYears.every(yearOk); // Angebot selbst mit fremdem Jahr: lieber nicht prüfen
+    const setCheck = own ? q => {
+      q.wset = q.wset || new Set(q.w);
+      if (checkYear) { const ys = yearsOf(q.n); if (ys.length && !ys.some(yearOk)) return false; }
+      if ((match.rivals || []).some(t => has(q, t)) && !has(q, own)) return false;
+      return true;
+    } : null;
+    return function (title) {
+      const q = parse(title, { game: p.game });
+      if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed) return false;
+      if (lotNumbers(q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
+      if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
+      if (g && g.firm) {
+        if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
+        if (!anyGrade && q.grading.grade !== g.grade) return false;
+      } else if (q.grading) return false;
+      if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
+      // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
+      if (p.game === 'onepiece' && opVariant(q) !== opVariant(p)) return false;
+      if (p.game === 'pokemon' && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n))) return false;
+      if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
+        if (!isReprintTitle(q.n, mainDens)) return false;
+        if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
+        const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
+        if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
+      } else if (p.game === 'pokemon' && match && match.ok) {
+        if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n)) return false; // Nachdruck ≠ Original
+        // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
+        const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
+        if (ns !== null && ns < 0.5) return false;
+        const id = normId(match.card.localId);
+        const nums = [...q.n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
+        const digits = id.replace(/^[A-Z]+(?=\d)/, '');
+        if (!nums.includes(id) && !nums.includes(digits) && !nums.some(x => x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x))) return false;
+        // steht im Treffer „Nummer/Gesamt“, muss die Gesamtzahl zum Set passen (4/102 ≠ 4/25)
+        const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
+        if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
+        if (setCheck && !setCheck(q)) return false;
+      }
+      // ohne Katalogtreffer: einer der Pokémon-Namen des Angebots (oder sein Gegenstück) muss im Verkauf stehen
+      if (p.game === 'pokemon' && !(match && match.ok) && p.species && p.species.length) {
+        const qw = new Set(q.w);
+        if (!p.species.some(g => g.some(x => qw.has(x)))) return false;
+      }
+      if (tp) {
+        if (tp.surname && !q.n.replace(/[^a-z ]/g, ' ').split(' ').includes(tp.surname.replace(/[^a-z]/g, ''))) return false;
+        const qs = toppsSerial(q.n);
+        if ((tp.serial || null) !== qs) return false;
+        if (tp.auto !== /\b(auto|autograph\w*|autogramm\w*)\b/.test(q.n)) return false;
+      }
+      // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
+      if (p.game !== 'topps' && !anyLang) {
+        if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang) return false; }
+        else if (q.lang && q.lang !== 'en') return false;
+      }
+      return anyGrade && q.grading ? q.grading.grade : true; // Ersatzwert: die Note des Verkaufs
+    };
+  }
+  function median(xs) {
+    const a = xs.filter(x => x > 0).sort((x, y) => x - y);
+    if (!a.length) return null;
+    const m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+
+  // ───────────────────────── Bewertung ─────────────────────────
+  function verdict(offer, market) {
+    if (!offer || !market) return null;
+    const pct = (offer - market) / market * 100;
+    return { pct, color: pct <= -10 ? 'green' : pct <= 10 ? 'yellow' : 'red' };
+  }
+
+  function analyze(title, ctx) {
+    ctx = ctx || {};
+    const p = parse(title, ctx.hint);
+    // Angaben aus den eBay-Artikelmerkmalen (Grader, Note, Kartenzustand, Sprache) sind verlässlicher als der Titel
+    if (ctx.override) {
+      const o = ctx.override;
+      if (o.grading) { p.grading = o.grading; p.cond = null; }
+      if (o.ungraded && p.grading && !o.grading) p.grading = null;
+      if (o.cond && !p.grading) p.cond = o.cond;
+      if (o.lang) p.lang = o.lang;
+    }
+    const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
+    if (p.sealed) { r.kind = 'sealed'; return r; }
+    if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
+    if (p.multi) { r.kind = 'multi'; return r; }
+    r.kind = p.grading ? 'graded' : 'raw';
+    if (p.game === 'pokemon' && ctx.pokemonDb) { r.pokemon = matchPokemon(p, ctx.pokemonDb); p.species = speciesOf(title, ctx.pokemonDb); }
+    if (p.game === 'onepiece' && ctx.opDb) r.onepiece = matchOnePiece(p, ctx.opDb);
+    // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
+    const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
+    if (slabOk && (r.kind === 'graded' || p.game === 'topps' || (p.game === 'pokemon' && r.pokemon && !r.pokemon.ok && !/keine Kartennummer/.test(r.pokemon.reason || '')))) r.queries = soldQueries(p, r.pokemon); // ohne Nummer (Figur, Shirt, „Glurak Holo“) keine eBay-Suche
+    // Ersatzwert (14.12.): gibt es keine Verkäufe mit dieser Note, sucht das Skript einmal ohne Note (nur Grader)
+    const g = p.grading;
+    if (r.queries && r.queries.length && g && g.firm && g.grade && !g.unsure) {
+      const tail = ` ${g.firm} ${g.grade}`;
+      if (r.queries[0].endsWith(tail)) r.ersatzQuery = r.queries[0].slice(0, -tail.length) + ' ' + g.firm;
+    }
+    return r;
+  }
+
+  // ───────────── Bildschirmtext aus der eBay-App (Texterkennung per Kurzbefehl) ─────────────
+  // Aufbau der Artikelansicht: Bild(er) … Titel (1–3 Zeilen) · Verkäufer „name (123)“ · „100% positiv“ · Preis · Gebote/Sofort-Kaufen · Versand
+  const OCR_PRICE = /^(?:EUR\s*)?(\d{1,3}(?:[.\s]\d{3})*,\d{2})\s*(?:€|EUR)?$/i;
+  function parseOcr(text) {
+    const lines = String(text || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const pos = lines.findIndex(l => /\d{1,3}(?:[.,]\d)?\s*%\s*positiv/i.test(l));
+    const firstPrice = lines.findIndex((l, i) => i > pos && OCR_PRICE.test(l));
+    let end = pos >= 0 ? pos - 1 : firstPrice - 1; // letzte Zeile vor dem Titelende
+    if (pos >= 0) {
+      if (end >= 0 && /\(\d[\d.]*\)\s*$/.test(lines[end])) end--;   // Verkäufername „xyz (54)“
+      if (end >= 0 && lines[end].length <= 2) end--;                 // Profilbild-Buchstabe „S“
+    }
+    const isText = l => (l.match(/\p{L}/gu) || []).length >= 3 && l.length <= 60 && !/[.!?]$/.test(l) && !OCR_PRICE.test(l);
+    const parts = [];
+    let len = 0;
+    for (let i = end; i >= 0 && parts.length < 3; i--) {
+      const l = lines[i];
+      if (!isText(l) || len + l.length > 90) break;
+      parts.unshift(l); len += l.length + 1;
+    }
+    const title = parts.join(' ').trim() || null;
+    let price = null, auction = false, bin = null, ship = null;
+    for (let i = Math.max(pos, 0); i < lines.length; i++) {
+      const l = lines[i], next = lines[i + 1] || '';
+      if (OCR_PRICE.test(l)) {
+        const v = l.match(OCR_PRICE)[1];
+        if (/sofort/i.test(next)) { bin = bin || v; if (!price) price = v; }
+        else if (!price) { price = v; if (/gebot/i.test(next)) auction = true; }
+      }
+      if (ship == null) {
+        const m = /(\d{1,3},\d{2})\s*€\s*(Versand|Lieferung)/i.exec(l);
+        if (m) ship = m[1]; else if (/kostenlose?r?\s*(versand|lieferung)/i.test(l)) ship = '0,00';
+      }
+    }
+    if (!price && firstPrice >= 0) price = lines[firstPrice].match(OCR_PRICE)[1];
+    return { title, price, auction, bin, ship };
+  }
+
+  // eBay-Suchbegriff für eine erkannte Karte (Vergleichsangebote)
+  function ocrQuery(r, title) {
+    const p = (r && r.p) || {};
+    const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
+    if (r && r.queries && r.queries.length) return game + r.queries[0];
+    if (r && r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (p.opCode) return `${game}${p.opCode}`;
+    return String(title || '').split(' ').slice(0, 8).join(' ');
+  }
+
+  return {
+    parseOcr, ocrQuery,
+    norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
+    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
+    soldQueries, soldFilter, pokemonNamed, median, verdict, COND_FACTOR, COND_LABEL,
+  };
+});
+
+/* Kartenpreis-Check – Laufzeit im Browser (Userscript für Safari/iPhone).
+ * Hängt an jedes Angebot ein Preis-Etikett. Nutzt KPEngine aus src/engine.js.
+ */
+(function () {
+  'use strict';
+  const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
+  const VERSION = 'v0.7.1';
+  const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
+  const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
+  const H = 3600e3;
+  const IS_EBAY = /(^|\.)ebay\.de$/.test(location.hostname);
+  const IS_KA = /(^|\.)kleinanzeigen\.de$/.test(location.hostname) || typeof KPC_TEST_KA !== 'undefined'; // Testseite
+  const IS_VINTED = /(^|\.)vinted\.de$/.test(location.hostname) || typeof KPC_TEST_VINTED !== 'undefined'; // Testseite
+  // Online-Shops (Nutzer-Auswahl 14.12.): [Adresse, Name, Spiel, falls der Shop nur eines führt]
+  const SHOPS = [[/(^|\.)karacardz\.com$/, 'KaraCardz', 'pokemon'], [/(^|\.)bayzing\.com$/, 'Bayzing', null],
+    [/(^|\.)lotticards\.de$/, 'Lotticards', null], [/(^|\.)cardcat\.de$/, 'Cardcat', null], [/(^|\.)yugimon\.de$/, 'Yugimon', null],
+    [/(^|\.)gate-to-the-games\.de$/, 'Gate to the Games', null], [/(^|\.)card-corner\.de$/, 'Card-Corner', null],
+    [/(^|\.)cardcosmos\.de$/, 'Cardcosmos', null], [/(^|\.)trader-online\.de$/, 'TRADER', null]];
+  const SHOP = SHOPS.find(([re]) => re.test(location.hostname)) || (typeof KPC_TEST_SHOP !== 'undefined' ? [null, 'Testshop', null] : null); // Testseite
+  const IS_SHOP = !!SHOP;
+  const IS_WN = /(^|\.)whatnot\.com$/.test(location.hostname) || typeof KPC_TEST_WN !== 'undefined'; // Testseite
+
+  // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
+  const idb = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('kartenpreis-check', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+    const run = (mode, fn) => open().then(db => new Promise((res, rej) => {
+      const t = db.transaction('kv', mode); const q = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+    }));
+    return {
+      get: k => run('readonly', s => s.get(k)).catch(() => undefined),
+      set: (k, v) => run('readwrite', s => s.put(v, k)).catch(() => undefined),
+    };
+  })();
+  // Speicher der Userscripts-App: für alle Seiten gemeinsam (eBay-Werte und eBay-Drosselung gelten auf eBay und Kleinanzeigen)
+  const shared = (() => {
+    const g = typeof GM !== 'undefined' && GM && GM.getValue && GM.setValue ? GM : null;
+    if (!g) return idb;
+    return {
+      get: k => Promise.resolve(g.getValue('kpc:' + k)).then(v => (v == null ? undefined : JSON.parse(v))).catch(() => undefined),
+      set: (k, v) => Promise.resolve(g.setValue('kpc:' + k, JSON.stringify(v))).catch(() => undefined),
+      async clean(prefix, maxAge) { // alte Einträge löschen (höchstens einmal am Tag)
+        if (!g.listValues || !g.deleteValue) return;
+        const last = await this.get('clean_at');
+        if (last && Date.now() - last < 24 * H) return;
+        await this.set('clean_at', Date.now());
+        for (const k of await g.listValues()) {
+          if (!k.startsWith('kpc:' + prefix)) continue;
+          const rec = await this.get(k.slice(4));
+          if (!rec || !(Date.now() - rec.t < maxAge)) await g.deleteValue(k);
+        }
+      },
+    };
+  })();
+  const mem = new Map(), inflight = new Map();
+  class NoCache extends Error {}
+  function cached(key, maxAge, load, store = idb) {
+    const m = mem.get(key);
+    if (m && Date.now() - m.t < maxAge) return Promise.resolve(m.v);
+    if (inflight.has(key)) return inflight.get(key);
+    const p = (async () => {
+      const hit = await store.get(key);
+      if (hit && Date.now() - hit.t < maxAge) { mem.set(key, hit); return hit.v; }
+      try {
+        const v = await load();
+        const rec = { t: Date.now(), v }; mem.set(key, rec); store.set(key, rec);
+        return v;
+      } catch (e) {
+        if (hit && !(e instanceof NoCache)) return hit.v; // lieber alte Daten als gar keine
+        throw e;
+      }
+    })().finally(() => inflight.delete(key));
+    inflight.set(key, p);
+    return p;
+  }
+
+  // ───────────── Netz: GM.xmlHttpRequest (ohne CORS-Grenzen), sonst fetch ─────────────
+  const gmXhr = () => (typeof GM !== 'undefined' && GM && GM.xmlHttpRequest) ? GM.xmlHttpRequest.bind(GM)
+    : (typeof GM_xmlhttpRequest !== 'undefined' ? GM_xmlhttpRequest : null);
+  // Antwort mit Status und Endadresse (nach Weiterleitungen)
+  function gmRaw(url) {
+    const gm = gmXhr();
+    if (!gm) return null;
+    return new Promise((res, rej) => {
+      const done = r => {
+        if (!r) return;
+        res({ status: r.status, url: r.finalUrl || r.responseURL || url, text: r.responseText != null ? r.responseText : (typeof r.response === 'string' ? r.response : '') , raw: r.response });
+      };
+      try {
+        const ret = gm({ method: 'GET', url, timeout: 45000, anonymous: false, withCredentials: true, onload: done, onerror: () => rej(new Error('Netzwerkfehler')), ontimeout: () => rej(new Error('Zeitüberschreitung')) });
+        if (ret && typeof ret.then === 'function') ret.then(done, rej);
+      } catch (e) { rej(e); }
+    });
+  }
+  function gmRequest(url) {
+    const p = gmRaw(url);
+    if (!p) return null;
+    return p.then(r => {
+      if (r.status >= 200 && r.status < 300) return r.text || r.raw;
+      throw new Error('HTTP ' + r.status);
+    });
+  }
+  async function get(url, type) {
+    let txt;
+    const viaGm = gmRequest(url);
+    if (viaGm) txt = await viaGm;
+    else { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); txt = await r.text(); }
+    return type === 'json' ? (typeof txt === 'string' ? JSON.parse(txt) : txt) : txt;
+  }
+  // höchstens 4 gleichzeitige Abrufe
+  const limit = (() => { let active = 0; const q = []; const next = () => { if (active >= 4 || !q.length) return; active++; const [fn, res, rej] = q.shift(); fn().then(res, rej).finally(() => { active--; next(); }); }; return fn => new Promise((res, rej) => { q.push([fn, res, rej]); next(); }); })();
+
+  // ───────────── Daten ─────────────
+  let pdbP = null, opP = null;
+  function pokemonDb() {
+    return pdbP || (pdbP = cached('pokemon_index', 7 * 24 * H, () => get(`${REPO_RAW}/data/pokemon_index.json`, 'json')).then(E.preparePokemon).catch(e => { pdbP = null; throw e; }));
+  }
+  function opDb() {
+    return opP || (opP = (async () => {
+      const products = await cached('op_products', 7 * 24 * H, async () =>
+        (await get(`${CM}/productList/products_singles_18.json`, 'json')).products.map(p => [p.idProduct, p.name, p.idExpansion, p.dateAdded]));
+      const prices = await cached('op_prices', 20 * H, async () => {
+        const d = await get(`${CM}/priceGuide/price_guide_18.json`, 'json');
+        return { at: d.createdAt, g: d.priceGuides.map(g => [g.idProduct, g.trend, g.avg30, g.avg7, g.low]) };
+      });
+      const db = E.prepareOnePiece(
+        products.map(p => ({ idProduct: p[0], name: p[1], idExpansion: p[2], dateAdded: p[3] })),
+        prices.g.map(g => ({ idProduct: g[0], trend: g[1], avg30: g[2], avg7: g[3], low: g[4] })));
+      db.at = prices.at;
+      return db;
+    })().catch(e => { opP = null; throw e; }));
+  }
+  function tcgdexCard(id, lang) {
+    return cached(`tcgdex:${lang}:${id}`, 12 * H, () => limit(() => get(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(id)}`, 'json'))
+      .then(c => ({ cm: (c.pricing && c.pricing.cardmarket) || null, rarity: c.rarity || null })));
+  }
+
+  // eBay „verkaufte Artikel“ (nur eingeloggt sichtbar → im eigenen Safari, gleiche Domain)
+  // ───────────── eBay schonen ─────────────
+  // eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Deshalb:
+  // nur eine Abfrage gleichzeitig, mindestens 8 s Abstand, höchstens 50 pro Stunde (über alle Tabs; bis v0.6.2 20, Nutzer-Entscheid 14.12.),
+  // und nach einer Abweisung eine gestaffelte Pause: 15 min, bei der zweiten binnen 24 h 1 h, danach 4 h.
+  // Die Pause lässt sich im Etikett aufheben (dann genau eine Abfrage). Abweisungen von fremden Seiten (Kleinanzeigen)
+  // pausieren eBay nicht, sie schalten nur die Abfragen von dort ab.
+  const EBAY_GAP = 8000, EBAY_PER_HOUR = 50, EBAY_PAUSES = [15 * 60e3, H, 4 * H];
+  const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
+  const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && !IS_WN && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
+  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : IS_SHOP ? SHOP[1] : IS_WN ? 'Whatnot' : location.hostname;
+  // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
+  // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen (am iPhone bestätigt) und die Online-Shops. Weist eBay ab,
+  // wird die Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
+  const DIRECT_SITE = IS_VINTED || IS_KA || IS_SHOP || IS_WN;
+  const OFFSITE_OFF = 30 * 24 * H;
+  async function offsiteOff() {
+    const off = DIRECT_SITE ? await shared.get('offsite_off:' + SITE) : null;
+    return off && Date.now() - off.t < OFFSITE_OFF ? off : null;
+  }
+  const setOffsiteOff = reason => shared.set('offsite_off:' + SITE, { t: Date.now(), reason });
+  async function ebayState() {
+    const st = (await shared.get('ebay_state')) || (IS_EBAY && await idb.get('ebay_state')) || { times: [], pausedUntil: 0 };
+    st.strikes = (st.strikes || []).filter(t => Date.now() - t < 24 * H); // Abweisungen der letzten 24 h
+    // Pause aus v0.2.0, die von Kleinanzeigen kam (dort als Abweisung vermerkt): gilt nicht für eBay
+    if (EBAY_LIKE && st.pausedUntil > Date.now() && !st.site) {
+      const off = await shared.get('ebay_offsite_off');
+      if (off && off.t === st.pausedAt) st.pausedUntil = 0;
+    }
+    return st;
+  }
+  async function ebayPause(reason) {
+    const st = await ebayState();
+    const now = Date.now();
+    if (st.pausedUntil > now) return st.pausedUntil; // schon pausiert (z. B. weitere Sperrseite geöffnet): nicht verlängern
+    st.strikes.push(now);
+    st.pausedAt = now; st.pausedUntil = now + EBAY_PAUSES[Math.min(st.strikes.length, EBAY_PAUSES.length) - 1];
+    st.reason = reason || 'unbekannt'; st.site = SITE;
+    await shared.set('ebay_state', st);
+    return st.pausedUntil;
+  }
+  async function ebayUnpause() {
+    const st = await ebayState();
+    st.pausedUntil = 0; // die gezählten Abweisungen bleiben: weist eBay wieder ab, wird die nächste Pause länger
+    await shared.set('ebay_state', st);
+  }
+  // eBay-Abfrage nur auf ebay.de selbst (gleiche Seite, mit Anmeldung). Von fremden Seiten weist eBay ab (403, 13.12.):
+  // dort holt „eBay-Wert holen“ den Wert über einen eBay-Tab.
+  function ebayRequest(path) {
+    if (typeof KPC_TEST_FETCH === 'function') return KPC_TEST_FETCH(path); // Testseite
+    if (IS_EBAY) return fetch(path, { credentials: 'include' });
+    const p = DIRECT_SITE && gmRaw('https://www.ebay.de' + path);
+    if (!p) throw new NoCache('nur auf ebay.de');
+    return p.then(x => ({ status: x.status, ok: x.status >= 200 && x.status < 300, url: x.url, text: async () => x.text }));
+  }
+  let ebayChain = Promise.resolve();
+  function ebayFetch(url) {
+    const job = ebayChain.then(async () => {
+      const st = await ebayState();
+      let now = Date.now();
+      if (st.pausedUntil > now) throw new NoCache('pause:' + st.pausedUntil);
+      st.times = st.times.filter(t => now - t < H);
+      if (st.times.length >= EBAY_PER_HOUR) throw new NoCache('limit:' + (st.times[0] + H));
+      const wait = st.times.length ? st.times[st.times.length - 1] + EBAY_GAP - now : 0;
+      if (wait > 0) await new Promise(res => setTimeout(res, wait));
+      st.times.push(Date.now());
+      await shared.set('ebay_state', st);
+      let r;
+      try { r = await ebayRequest(url); } catch (e) { throw (e instanceof NoCache ? e : new NoCache('netz')); }
+      if (/signin|\/login/.test(r.url || '')) throw new NoCache('login');
+      const text = await r.text();
+      // Sperre: Prüfseite (Captcha), Status 403/429/5xx oder Sperrtext ohne Suchergebnisse (der Text allein könnte in Vorlagen stecken)
+      const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
+        : (r.status === 403 || r.status === 429 || r.status >= 500) ? `Status ${r.status}`
+        : (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text)) ? 'Sperrseite' : null;
+      if (reason && !EBAY_LIKE) { await setOffsiteOff(reason); throw new NoCache('offsite'); } // fremde Seite: nur hier abschalten, eBay nicht pausieren
+      if (reason) throw new NoCache('pause:' + await ebayPause(reason));
+      if (!r.ok) throw new NoCache(`eBay-Fehler ${r.status}`); // anderer Fehler: nicht pausieren, nicht speichern
+      return text;
+    });
+    ebayChain = job.catch(() => {});
+    return job;
+  }
+
+  // nur im Speicher nachsehen (keine Anfrage an eBay)
+  async function peek(key, maxAge, store = idb) {
+    const m = mem.get(key);
+    if (m && Date.now() - m.t < maxAge) return m.v;
+    const hit = await store.get(key);
+    if (hit && Date.now() - hit.t < maxAge) { mem.set(key, hit); return hit.v; }
+    return undefined;
+  }
+  // eBay-Verkaufswerte 5 Tage speichern (Nutzer-Entscheid 14.12., vorher 12 h): Slab-Preise ändern sich selten über Nacht,
+  // und eine schon angesehene Karte kostet keine Abfrage. „Neu laden“ im Etikett holt frische Werte.
+  const SOLD_TTL = 5 * 24 * H;
+  async function ebaySoldCached(query) {
+    const v = await peek(`sold:${query}`, SOLD_TTL, shared);
+    if (v === undefined) throw new NoCache('nicht gespeichert');
+    return v;
+  }
+  function ebaySold(query, fresh) {
+    return cached(`sold:${query}`, fresh ? 0 : SOLD_TTL, async () => {
+      if (!IS_EBAY && typeof KPC_TEST_FETCH !== 'function') { // Testseite oder fremde Seite
+        if (typeof KPC_TEST_SOLD === 'function' && EBAY_LIKE) return KPC_TEST_SOLD(query);
+        if (!DIRECT_SITE || !gmXhr()) throw new NoCache('nur auf ebay.de');
+      }
+      const url = `/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
+      const doc = new DOMParser().parseFromString(await ebayFetch(url), 'text/html');
+      if (isSignin(doc)) throw new NoCache('login');
+      return { items: soldItems(doc), at: Date.now() };
+    }, shared); // gemeinsam für eBay und Kleinanzeigen
+  }
+  const isSignin = doc => !!doc.querySelector('form[action*="signin"], #signin-form, input#userid');
+  // verkaufte Angebote aus einer eBay-Suchergebnisseite lesen (abgefragt oder die gerade offene Seite)
+  function soldItems(doc) {
+    const items = [];
+    for (const li of doc.querySelectorAll('li.su-item-card, li.s-item, li.s-card')) {
+      const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
+      const pr = li.querySelector('.su-item-card__price, .s-item__price, .s-card__price');
+      if (!t || !pr) continue;
+      const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
+      if (!title || /Shop on eBay/i.test(title)) continue;
+      const price = E.parsePrice(pr.textContent);
+      if (!price || price.range) continue;
+      const all = li.textContent || '';
+      const d = /Verkauft\s+(?:am\s+)?(\d{1,2}\.?\s*[A-Za-zäöü]+\.?\s*\d{4})/.exec(all);
+      const a = li.querySelector('a[href*="/itm/"]');
+      items.push({ title, price: price.value, date: d ? d[1] : null, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough'), url: a ? new URL(a.getAttribute('href'), 'https://www.ebay.de').href.split('?')[0] : null }); // Links gelten auch auf Kleinanzeigen
+    }
+    return items;
+  }
+
+  // „7. Dez. 2026“ / „29. Nov 2026“ → Zeitstempel (Reihenfolge der Verkäufe, auch über zwei Suchen hinweg)
+  const DE_MON = { jan: 0, feb: 1, mär: 2, mar: 2, mrz: 2, apr: 3, mai: 4, jun: 5, jul: 6, aug: 7, sep: 8, okt: 9, nov: 10, dez: 11 };
+  function soldTime(d) {
+    const m = /(\d{1,2})\.?\s*([A-Za-zäÄ]+)\.?\s*(\d{4})/.exec(d || '');
+    const mon = m && DE_MON[m[2].slice(0, 3).toLowerCase()];
+    return mon == null ? 0 : new Date(+m[3], mon, +m[1]).getTime();
+  }
+  // Marktwert = Durchschnitt der letzten (höchstens) 5 Verkäufe (Nutzer-Entscheid 14.12.: „die letzten 3–5 Verkäufe
+  // zusammenrechnen“). Verkäufe per Preisvorschlag zählen nicht: eBay zeigt dort nur den alten Angebotspreis.
+  const SOLD_RECENT = 5;
+  async function soldValue(r, cacheOnly, fresh) {
+    const filter = E.soldFilter(r.p, r.pokemon);
+    const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
+    const hits = [], alt = [];
+    const add = (arr, it) => { if (!arr.some(h => h.url === it.url && h.price === it.price)) arr.push(it); };
+    const get = q => cacheOnly ? ebaySoldCached(q) : ebaySold(q, fresh);
+    let used = null, at = null;
+    const seen = res => { if (res.at) at = at ? Math.min(at, res.at) : res.at; };
+    for (const q of (r.queries || []).slice(0, 2)) { // höchstens 2 eBay-Suchen je Karte
+      let res;
+      try { res = await get(q); } catch (e) {
+        if (hits.length || alt.length) break; // Sperre/Limit bei der 2. Suche: vorhandene Treffer trotzdem zeigen
+        if (cacheOnly) return null;
+        throw e;
+      }
+      used = used || q; seen(res);
+      for (const it of res.items) { if (filter(it.title)) add(hits, it); else if (loose(it.title)) add(alt, it); }
+      if (hits.length >= 5) { used = q; break; }
+    }
+    // Ersatzwert (Nutzer-Entscheid 14.12.): keine Verkäufe mit dieser Note → eine Suche ohne Note (nur Grader); zählen dann
+    // Verkäufe derselben Karte mit der nächstliegenden Note. Nur in diesem Fall eine 3. Suche.
+    const byGrade = new Map();
+    let ersatzMissing = false, ersatzTried = false;
+    if (!hits.length && !alt.length && r.ersatzQuery) {
+      let res = null;
+      try { res = await get(r.ersatzQuery); } catch (e) { ersatzMissing = true; }
+      if (res) {
+        ersatzTried = true; seen(res);
+        const near = E.soldFilter(r.p, r.pokemon, { anyGrade: true });
+        for (const it of res.items) {
+          if (filter(it.title)) { add(hits, it); continue; } // doch Verkäufe mit derselben Note (anders geschrieben)
+          if (loose(it.title)) { add(alt, it); continue; }
+          const g = near(it.title);
+          if (typeof g === 'number') { if (!byGrade.has(g)) byGrade.set(g, []); add(byGrade.get(g), it); }
+        }
+        if (hits.length || alt.length) used = r.ersatzQuery;
+      }
+    }
+    const stats = arr => {
+      arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => ({ ...x[0] })); // neueste zuerst
+      // Ausreißer (falsch zugeordnet, beschädigt, Sammelverkauf): mehr als 1,8-mal bzw. weniger als die Hälfte des Medians
+      // der neuesten 10 Verkäufe zählen nicht (erst ab 4 Verkäufen, sonst ist der Median zu wackelig)
+      const win = arr.filter(h => !h.offer).slice(0, 10).map(h => h.price).sort((a, b) => a - b);
+      const med = win.length >= 4 ? (win[Math.floor((win.length - 1) / 2)] + win[Math.ceil((win.length - 1) / 2)]) / 2 : null;
+      if (med) for (const h of arr) if (!h.offer && (h.price > med * 1.8 || h.price < med * 0.5)) h.outlier = true;
+      const counted = arr.filter(h => !h.offer && !h.outlier);
+      const recent = counted.slice(0, SOLD_RECENT), prices = recent.map(h => h.price);
+      const value = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length * 100) / 100 : null;
+      const lastUsed = recent.length ? arr.indexOf(recent[recent.length - 1]) : -1;
+      return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
+        newest: recent.length ? soldTime(recent[0].date) : 0, items: arr.slice(0, Math.min(8, Math.max(lastUsed + 1, 3))) };
+    };
+    let ersatz = null;
+    if (!hits.length && !alt.length && byGrade.size) {
+      const want = r.p.grading.grade;
+      const all = [...byGrade].map(([grade, arr]) => ({ grade, ...stats(arr) })).filter(x => x.n)
+        .sort((a, b) => (Math.abs(a.grade - want) - Math.abs(b.grade - want)) || (a.grade - b.grade)); // nächste Note, bei Gleichstand die schlechtere
+      if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
+    }
+    return { ...stats(hits), alt: stats(alt), ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
+  }
+
+  // ───────────── Oberfläche ─────────────
+  const CSS = `
+.kpc{margin:4px 0 2px;font:500 12.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left;position:relative;z-index:2;text-transform:none;letter-spacing:normal}
+.kpc *{box-sizing:border-box}
+.kpc-pill{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;border:0;border-radius:11px;padding:3px 9px;font:inherit;cursor:pointer;background:#eceef1;color:#3a3a3c;-webkit-appearance:none;appearance:none;text-transform:none;letter-spacing:normal;width:auto;min-width:0;min-height:0;height:auto;margin:0;box-shadow:none;text-decoration:none;line-height:inherit}
+.kpc-pill b{font-weight:700}
+.kpc[data-c=green] .kpc-pill{background:#d6f5de;color:#0b5a1f}
+.kpc[data-c=yellow] .kpc-pill{background:#fff0bf;color:#5e4500}
+.kpc[data-c=red] .kpc-pill{background:#ffdcd8;color:#8a1a10}
+.kpc[data-c=wait] .kpc-pill{background:#f1f2f4;color:#8a8a8e}
+.kpc[data-c=ersatz] .kpc-pill{background:#fff4e0;color:#7a3d00;border:1.5px dashed #e08a00}
+.kpc-sub{flex-basis:100%;font-size:11px;font-weight:500;opacity:.85;text-align:left}
+.kpc-ok{font-weight:800;color:#0b5a1f}
+.kpc-panel .kpc-buy{margin-top:6px;padding-top:5px;border-top:1px solid #e2e2e7}
+.kpc-item .kpc-sub{font-size:12.5px}
+.kpc-panel{margin-top:5px;padding:9px 11px;border-radius:12px;background:#f8f8fa;border:1px solid #e2e2e7;font-weight:400;font-size:12.5px;line-height:1.45}
+.kpc-panel[hidden]{display:none}
+.kpc-panel .kpc-h{font-weight:700;margin-bottom:3px}
+.kpc-panel table{border-collapse:collapse;margin:3px 0}
+.kpc-panel td{padding:1px 10px 1px 0;vertical-align:top}
+.kpc-panel td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.kpc-panel .kpc-note{color:#6e6e73;font-size:11.5px;margin-top:4px}
+.kpc-panel a{color:#0654ba;text-decoration:underline}
+.kpc-panel .kpc-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
+.kpc-btn{margin-top:7px;border:1px solid #c7c7cc;border-radius:9px;background:#fff;padding:6px 11px;font:inherit;font-weight:600;color:#0654ba;cursor:pointer;-webkit-appearance:none;appearance:none}
+.kpc-item{margin:8px 0 4px;padding:2px 0}
+.kpc-ocr{margin:10px 8px;padding:10px 12px;border:2px solid #3665f3;border-radius:12px;background:#f5f8ff;font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left}
+.kpc-ocr-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#5a5a5f;margin-bottom:3px}
+.kpc-ocr-t{font-weight:700;font-size:15px;margin-bottom:3px}
+.kpc-ocr-p{color:#3a3a3c}
+.kpc-item .kpc-pill{font-size:14px;padding:5px 11px}
+`;
+  function injectCss() {
+    if (document.getElementById('kpc-css')) return;
+    const s = document.createElement('style'); s.id = 'kpc-css'; s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+    return el;
+  }
+  const fmt = x => x == null ? '–' : x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const pctTxt = v => (v.pct >= 0 ? '+' : '−') + Math.abs(v.pct).toFixed(0) + ' %';
+  const eur = x => Math.round(x).toLocaleString('de-DE');
+  // „heute“, „gestern“, „vor 3 Tagen“ … (Verkaufsdatum ohne Uhrzeit)
+  const ago = t => {
+    if (!t) return null;
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const d = Math.round((d0 - t) / 864e5);
+    return d <= 0 ? 'heute' : d === 1 ? 'gestern' : d < 14 ? `vor ${d} Tagen` : d < 60 ? `vor ${Math.round(d / 7)} Wochen` : `vor ${Math.round(d / 30)} Monaten`;
+  };
+  // Ankauf-Grenze für Händler (Nutzer-Entscheid 14.12.: Yugimon kauft für höchstens 75–80 % des Marktwerts, „✓ lohnt“,
+  // wenn Angebot + Versand darunter liegt)
+  const ANKAUF = [0.75, 0.80];
+  const stop = e => { e.preventDefault(); e.stopPropagation(); };
+
+  function mount(anchor, mode) {
+    const box = h('div', { class: 'kpc' + (mode === 'item' ? ' kpc-item' : ''), 'data-c': 'wait' });
+    const pill = h('button', { class: 'kpc-pill', type: 'button' }, '… Marktwert wird gesucht');
+    const panel = h('div', { class: 'kpc-panel', hidden: true });
+    box.append(pill, panel);
+    let onTap = null;
+    pill.addEventListener('click', e => { stop(e); if (onTap) { const f = onTap; onTap = null; f(); return; } panel.hidden = !panel.hidden; });
+    box.addEventListener('click', e => e.stopPropagation());
+    anchor.after(box);
+    return {
+      box,
+      set(color, pillKids, panelKids, tap) {
+        box.dataset.c = color;
+        const ok = x => x != null && x !== false && x !== '';
+        pill.replaceChildren(...[].concat(pillKids).flat().filter(ok));
+        panel.replaceChildren(...[].concat(panelKids || []).flat().filter(ok));
+        onTap = tap || null;
+      },
+      open() { panel.hidden = false; },
+      remove() { box.remove(); },
+    };
+  }
+
+  function footer(extra) {
+    return h('div', { class: 'kpc-note' }, extra ? [extra, ' · '] : null, `Kartenpreis-Check ${VERSION}`);
+  }
+  function cmSearchUrl(game, q) {
+    return `https://www.cardmarket.com/de/${game === 'onepiece' ? 'OnePiece' : 'Pokemon'}/Products/Search?searchString=${encodeURIComponent(q)}`;
+  }
+  function soldUrl(q) { return `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`; }
+  const slabLabel = p => { const g = p.grading; return g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte'); };
+
+  // ───────────── „eBay-Wert holen“: von fremden Seiten über einen eBay-Tab ─────────────
+  // Von Kleinanzeigen & Co. weist eBay Abfragen des Skripts ab (403). Stattdessen öffnest du die eBay-Verkaufsliste in einem
+  // neuen Safari-Tab (Link lange drücken → „In neuem Tab öffnen“, sonst startet die eBay-App). Das Skript liest die offene
+  // Seite dort aus (keine eigene Abfrage) und speichert den Wert im gemeinsamen Speicher; Zurückwischen schließt den Tab,
+  // und auf der Ursprungsseite steht der Wert sofort am Etikett.
+  const HOLEN_MARK = '#kpc-holen=';
+  const normQ = q => String(q || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const holenJob = L => ({ t: L.title, g: (L.hint && L.hint.game) || null, s: SITE, p: L.priceText || null });
+  const holenUrl = (L, q) => soldUrl(q) + HOLEN_MARK + encodeURIComponent(JSON.stringify(holenJob(L)));
+  // Etiketten, die auf einen Wert aus dem eBay-Tab warten: beim Zurückkehren (Tab wieder sichtbar) neu nachsehen
+  const waiting = new Set();
+  let doneSeen = null;
+  async function checkWaiting(force) {
+    if (!waiting.size || document.visibilityState === 'hidden') return;
+    const done = await shared.get('holen_done');
+    if (!force && done === doneSeen) return;
+    doneSeen = done;
+    for (const f of [...waiting]) f();
+  }
+  document.addEventListener('visibilitychange', () => checkWaiting(true));
+  window.addEventListener('pageshow', () => checkWaiting(true));
+  window.addEventListener('focus', () => checkWaiting(true));
+  setInterval(() => checkWaiting(false), 3000); // falls Safari beim Zurückkehren kein Ereignis meldet
+
+  // ───────────── Bewertung eines Angebots ─────────────
+  async function evaluate(L, ui) {
+    const offer = E.parsePrice(L.priceText);
+    const ship = E.parsePrice(L.shipText);
+    const pre = E.parse(L.title, L.hint);
+    const ctx = { hint: L.hint, override: L.override };
+    if (pre.game === 'pokemon' || (!pre.game && L.hint && L.hint.game === 'pokemon')) ctx.pokemonDb = await pokemonDb();
+    if (pre.game === 'onepiece') ctx.opDb = await opDb();
+    const r = E.analyze(L.title, ctx);
+    const p = r.p;
+    const offerVal = offer && !offer.range ? offer.value : null;
+    const tag = L.auction ? ' (Gebot)' : L.vb ? ' (VB)' : ''; // Auktion bzw. Kleinanzeigen-Verhandlungsbasis
+    const fee = E.parsePrice(L.feeText);
+    const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand ${fmt(offerVal + ship.value)}`) : null,
+      fee && !fee.range && offerVal && fee.value > offerVal ? h('div', { class: 'kpc-note' }, `Verglichen wird der Artikelpreis. Mit Vinted-Gebühr (Käuferschutz) zahlst du ${fmt(fee.value)}, dazu kommt der Versand.`) : null,
+      L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
+      L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
+      L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null,
+      L.note ? h('div', { class: 'kpc-note' }, L.note) : null];
+    const buy = value => {
+      if (!value) return null;
+      const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
+      const withFee = fee && !fee.range && offerVal != null && fee.value > offerVal; // Vinted: Preis mit Käuferschutz
+      const shipVal = ship && !ship.range ? ship.value : null;
+      const total = offerVal == null ? null : (withFee ? fee.value : offerVal) + (shipVal || 0);
+      const ok = total != null && total <= hi;
+      const what = (withFee ? 'Preis mit Käuferschutz' : L.auction ? 'Aktuelles Gebot' : 'Angebot') + (shipVal != null ? ' + Versand' : ' (Versand nicht bekannt)');
+      return {
+        sub: `Ankauf bis ${Math.floor(lo).toLocaleString('de-DE')}–\u2060${Math.floor(hi).toLocaleString('de-DE')}\u00a0€`, // kein Umbruch in der Spanne
+        mark: ok ? [' · ', h('span', { class: 'kpc-ok' }, '✓ lohnt')] : null,
+        panel: [h('div', { class: 'kpc-buy' }, h('b', null, 'Ankauf: '), `bis ${fmt(lo)} – ${fmt(hi)} (${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert)`),
+          total != null ? h('div', { class: 'kpc-note' }, `${what}: ${fmt(total)} = ${Math.round(total / value * 100)} % vom Marktwert → ${ok ? 'lohnt für den Ankauf ✓' : 'über der Ankauf-Grenze'}`) : null],
+      };
+    };
+    const sub = parts => { parts = parts.filter(Boolean); return parts.length ? h('span', { class: 'kpc-sub' }, parts.join(' · ')) : null; };
+
+    if (r.kind === 'sealed' || r.kind === 'multi') {
+      if (L.mode === 'item' && !L.quiet) {
+        if (r.kind === 'sealed') return ui.set('wait', 'Sealed-Produkt – kein Einzelkarten-Wert', footer());
+        const why = p.multiWhy ? `„${p.multiWhy}“` : '';
+        return ui.set('wait', `Sammelangebot ${why} – kein Einzelkarten-Wert`.replace('  ', ' '), [
+          h('div', null, `Erkannt an ${why || 'mehreren Karten'} im Titel.`),
+          h('div', { class: 'kpc-note' }, 'Ist es doch eine einzelne Karte, schick den Titel an Claude, dann wird die Erkennung angepasst.'),
+          footer()]);
+      }
+      return ui.remove();
+    }
+    if (!p.game) {
+      if (L.mode === 'item' && !L.quiet) return ui.set('wait', 'Karte nicht erkannt', footer());
+      return ui.remove();
+    }
+    const condKey = p.cond || 'NM';
+    const factor = E.COND_FACTOR[condKey];
+    const condLine = p.cond ? `${E.COND_LABEL[condKey]}${factor < 1 ? ` (−${Math.round((1 - factor) * 100)} %, geschätzt)` : ''}` : 'nicht angegeben → Near Mint angenommen';
+
+    // RAW Pokémon → Cardmarket über TCGdex
+    if (r.kind === 'raw' && p.game === 'pokemon' && r.pokemon && r.pokemon.ok) {
+      const m = r.pokemon;
+      const card = await tcgdexCard(m.tcgdexId, m.tcgdexLang);
+      const pr = E.pokemonPrice(card.cm, p);
+      const cardTxt = `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${m.card.localId}`;
+      if (!pr) return ui.set('wait', ['Cardmarket: kein Preis', m.unsure ? ' ?' : ''], [h('div', { class: 'kpc-h' }, cardTxt), h('div', null, 'Für diese Karte liefert Cardmarket aktuell keinen Preis.'), footer()]);
+      const value = pr.ref * factor;
+      const v = E.verdict(offerVal, value);
+      const vintage = !p.cond && m.set.released && m.set.released < '2004'; // WOTC-Ära: selten Near Mint
+      const b = buy(value);
+      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', v ? ` · ${pctTxt(v)}${tag}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : '', b && b.mark, sub([b && b.sub])];
+      return ui.set(v ? v.color : 'wait', pill, [
+        h('div', { class: 'kpc-h' }, cardTxt),
+        h('table', null,
+          h('tr', null, h('td', null, `Trend${pr.variant ? ' (' + pr.variant + ')' : ''}`), h('td', null, fmt(pr.trend))),
+          h('tr', null, h('td', null, 'Ø 30 Tage'), h('td', null, fmt(pr.avg30))),
+          h('tr', null, h('td', null, 'Ø 7 Tage'), h('td', null, fmt(pr.avg7))),
+          h('tr', null, h('td', null, 'ab-Preis'), h('td', null, fmt(pr.low))),
+          h('tr', null, h('td', null, 'Wert für Zustand'), h('td', null, fmt(value))),
+          offerVal != null ? h('tr', null, h('td', null, L.auction ? 'aktuelles Gebot' : 'Angebot'), h('td', null, `${fmt(offerVal)}${v ? ' (' + pctTxt(v) + ')' : ''}`)) : null),
+        h('div', null, `Zustand: ${condLine}`),
+        ...shipNote, b && b.panel,
+        vintage ? h('div', { class: 'kpc-note' }, 'Vintage-Karte ohne Zustandsangabe: Der Wert gilt für Near Mint. Alte Karten sind selten NM, bitte die Bilder prüfen.') : null,
+        p.firstEd ? h('div', { class: 'kpc-note' }, '1st Edition: Der Cardmarket-Wert gilt meist für die normale Auflage, echte 1st Editions liegen oft deutlich höher.') : null,
+        m.unsure ? h('div', { class: 'kpc-note' }, `Zuordnung unsicher. Weitere Kandidaten: ${m.alternatives.join(' · ') || '–'}`) : null,
+        h('div', { class: 'kpc-links' },
+          h('a', { href: cmSearchUrl('pokemon', m.card.en || m.card.name), target: '_blank', rel: 'noopener' }, 'Cardmarket'),
+          h('a', { href: soldUrl(`${m.card.en || m.card.name} ${m.card.localId}`), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
+        footer(`Preise: Cardmarket via TCGdex, Stand ${pr.updated ? new Date(pr.updated).toLocaleDateString('de-DE') : '?'}`),
+      ]);
+    }
+
+    // RAW One Piece → Cardmarket-Preisliste
+    if (r.kind === 'raw' && p.game === 'onepiece' && r.onepiece && r.onepiece.ok) {
+      const m = r.onepiece;
+      const head = h('div', { class: 'kpc-h' }, `${m.name} ${m.code} · ${m.lang === 'ja' ? 'Japanisch' : 'Englisch'}${m.assumedLang ? ' (angenommen)' : ''}`);
+      const versions = h('table', null, m.versions.map(x => h('tr', null, h('td', null, x.label), h('td', null, fmt(x.trend)))));
+      const extra = [
+        m.otherPrints ? h('div', { class: 'kpc-note' }, `${m.otherPrints} weitere Drucke (Promo, SP, Reprints)${m.otherRange ? ': ' + fmt(m.otherRange[0]) + ' – ' + fmt(m.otherRange[1]) : ''}`) : null,
+        h('div', null, `Zustand: ${condLine}`),
+        ...shipNote,
+        h('div', { class: 'kpc-links' },
+          h('a', { href: cmSearchUrl('onepiece', m.code), target: '_blank', rel: 'noopener' }, 'Cardmarket'),
+          h('a', { href: soldUrl(m.code), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
+        footer('Preise: Cardmarket-Trend'),
+      ];
+      if (m.chosen) {
+        const value = m.chosen.trend != null ? m.chosen.trend * factor : null;
+        const v = E.verdict(offerVal, value);
+        const b = buy(value);
+        return ui.set(v && !m.unsure ? v.color : (v ? v.color : 'wait'),
+          [h('b', null, `CM ${fmt(value)}`), ` ${m.chosen.label.split(' ')[0]}`, v ? ` · ${pctTxt(v)}${tag}` : '', m.unsure ? ' ?' : '', b && b.mark, sub([b && b.sub])],
+          [head, versions, m.unsure === 'version' ? h('div', { class: 'kpc-note' }, 'Version nicht eindeutig: steht „Alt Art“, „Parallel“ oder „Manga“ nicht im Titel, nehme ich die normale Version.') : null, ...extra.slice(0, -2), b && b.panel, ...extra.slice(-2)]);
+      }
+      return ui.set('wait', [`${m.rangeLabel}: `, h('b', null, `${fmt(m.rangeOnly[0])} – ${fmt(m.rangeOnly[1])}`)],
+        [head, h('div', null, 'Mehrere gleichnamige Drucke, die Version lässt sich aus dem Titel nicht sicher bestimmen.'), versions, ...extra]);
+    }
+
+    // Slabs, Topps und nicht zugeordnete Karten → eBay-Verkäufe
+    if (r.queries && r.queries.length) {
+      // Shops: nicht zugeordnete RAW-Karten sind oft Sealed/Sonstiges → in Listen still, auf der Artikelseite nur auf Antippen
+      // unsicher: RAW ohne Cardmarket-Treffer; oder Pokémon nur vermutet (Whatnot ohne „Pokémon“ im Titel) und keine Karte gefunden
+      const unsure = L.quiet && ((!p.grading && p.game !== 'topps') || (L.hint && L.hint.weak && p.game === 'pokemon' && !(r.pokemon && r.pokemon.ok)
+        && !(ctx.pokemonDb && E.pokemonNamed(L.title, ctx.pokemonDb))));
+      if (unsure && L.mode !== 'item') return ui.remove();
+      const label = slabLabel(p);
+      const soldLink = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay ansehen'));
+      // Ausweichweg: eBay-Verkaufsliste in einem neuen Safari-Tab öffnen, dort auslesen, zurückwischen
+      const showHolen = (off, open) => {
+        const recheck = async () => {
+          const s = await soldValue(r, true).catch(() => null);
+          if (s) { waiting.delete(recheck); show(s, true); }
+        };
+        waiting.add(recheck);
+        const mark = () => shared.set('holen', { at: Date.now(), q: r.queries[0], ...holenJob(L) }); // falls eBay die Markierung im Link entfernt
+        const why = off && off.t ? `Die direkte eBay-Abfrage von ${SITE} aus hat eBay am ${new Date(off.t).toLocaleDateString('de-DE')} um ${clock(off.t)} abgewiesen (${off.reason}). Damit eBay nicht sperrt, fragt das Skript von hier 30 Tage nicht mehr direkt.`
+          : off && off.note ? off.note : null;
+        ui.set('wait', [`${label} · `, h('b', null, 'eBay-Wert holen ▸')], [
+          why ? h('div', { class: 'kpc-note' }, why) : null,
+          h('div', null, 'Link ', h('b', null, 'lange drücken → „In neuem Tab öffnen“'), ' (normales Antippen startet die eBay-App). Das Skript liest auf eBay die Verkäufe aus. Danach vom linken Rand nach rechts wischen: zurück im Angebot steht der Wert hier.'),
+          h('div', { class: 'kpc-links' }, h('a', { href: holenUrl(L, r.queries[0]), target: '_blank', rel: 'noopener', on: { contextmenu: mark, touchstart: mark } }, `eBay-Verkäufe öffnen: „${r.queries[0]}“`)),
+          h('div', { class: 'kpc-note' }, 'Klappt, wenn du in Safari bei eBay angemeldet bist. Geholte Werte bleiben 5 Tage gespeichert und gelten auch auf eBay.'),
+          footer()], () => { mark(); ui.open(); });
+        if (open) { mark(); ui.open(); }
+      };
+      const load = async (open = true, fresh = false) => {
+        ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
+        let s;
+        try { s = await soldValue(r, false, fresh); } catch (e) {
+          if (!EBAY_LIKE && !(e instanceof NoCache && /^(pause|limit):/.test(e.message))) { // fremde Seite: Ausweichweg über einen eBay-Tab
+            if (e instanceof NoCache && e.message === 'login') await setOffsiteOff('eBay-Anmeldung kommt von hier aus nicht mit');
+            return showHolen(await offsiteOff() || { note: `Die direkte eBay-Abfrage ging gerade nicht (${e.message || e}).` }, open);
+          }
+          if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`,
+            [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), soldLink, footer()], load);
+          if (e instanceof NoCache && /nur auf ebay/.test(e.message)) { ui.set('wait', `${label} · eBay-Werte nur auf eBay`, [soldLink, footer()]); return ui.open(); }
+          const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
+          if (until) {
+            const st = await ebayState();
+            const why = st.pausedAt ? `Ausgelöst um ${clock(st.pausedAt)}${st.site ? ' auf ' + st.site : ''}, Grund: ${st.reason}.` : 'Grund nicht gespeichert (ältere Version).';
+            const n = st.strikes.length;
+            const next = EBAY_PAUSES[Math.min(n + 1, EBAY_PAUSES.length) - 1] / 60e3;
+            const lift = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await ebayUnpause(); load(); } } }, 'Pause aufheben und jetzt fragen');
+            ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, until[1] === 'pause' ? [
+              h('div', null, `eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay bis ${clock(+until[2])} nicht mehr ab${n > 1 ? ` (${n}. Abweisung in 24 h)` : ''}. Cardmarket-Werte für RAW-Karten laufen normal weiter.`),
+              h('div', { class: 'kpc-note' }, why), lift,
+              h('div', { class: 'kpc-note' }, `Nur aufheben, wenn eBay in Safari normal funktioniert. Weist eBay wieder ab, pausiert das Skript ${next >= 60 ? next / 60 + ' Stunde' + (next > 60 ? 'n' : '') : next + ' Minuten'}.`),
+              footer()] : [
+              h('div', null, `Stundenlimit für eBay-Abfragen erreicht (${EBAY_PER_HOUR} pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 5 Tage gespeichert.`),
+              footer()]); // Antippen klappt die Erklärung auf (erneutes Fragen bringt während der Pause nichts)
+            if (open) ui.open();
+            return;
+          }
+          return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
+        }
+        show(s, open);
+      };
+      const show = (s, open) => {
+        // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
+        const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.outlier ? ' (Ausreißer, nicht gezählt)' : ''), h('td', null, fmt(it.price))));
+        const list = rows(s.items);
+        const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
+        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
+        const openSet = (...a) => { ui.set(...a); if (open) ui.open(); };
+        // Stand der gespeicherten Werte + frisch laden (Werte bleiben 5 Tage gespeichert)
+        const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand: ${new Date(s.at).toLocaleDateString('de-DE')} ${clock(s.at)} (gespeichert für 5 Tage) ` : 'Gespeicherter Wert ',
+          h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
+        if (!s.n && !s.alt.n && s.ersatz) { // Ersatzwert mit anderer Note: deutlich markiert, ohne Vergleich und Ankauf
+          const e = s.ersatz, gl = `${e.firm} ${String(e.grade).replace('.', ',')}`, want = p.grading.grade;
+          return openSet('ersatz',
+            [`${label} · keine Verkäufe · `, h('b', null, `⚠ Ersatz ${gl}: ${fmt(e.value)}`), ` (${e.n})`, sub([`nur Anhaltspunkt, ${e.grade < want ? 'echte ' + label + ' meist teurer' : 'echte ' + label + ' meist günstiger'}`])],
+            [h('div', { class: 'kpc-h' }, `⚠ Ersatzwert: keine Verkäufe als ${label} gefunden`),
+              h('div', null, `Durchschnitt der letzten ${e.n} Verkäufe derselben Karte als ${gl} (Spanne ${fmt(e.min)} – ${fmt(e.max)}). Nur ein grober Anhaltspunkt: ${e.grade < want ? 'eine bessere Note ist meist deutlich mehr wert' : 'eine schlechtere Note ist meist deutlich weniger wert'}. Deshalb kein Vergleich mit dem Angebot und keine Ankauf-Grenze.`),
+              e.others.length > 1 ? h('table', null, e.others.map(x => h('tr', null, h('td', null, `${e.firm} ${String(x.grade).replace('.', ',')} (${x.n} ${x.n === 1 ? 'Verkauf' : 'Verkäufe'})`), h('td', null, fmt(x.value))))) : null,
+              h('table', null, rows(e.items)), ...shipNote,
+              h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(e.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay')),
+              stand, footer(`Suche „${e.query}“`)]);
+        }
+        if (!s.n && s.alt.n) return openSet('wait',
+          [`${label} · `, h('b', null, `eBay ${fmt(s.alt.value)}`), ` (${s.alt.n}) · andere Sprache`],
+          [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
+            h('div', null, `Zum Vergleich: Durchschnitt der letzten ${s.alt.n} Verkäufe derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
+            h('table', null, rows(s.alt.items)), L.note ? h('div', { class: 'kpc-note' }, L.note) : null, links, footer(`Suche „${s.query}“`)]);
+        if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`),
+          s.ersatzTried ? h('div', { class: 'kpc-note' }, `Auch mit anderer ${p.grading ? p.grading.firm + '-' : ''}Note keine Verkäufe dieser Karte gefunden.`) : null,
+          s.ersatzMissing ? h('div', { class: 'kpc-note' }, 'Der Ersatzwert mit anderer Note ließ sich gerade nicht laden (eBay-Pause oder Stundenlimit). Später „Neu laden“ antippen.') : null,
+          list.length ? h('table', null, list) : null, links, stand, footer()]);
+        const v = E.verdict(offerVal, s.value);
+        const few = s.n < 3;
+        const b = buy(s.value);
+        // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
+        const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
+        ui.set(v && !few ? v.color : 'wait',
+          [`${label} · `, h('b', null, `eBay ${fmt(s.value)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : '', b && b.mark,
+            sub([range, s.newest ? `neuester ${ago(s.newest)}` : null, b && b.sub])],
+          [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
+            s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
+            h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}${s.newest ? `, neuester Verkauf ${ago(s.newest)}` : ''}`), h('table', null, list),
+            ...shipNote, b && b.panel,
+            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`) : null,
+            links, stand, footer(`Suche „${s.query}“`)]);
+        if (open) ui.open();
+      };
+      // schon geladene Werte (5 Tage gespeichert) sofort zeigen, ohne eBay zu fragen; fehlt nur der Ersatzwert, wird er nachgeladen
+      const saved = await soldValue(r, true).catch(() => null);
+      const off = !EBAY_LIKE && DIRECT_SITE ? await offsiteOff() : null;
+      const canAsk = EBAY_LIKE || (DIRECT_SITE && !off);
+      if (saved && (!saved.ersatzMissing || !canAsk)) return show(saved, false);
+      // fremde Seite ohne Direktabfrage (Kleinanzeigen) bzw. Direktabfrage abgewiesen: Wert über einen eBay-Tab holen
+      if (!canAsk) return showHolen(off, false);
+      // Artikelseite (eBay, Vinted): automatisch laden (gedrosselt); Suchlisten: nur per Antippen
+      if (L.mode === 'item' && !unsure && (IS_EBAY || DIRECT_SITE || typeof KPC_TEST_EBAY_SEITE !== 'undefined')) return load(false); // (Test: eBay-Artikelseite nachgebaut)
+      return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
+    }
+
+    // Zugeordnet, aber nicht bewertbar
+    const why = (r.pokemon && r.pokemon.reason) || (r.onepiece && r.onepiece.reason) || 'nicht erkannt';
+    if ((L.mode !== 'item' || L.quiet) && /nicht erkannt|keine Kartennummer|kein Kartencode/.test(why)) return ui.remove();
+    return ui.set('wait', `? ${why}`, [h('div', null, why), footer()]);
+  }
+
+  function run(L) {
+    injectCss();
+    if (L.el) L.el.__kpcShown = true; // (Vinted zeichnet Karten manchmal neu: dann Etikett wieder anhängen)
+    const ui = mount(L.anchor, L.mode);
+    evaluate(L, ui).catch(e => ui.set('wait', 'Kartenpreis: Fehler (antippen)', [h('div', null, String(e && e.message || e)), footer()]));
+  }
+
+  // ───────────── eBay: Suchergebnisse ─────────────
+  function searchHint() {
+    const q = (new URLSearchParams(location.search).get('_nkw') || '').toLowerCase();
+    if (/pok[eé]mon/.test(q)) return { game: 'pokemon' };
+    if (/one\s*piece/.test(q)) return { game: 'onepiece' };
+    if (/topps/.test(q)) return { game: 'topps' };
+    return null;
+  }
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); const L = en.target.__kpc; if (L) run(L); }
+  }, { rootMargin: '600px 0px' }) : null;
+
+  function scanResults() {
+    const hint = searchHint();
+    for (const li of document.querySelectorAll('li.su-item-card:not([data-kpc]), li.s-item:not([data-kpc]), li.s-card:not([data-kpc])')) {
+      li.setAttribute('data-kpc', '1');
+      if (li.closest('.kpc')) continue;
+      const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
+      const pr = li.querySelector('.su-item-card__price, .s-item__price, .s-card__price');
+      if (!t || !pr) continue;
+      const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
+      if (!title || /Shop on eBay/i.test(title)) continue;
+      const ship = [...li.querySelectorAll('span')].map(s => s.textContent).find(x => /(Lieferung|Versand)/.test(x) && /(EUR|€)\s?\d/.test(x));
+      const anchor = pr.closest('.su-item-card__price-container, .s-item__details, .s-card__attribute-row') || pr;
+      const auction = /\b\d+\s*Gebote?\b/.test(li.textContent);
+      const L = { title, priceText: pr.textContent, shipText: ship || null, anchor, mode: 'list', hint, auction };
+      if (io) { li.__kpc = L; io.observe(li); } else run(L);
+    }
+  }
+
+  // ───────────── eBay: Artikelseite ─────────────
+  const GRADER_NAMES = [[/psa|professional sports/i, 'PSA'], [/cgc|certified guaranty/i, 'CGC'], [/bgs|beckett/i, 'BGS'], [/aog|absolute objective/i, 'AOG'], [/sgc/i, 'SGC'], [/pgs/i, 'PGS'], [/tag\b/i, 'TAG']];
+  function readSpecifics() {
+    const out = {};
+    for (const row of document.querySelectorAll('.ux-labels-values, .x-item-condition .ux-labels-values')) {
+      const l = row.querySelector('.ux-labels-values__labels'), v = row.querySelector('.ux-labels-values__values');
+      if (l && v) out[l.textContent.trim().replace(/:$/, '')] = v.textContent.trim();
+    }
+    for (const dt of document.querySelectorAll('dl dt')) {
+      const dd = dt.nextElementSibling;
+      if (dd && dd.tagName === 'DD') { const k = dt.textContent.trim().replace(/:$/, ''); if (!(k in out)) out[k] = dd.textContent.trim(); }
+    }
+    return out;
+  }
+  function specificsHints(sp) {
+    const find = re => { for (const [k, v] of Object.entries(sp)) if (re.test(k)) return v; return null; };
+    const extra = [], override = {}, hint = {};
+    const game = find(/^(spiel|game)$/i);
+    if (game) { if (/pok/i.test(game)) hint.game = 'pokemon'; else if (/one piece/i.test(game)) hint.game = 'onepiece'; }
+    const lang = find(/^(sprache|language)$/i);
+    if (lang) { const n = E.norm(lang); override.lang = /japan/.test(n) ? 'ja' : /deutsch|german/.test(n) ? 'de' : /engl/.test(n) ? 'en' : /chin/.test(n) ? 'zh' : /korea/.test(n) ? 'ko' : undefined; if (!override.lang) delete override.lang; }
+    const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
+    const set = find(/^(set|serie)$/i); if (set) extra.push(set);
+    const grader = find(/(professioneller grader|professional grader)/i);
+    const grade = find(/^(note|grad|grade)$/i);
+    if (grader && grade && /\d/.test(grade)) {
+      const firm = (GRADER_NAMES.find(([re]) => re.test(grader)) || [])[1] || (/\(([A-Z]{2,5})\)/.exec(grader) || [])[1] || null;
+      const g = parseFloat(String(grade).replace(',', '.').match(/\d+(\.\d)?/)[0]);
+      if (firm && g >= 1 && g <= 10) override.grading = { firm, grade: g, unsure: false, pristine: /pristine/i.test(grade) };
+    }
+    const cond = find(/(kartenzustand|card condition|zustand der karte)/i);
+    if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }
+    const zustand = find(/^(artikel)?zustand$/i);
+    if (zustand && /ungrad|nicht bewertet/i.test(zustand)) override.ungraded = true;
+    else if (zustand && /bewertet|graded|gecategoriseerd|grad[ée]/i.test(zustand) && !override.grading) {
+      const g = E.parseGrading(E.words(zustand), E.norm(zustand));
+      if (g && g.firm && g.grade) override.grading = { firm: g.firm, grade: g.grade, unsure: false };
+    }
+    return { extra, override, hint };
+  }
+  // Titel des Artikels: nur gezielte Selektoren (auf der Seite gibt es weitere <h1>, z. B. „Willkommen bei der Bildersuche“)
+  function itemTitle() {
+    for (const sel of ['h1.x-item-title__mainTitle', '.x-item-title__mainTitle', '[data-testid="x-item-title"] h1', '[data-testid="x-item-title"]', '.x-item-title h1', 'h1#itemTitle']) {
+      const el = document.querySelector(sel);
+      const t = el && el.textContent.replace(/\s+/g, ' ').trim();
+      if (t && t.length > 8) return t;
+    }
+    const og = document.querySelector('meta[property="og:title"]');
+    const t = (og && og.content) || '';
+    return t.replace(/\s*\|\s*eBay.*$/i, '').trim() || null;
+  }
+  let itemKey = null;
+  function itemPage() {
+    const key = location.pathname;
+    if (itemKey === key) return;
+    const title = itemTitle();
+    const priceEl = document.querySelector('.x-price-primary, [data-testid="x-price-primary"]');
+    if (!title || !priceEl) return; // Seite noch nicht fertig → nächster Durchlauf
+    itemKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove()); // Etikett einer vorher angezeigten Seite
+    const anchor = priceEl.closest('.x-price-section, [data-testid="x-price-section"], .x-bin-price') || priceEl;
+    const auction = [...document.querySelectorAll('a, button')].some(b => /^\s*Bieten\s*$/.test(b.textContent)) || /\b\d+\s*Gebote?\b/.test((anchor.parentElement || anchor).textContent);
+    const shipEl = [...document.querySelectorAll('.ux-labels-values, [data-testid="ux-labels-values"]')].find(x => /Versand|Lieferung/.test(x.textContent) && /(EUR|€)\s?\d/.test(x.textContent));
+    const sp = specificsHints(readSpecifics());
+    const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');
+    run({ title: fullTitle, priceText: priceEl.textContent, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', auction, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override });
+  }
+
+  // ───────────── Angebot aus der eBay-App (Kurzbefehl: Bildschirmfoto → Texterkennung → Safari) ─────────────
+  // Startadresse: ebay.de/itm/#kpc=<Bildschirmtext>. Der Text steht nur hinter „#“ (wird nicht an den Server gesendet)
+  // und wird sofort aus der Adresse entfernt. Danach geht es zu einer eBay-Suche nach der Karte, oben mit dem Angebot.
+  function ocrQuery(r, title) {
+    const p = r.p || {};
+    const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
+    if (r.queries && r.queries.length) return game + r.queries[0];
+    if (r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (p.opCode) return `${game}${p.opCode}`;
+    return title.split(' ').slice(0, 8).join(' ');
+  }
+  function ocrMessage(text) {
+    injectCss();
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, 'Kartenpreis-Check'), h('div', null, text), footer());
+    document.body.prepend(box); window.scrollTo(0, 0);
+  }
+  async function ocrStart() {
+    let raw = location.hash.slice(5);
+    try { raw = decodeURIComponent(raw); } catch (e) { /* schon lesbar */ }
+    history.replaceState(null, '', location.pathname + location.search);
+    const o = E.parseOcr(raw);
+    if (!o.title) return ocrMessage('Kein Angebotstitel erkannt. Bitte im Angebot ganz nach oben scrollen, sodass der Titel zu sehen ist, und noch einmal hinten tippen.');
+    let q = null;
+    try {
+      const pre = E.parse(o.title), ctx = {};
+      if (pre.game === 'pokemon' || !pre.game) ctx.pokemonDb = await pokemonDb();
+      if (pre.game === 'onepiece') ctx.opDb = await opDb();
+      q = ocrQuery(E.analyze(o.title, ctx), o.title);
+    } catch (e) { q = o.title.split(' ').slice(0, 8).join(' '); }
+    const target = `/sch/i.html?_nkw=${encodeURIComponent(q)}#kpcr=${encodeURIComponent(JSON.stringify(o))}`;
+    if (typeof KPC_TEST_REDIRECT === 'function') return KPC_TEST_REDIRECT(target, o, q); // Testseite
+    location.replace(target);
+  }
+  function ocrBanner() {
+    if (document.querySelector('.kpc-ocr')) return;
+    let o;
+    try { o = JSON.parse(decodeURIComponent(location.hash.slice(6))); } catch (e) { return; }
+    if (!o || !o.title) return;
+    injectCss();
+    const info = [o.price ? `${o.price} €${o.auction ? ' (aktuelles Gebot)' : ''}` : 'Preis nicht erkannt', o.bin ? `Sofort-Kaufen ${o.bin} €` : null,
+      o.ship ? (o.ship === '0,00' ? 'kostenloser Versand' : `Versand ${o.ship} €`) : null].filter(Boolean).join(' · ');
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, 'Angebot aus der eBay-App'),
+      h('div', { class: 'kpc-ocr-t' }, o.title), h('div', { class: 'kpc-ocr-p' }, info));
+    (document.querySelector('main, #mainContent') || document.body).prepend(box);
+    window.scrollTo(0, 0);
+    run({ title: o.title, priceText: o.price ? `${o.price} €` : '', shipText: o.ship ? `${o.ship} € Versand` : null, anchor: box.lastChild, mode: 'item', auction: !!o.auction, hint: searchHint() });
+  }
+
+  // ───────────── Kleinanzeigen ─────────────
+  // Suchliste: Handy (li.adlist--item) und Computer (article[data-adid]); Anzeige: #vip-ad-… (Handy) bzw. #viewad-… (Computer)
+  function kaHint() {
+    let q = ''; try { q = decodeURIComponent(location.pathname).toLowerCase(); } catch (e) { q = location.pathname.toLowerCase(); }
+    if (/pok[eé]mon/.test(q)) return { game: 'pokemon' };
+    if (/one[-\s]?piece/.test(q)) return { game: 'onepiece' };
+    if (/topps/.test(q)) return { game: 'topps' };
+    return null;
+  }
+  const KA_PRICE_ONLY = /^\s*((\d{1,3}(\.\d{3})*|\d+)(,\d{2})?\s*€(\s*VB)?|VB|Zu verschenken)\s*$/i;
+  // „1.800 € VB“ → „1.800,00 €“ (Kleinanzeigen nennt meist ganze Euro) + Kennzeichen VB
+  function kaPrice(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    const m = /(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?\s*€/.exec(t);
+    return { priceText: m ? `${m[1]},${m[2] || '00'} €` : '', vb: /\bVB\b/.test(t) };
+  }
+  function kaResults() {
+    const hint = kaHint();
+    for (const el of document.querySelectorAll('li.adlist--item[data-adid]:not([data-kpc]), article[data-adid]:not([data-kpc]), article.aditem:not([data-kpc])')) {
+      el.setAttribute('data-kpc', '1');
+      if (el.closest('.kpc') || el.parentElement.closest('[data-kpc]')) continue;
+      const t = el.querySelector('.adlist--item--boldtitle a, h3 a, h2 a, .text-module-begin a, a.ellipsis');
+      const pr = el.querySelector('.adlist--item--price, .aditem-main--middle--price-shipping--price')
+        || [...el.querySelectorAll('p, div, span')].find(x => !x.children.length && KA_PRICE_ONLY.test(x.textContent));
+      if (!t || !pr) continue;
+      const title = t.textContent.replace(/\s+/g, ' ').trim();
+      if (!title) continue;
+      const pp = kaPrice(pr.textContent);
+      const anchor = pr.closest('.aditem-main--middle--price-shipping') || (pr.parentElement.matches('div.flex') ? pr.parentElement : pr);
+      const L = { title, priceText: pp.priceText, shipText: null, anchor, mode: 'list', hint, vb: pp.vb };
+      if (io) { el.__kpc = L; io.observe(el); } else run(L);
+    }
+  }
+  let kaKey = null;
+  function kaItem() {
+    const key = location.pathname;
+    if (kaKey === key) return;
+    const tEl = document.querySelector('#vip-ad-title, #viewad-title');
+    if (!tEl) return; // Seite noch nicht fertig
+    kaKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    const pEl = document.querySelector('#vip-ad-price, #viewad-price');
+    const shipEl = document.querySelector('.ad-keydetails--shipping-header, .boxedarticle--details--shipping');
+    const anchor = (pEl && pEl.closest('.ad-keydetails--price-and-shipping, .boxedarticle--flex--container')) || pEl || tEl;
+    const pp = kaPrice(pEl ? pEl.textContent : '');
+    run({ title: tEl.textContent.replace(/\s+/g, ' ').trim(), priceText: pp.priceText, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', vb: pp.vb, hint: kaHint() });
+  }
+
+  // ───────────── Vinted ─────────────
+  // Karten (Katalog, „Artikel des Mitglieds“ …): data-testid="<präfix>-<id>" mit --overlay-link, --price-text,
+  // --description-title (Marke) und --breakdown (Preis inkl. Vinted-Gebühr). Der Titel steht im title-Attribut im Link:
+  // „Titel, marke: Pokémon, zustand: Neu, 184.95 €, 194.90 €“. Artikelseite: item-page-summary-plugin (h1), item-price.
+  const gameOf = s => /pok[eé]mon/i.test(s) ? 'pokemon' : /one\s*piece/i.test(s) ? 'onepiece' : /topps/i.test(s) ? 'topps' : null;
+  function vtHint(brand) {
+    const g = gameOf(brand || '') || gameOf(new URLSearchParams(location.search).get('search_text') || '');
+    return g ? { game: g } : null;
+  }
+  const vtTitle = raw => String(raw || '').replace(/,\s*(?:marke|zustand|größe):[\s\S]*$/i, '').replace(/\s+/g, ' ').trim();
+  function vtResults() {
+    for (const a of document.querySelectorAll('a[data-testid$="--overlay-link"]')) {
+      const pre = a.dataset.testid.slice(0, -'--overlay-link'.length);
+      const box = a.closest(`[data-testid="${pre}"]`);
+      if (!box || box.closest('.kpc')) continue;
+      if (box.__kpc && !(box.__kpcShown && !box.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      const title = vtTitle((a.querySelector('[title]') || {}).title || (box.querySelector('img[alt]') || {}).alt);
+      const pr = box.querySelector(`[data-testid="${pre}--price-text"]`);
+      if (!title || !pr) continue;
+      const brand = box.querySelector(`[data-testid="${pre}--description-title"]`);
+      const total = box.querySelector('[data-testid="total-combined-price"]');
+      const anchor = box.querySelector(`[data-testid="${pre}--breakdown"]`) || pr;
+      const L = { title, priceText: pr.textContent, shipText: null, feeText: total ? total.textContent : null, anchor, mode: 'list', hint: vtHint(brand && brand.textContent), el: box };
+      box.__kpc = L; box.__kpcShown = false;
+      if (io) io.observe(box); else run(L);
+    }
+  }
+  let vtKey = null;
+  function vtItem() {
+    const sum = document.querySelector('[data-testid="item-page-summary-plugin"]');
+    const tEl = sum && sum.querySelector('h1');
+    if (!tEl) return;
+    const title = tEl.textContent.replace(/\s+/g, ' ').trim();
+    const key = location.pathname + '|' + title; // beim Wechsel zwischen Artikeln steht der neue Titel evtl. erst etwas später da
+    if (vtKey === key && document.querySelector('.kpc-item')) return;
+    vtKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    const pEl = document.querySelector('[data-testid="item-price"]');
+    const cont = document.querySelector('[data-testid="item-sidebar-price-container"]');
+    const total = cont && cont.querySelector('[data-testid="total-combined-price"]');
+    const brand = sum.querySelector('a[href*="/brand/"]');
+    const crumbs = [...document.querySelectorAll('a[href*="item-crumbs"]')].map(x => x.textContent).join(' ');
+    run({ title, priceText: pEl ? pEl.textContent : '', shipText: null, feeText: total ? total.textContent : null, anchor: cont || pEl || tEl, mode: 'item', hint: vtHint(`${brand ? brand.textContent : ''} ${crumbs}`) });
+  }
+
+  // ───────────── Online-Shops (Shopify, JTL, WooCommerce) ─────────────
+  // Artikelseite: eingebettete Produktdaten (JSON-LD: Name, Preis, Marke), Preis wie angezeigt (gewählte Variante).
+  // Listen: Produktkacheln (product-card, .productbox, li.product …), Preis = erster sichtbarer Preis ohne
+  // durchgestrichenen Altpreis und ohne „Spare …“. Shops führen viel anderes (Sealed, Zubehör, andere Spiele): Was
+  // keine erkannte Einzelkarte ist, bekommt kein Etikett (quiet).
+  const SHOP_CARDS = 'product-card, .product-card, .productbox, .product, .product-box, .card-wrapper, .product-item, .product-miniature, [itemtype*="schema.org/Product"]';
+  const PRICE_RE = /(\d[\d.,]*\d|\d)\s*(?:€|EUR)|(?:€|EUR)\s*(\d[\d.,]*\d|\d)/i;
+  const NOT_PRICE = 'del, s, strike, button, select, option, compare-at-price, on-sale-badge, [class*="compare"], [class*="line-through"], [class*="badge"], [class*="old-price"], [class*="price--old"], [class*="was-price"], [class*="uvp"], [class*="saving"], .kpc';
+  const NOT_PRICE_TXT = /spare|sparen|statt|uvp|versand|grundpreis|lieferung/i;
+  // „195 €“, „1.195 €“, „Angebot65,00 €“, „€74.99“ → „195,00 €“ usw. (Format für E.parsePrice)
+  function shopPrice(text) {
+    const m = PRICE_RE.exec(String(text || '').replace(/\u00a0/g, ' '));
+    if (!m) return '';
+    const n = m[1] || m[2], d = /[.,](\d{2})$/.exec(n);
+    const int = (d ? n.slice(0, -3) : n).replace(/[.,]/g, '');
+    return int ? `${int},${d ? d[1] : '00'} €` : '';
+  }
+  // Ausschluss nur am Preis selbst und den 3 Ebenen darüber (Lotticards hat „…compare…“ als Klasse am <body>)
+  const notPrice = e => { for (let x = e, i = 0; x && i < 4; x = x.parentElement, i++) if (x.matches(NOT_PRICE)) return true; return false; };
+  const priceEls = root => [...root.querySelectorAll('*')].filter(e => PRICE_RE.test(e.textContent)
+    && ![...e.children].some(k => PRICE_RE.test(k.textContent)) && !notPrice(e) && !NOT_PRICE_TXT.test(e.textContent) && e.getClientRects().length);
+  // Etikett hinter den Preisblock (nicht mitten in eine Preiszeile)
+  function priceBlock(e, stopAt) {
+    let x = e;
+    while (x.parentElement && x.parentElement !== stopAt && !x.parentElement.matches('a, ' + SHOP_CARDS)
+      && x.parentElement.textContent.replace(/\s+/g, ' ').trim().length < 60) x = x.parentElement;
+    return x;
+  }
+  // Letzter Teil der Produktadresse als Zusatz, wenn der Titel nur den Namen nennt („Alvida“ → …OP01-064-Romance-Dawn…)
+  function slugText(u) {
+    let s = '';
+    try { s = decodeURIComponent(new URL(u, location.href).pathname.split('/').filter(Boolean).pop() || ''); } catch (e) { return ''; }
+    return s.replace(/\.html?$/i, '').replace(/[-_+]+/g, ' ').replace(/\b((?:op|st|eb|prb)\d{2}) (\d{3})\b/gi, '$1-$2').trim();
+  }
+  const withSlug = (title, u) => /\d/.test(title) || !u ? title : `${title} ${slugText(u)}`.trim();
+  const JUNK_TITLE = /^(zum artikel|details?|in den warenkorb|schnellansicht|quick ?view|ansehen|mehr|jetzt kaufen|ausverkauft|neu|sale|angebot)$/i;
+  function cardTitle(c) {
+    const ip = c.querySelector('[itemprop="name"]');
+    const t = ip && (ip.getAttribute('content') || ip.textContent).replace(/\s+/g, ' ').trim();
+    if (t && t.length > 2) return t;
+    const cands = [...c.querySelectorAll('[class*="title"], [class*="name"], h2, h3, h4, a[href]')].map(e => e.textContent.replace(/\s+/g, ' ').trim())
+      .filter(x => x.length > 2 && x.length < 200 && !PRICE_RE.test(x) && !JUNK_TITLE.test(x));
+    if (cands.length) return cands.sort((a, b) => b.length - a.length)[0];
+    const img = c.querySelector('img[alt]');
+    return (img && img.alt.trim()) || null;
+  }
+  function shopHint(extra) {
+    const head = (document.title || '').split(/\s[|–-]\s/)[0];
+    let path = location.pathname; try { path = decodeURIComponent(path); } catch (e) { /* so lassen */ }
+    const crumbs = [...document.querySelectorAll('[class*="breadcrumb"] a, nav[aria-label*="read" i] a')].map(a => a.textContent).join(' ');
+    // ohne Hinweis Pokémon versuchen: Etikett gibt es dann nur, wenn eine Pokémon-Karte gefunden wird (Yugimon: „Abra – 054“)
+    return { game: gameOf(`${extra || ''} ${crumbs} ${head} ${path}`.replace(/[-_/]+/g, ' ')) || SHOP[2] || 'pokemon' };
+  }
+  function shopResults() {
+    const h1 = document.querySelector('h1');
+    const hint = shopHint(h1 ? h1.textContent : '');
+    for (const c of document.querySelectorAll(SHOP_CARDS)) {
+      // nur die innerste Kachel; Hauptprodukt der Artikelseite (mit <h1>, z. B. itemtype=Product oder div.product) auslassen
+      if (c.closest('.kpc') || c.querySelector('h1') || c.querySelector(SHOP_CARDS)) continue;
+      if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      const pr = priceEls(c)[0], title = cardTitle(c);
+      if (!pr || !title) continue; // evtl. noch nicht fertig geladen → nächster Durchlauf
+      const link = [...c.querySelectorAll('a[href]')].map(a => a.href).find(u => /^https?:/.test(u) && !/#/.test(u));
+      const L = { title: withSlug(title, link), priceText: shopPrice(pr.textContent), shipText: null, anchor: priceBlock(pr, c), mode: 'list', hint, el: c, quiet: true };
+      c.__kpc = L; c.__kpcShown = false;
+      if (io) io.observe(c); else run(L);
+    }
+  }
+  function ldProduct() {
+    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+      let j; try { j = JSON.parse(s.textContent); } catch (e) { continue; }
+      for (const x of [].concat(j).flatMap(y => [].concat((y && y['@graph']) || y))) if (x && /Product/.test([].concat(x['@type']).join())) return x;
+    }
+    return null;
+  }
+  function ldPrice(p) {
+    for (const o of [].concat(p.offers || []).flatMap(o => (o && o.offers ? [].concat(o.offers) : [o]))) {
+      const v = o && (o.price != null ? o.price : o.lowPrice);
+      if (v != null && v !== '' && !isNaN(+v)) return +v;
+    }
+    return null;
+  }
+  let shopKey = null;
+  // Produktdaten als Mikrodaten (itemprop, z. B. JTL bei Gate to the Games) statt JSON-LD
+  function mdPrice(md) {
+    const e = md.querySelector('[itemprop="price"]');
+    const v = e && (e.getAttribute('content') || e.textContent);
+    if (v == null) return null;
+    if (/^\s*\d+(\.\d+)?\s*$/.test(v)) return +v;
+    const pp = E.parsePrice(shopPrice(v + ' €'));
+    return pp ? pp.value : null;
+  }
+  function shopItem() {
+    const prod = ldProduct(), og = document.querySelector('meta[property="og:type"]');
+    const h1 = document.querySelector('h1');
+    const md = !prod && h1 ? h1.closest('[itemtype*="schema.org/Product"]') : null;
+    if (!prod && !md && !(og && /product/i.test(og.content))) return;
+    const ogt = document.querySelector('meta[property="og:title"]');
+    const title = ((prod && prod.name) || (h1 && h1.textContent) || (ogt && ogt.content) || '').replace(/\s+/g, ' ').trim();
+    if (!title) return;
+    const key = location.pathname + '|' + title;
+    if (shopKey === key && document.querySelector('.kpc-item')) return;
+    const want = prod ? ldPrice(prod) : md ? mdPrice(md) : null;
+    const val = e => (E.parsePrice(shopPrice(e.textContent)) || {}).value;
+    const all = priceEls(document.body).filter(e => { const c = e.closest('header, footer, nav, aside, [class*="announcement"], ' + SHOP_CARDS); return !c || (h1 && c.contains(h1)); });
+    const after = h1 ? all.filter(e => h1.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) : all;
+    const pEl = (want != null && (after.find(e => val(e) === want) || all.find(e => val(e) === want))) || after[0] || null;
+    if (!pEl && want == null) return; // Preis noch nicht da → nächster Durchlauf
+    shopKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    const brand = prod && prod.brand ? [].concat(prod.brand).map(b => (b && b.name) || b).join(' ') : '';
+    // Titel nur „Abra – 054“: Set und Sprache aus der Beschreibung, wenn sie mit dem Titel beginnt
+    // („Abra – 054 aus Mega-Entwicklung. Sprache: Deutsch.“, Yugimon)
+    const ogd = document.querySelector('meta[property="og:description"]');
+    const desc = String((prod && prod.description) || (ogd && ogd.content) || '').replace(/\s+/g, ' ').trim();
+    let full = withSlug(title, location.href);
+    if (!/\/\s*\d/.test(title) && desc.startsWith(title)) {
+      const set = /^\s*aus\s+([^.]{3,60})\./i.exec(desc.slice(title.length)), lang = /Sprache:\s*([A-Za-zÄÖÜäöü]+)/i.exec(desc);
+      full = [title, set && set[1], lang && lang[1]].filter(Boolean).join(' ');
+    }
+    run({ title: full, priceText: pEl ? shopPrice(pEl.textContent) : `${want.toFixed(2).replace('.', ',')} €`, shipText: null,
+      anchor: pEl ? priceBlock(pEl) : (h1 || document.body.firstElementChild), mode: 'item', hint: shopHint(`${brand} ${(prod && prod.category) || ''}`), quiet: true });
+  }
+
+  // ───────────── Whatnot (nur Sofortkauf-Produkte; Live-Shows gibt es am iPhone nur in der App) ─────────────
+  // Kacheln: [data-testid=listing-card] (Suche → „Produkte“, Verkäuferprofil, „Mehr von diesem Verkäufer“), Titel im
+  // strong[title] des Angebotslinks, Preis im zweiten. Artikelseite: strong[data-testid=listing-title], Preis
+  // „1,00 € + Versand + Steuern“, Produktdetails als Tabelle (Sprache, Set, Grading-Service, Grade, Kartennummer, Zustand).
+  // Startpreise von Live-Auktionen („Vorabgebot in der App“, in Listen 1 €) werden nicht verglichen; Yen-Preise auch nicht.
+  const WN_START = 'Startpreis einer Live-Auktion (Vorabgebot in der App): kein Vergleich, nur der Marktwert.';
+  // Whatnot führt alles (Sport, Magic …): ohne Hinweis Pokémon nur vermuten (weak) → Etikett nur, wenn eine Karte gefunden wird
+  const wnHint = text => { const g = gameOf(text); return g ? { game: g } : { game: 'pokemon', weak: true }; };
+  function wnResults() {
+    const q = new URLSearchParams(location.search).get('query') || '';
+    for (const c of document.querySelectorAll('[data-testid="listing-card"]')) {
+      if (c.closest('.kpc')) continue;
+      if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      const a = [...c.querySelectorAll('a[href*="/listing/"]')].find(x => x.querySelector('strong[title]'));
+      const [tEl, pEl] = a ? a.querySelectorAll('strong[title]') : [];
+      const title = tEl && tEl.getAttribute('title').replace(/\s+/g, ' ').trim();
+      if (!title || !pEl) continue;
+      const price = shopPrice(pEl.textContent), pv = E.parsePrice(price);
+      const start = !!(pv && pv.value <= 1); // 1 € = Startpreis einer Live-Auktion
+      const L = { title, priceText: start ? '' : price, shipText: null, anchor: a.parentElement, mode: 'list', hint: wnHint(`${title} ${q}`), el: c, quiet: true, note: start ? WN_START : null };
+      c.__kpc = L; c.__kpcShown = false;
+      if (io) io.observe(c); else run(L);
+    }
+  }
+  const WN_KEYS = { zustand: 'cond', condition: 'cond', set: 'set', sprache: 'lang', language: 'lang', gegraded: 'graded', graded: 'graded',
+    'grading-service': 'firm', 'grading service': 'firm', grade: 'grade', kartennummer: 'num', 'card number': 'num' };
+  let wnKey = null;
+  function wnItem() {
+    const tEl = document.querySelector('[data-testid="listing-title"]');
+    if (!tEl) return;
+    const title = tEl.textContent.replace(/\s+/g, ' ').trim();
+    const key = location.pathname + '|' + title; // beim Wechsel zwischen Angeboten steht der neue Titel evtl. erst später da
+    if (!title || (wnKey === key && document.querySelector('.kpc-item'))) return;
+    const d = {};
+    for (const tr of document.querySelectorAll('main table tr')) {
+      const td = tr.querySelectorAll('td'), k = td.length === 2 && WN_KEYS[td[0].textContent.trim().toLowerCase()];
+      if (k) d[k] = td[1].textContent.replace(/\s+/g, ' ').trim();
+    }
+    const mine = e => !e.closest('[data-testid="listing-card"]') && (tEl.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const pEl = priceEls(tEl.parentElement).find(mine);
+    // Preiszeile auch ohne Euro-Preis („29.000 ¥ + Versand + Steuern“) als Platz fürs Etikett
+    const pRow = pEl || [...tEl.parentElement.querySelectorAll('strong, span, div')].find(e => mine(e) && /\+\s*Versand/.test(e.textContent) && e.textContent.trim().length < 60);
+    wnKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    // Titel um die Produktdetails ergänzen, soweit sie fehlen („PSA10 - Pikachu (S-P 227)“ + „Japanese“)
+    const low = title.toLowerCase(), esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const extra = [];
+    if (d.set && !low.includes(d.set.toLowerCase())) extra.push(d.set);
+    if (d.num && !new RegExp(`(^|[^0-9])0*${esc(d.num.replace(/^0+(?=\d)/, ''))}([^0-9]|$)`, 'i').test(title)) extra.push(d.num);
+    if (d.lang && !low.includes(d.lang.toLowerCase())) extra.push(d.lang);
+    const graded = d.firm && d.grade && !/^(false|nein|no)$/i.test(d.graded || '');
+    if (graded && !new RegExp(`${esc(d.firm)}\\s*[-:]?\\s*${esc(d.grade)}\\b`, 'i').test(title)) extra.push(`${d.firm} ${d.grade}`);
+    if (!graded && d.cond && !/graded|^neu|^new/i.test(d.cond)) extra.push(d.cond);
+    const ld = ldProduct(), desc = String((ld && ld.description) || '');
+    const btns = [...document.querySelectorAll('main a, main button')].filter(b => !b.closest('[data-testid="listing-card"]')).map(b => b.textContent.trim());
+    const start = !btns.some(t => /^(sofortkauf|jetzt kaufen|buy now)/i.test(t)) && btns.some(t => /vorabgebot|^bieten|gebot abgeben|pre-?bid|place bid/i.test(t));
+    run({ title: [title, ...extra].join(' '), priceText: start || !pEl ? '' : shopPrice(pEl.textContent), shipText: null,
+      anchor: pRow ? priceBlock(pRow) : tEl, mode: 'item', hint: wnHint(`${title} ${desc} ${d.set || ''}`), quiet: true, note: start ? WN_START : null });
+  }
+
+  // ───────────── eBay: Verkaufsliste für „eBay-Wert holen“ auslesen ─────────────
+  function holenBox() {
+    injectCss();
+    const body = h('div');
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, 'Kartenpreis-Check · eBay-Wert holen'), body, footer());
+    (document.querySelector('main, #mainContent') || document.body).prepend(box);
+    window.scrollTo(0, 0);
+    return (...kids) => body.replaceChildren(...kids.flat().filter(x => x != null && x !== false).map(x => x.nodeType ? x : h('div', null, x)));
+  }
+  async function holenFind() {
+    const q = new URLSearchParams(location.search).get('_nkw');
+    let job = null;
+    if (location.hash.startsWith(HOLEN_MARK)) { try { job = JSON.parse(decodeURIComponent(location.hash.slice(HOLEN_MARK.length))); } catch (e) { /* unlesbar */ } }
+    if (!job) { // Markierung von eBay entfernt (z. B. nach der Anmeldung): vorgemerktes Angebot nehmen
+      const m = await shared.get('holen');
+      if (m && Date.now() - m.at < 30 * 60e3 && normQ(m.q) === normQ(q)) job = m;
+    }
+    return job && job.t && q ? { ...job, q } : null;
+  }
+  async function holenStart(html) {
+    const job = await holenFind();
+    if (!job) return;
+    const back = job.s || 'Kleinanzeigen';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const say = holenBox();
+    if (isSignin(doc)) return say('eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte hier bei eBay anmelden; danach liest das Skript die Liste aus.');
+    history.replaceState(null, '', location.pathname + location.search); // Markierung weg: Neuladen schließt nicht noch einmal
+    await shared.set('holen', null);
+    say(`Angebot: „${job.t}“ – Verkäufe werden ausgelesen …`);
+    const hint = job.g ? { game: job.g } : null;
+    const pre = E.parse(job.t, hint), ctx = { hint };
+    if (pre.game === 'pokemon' || (!pre.game && job.g === 'pokemon')) ctx.pokemonDb = await pokemonDb();
+    if (pre.game === 'onepiece') ctx.opDb = await opDb();
+    const r = E.analyze(job.t, ctx);
+    const q = (r.queries || []).find(x => normQ(x) === normQ(job.q));
+    if (!q) return say(`Die Suche passt nicht mehr zum Angebot „${job.t}“ (geändert?). Wert nicht übernommen.`);
+    const rec = { t: Date.now(), v: { items: soldItems(doc), at: Date.now() } }; // die offene Seite: keine eigene Abfrage
+    mem.set(`sold:${q}`, rec); await shared.set(`sold:${q}`, rec);
+    let s = null;
+    try { s = await soldValue(r); } catch (e) { s = await soldValue(r, true).catch(() => null); } // ggf. 2. Suche (gedrosselt); gesperrt → mit dem Gelesenen
+    await shared.set('holen_done', Date.now());
+    const label = slabLabel(r.p);
+    const offer = E.parsePrice(job.p || '');
+    const v = s && s.n && offer && !offer.range ? E.verdict(offer.value, s.value) : null;
+    const txt = !s ? `${label} · keine Verkäufe gelesen`
+      : s.n ? `${label} · eBay ${fmt(s.value)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
+      : s.alt.n ? `${label} · eBay ${fmt(s.alt.value)} (${s.alt.n}) · andere Sprache`
+      : s.ersatz ? `${label} · keine Verkäufe · ⚠ Ersatz ${s.ersatz.firm} ${String(s.ersatz.grade).replace('.', ',')}: ${fmt(s.ersatz.value)} (${s.ersatz.n})` : `${label} · keine passenden Verkäufe`;
+    // Safari lässt den Tab nicht per Skript schließen (am iPhone 14.12.); Zurückwischen schließt ihn und springt zum Angebot
+    say(h('div', { class: 'kpc-ocr-t' }, txt), h('div', null, h('b', null, `Gespeichert ✓ Zurück zu ${back}: vom linken Rand nach rechts wischen.`)),
+      'Dort steht der Wert dann schon am Etikett. Die Verkäufe kannst du dir vorher hier ansehen.');
+  }
+
+  // ───────────── Start ─────────────
+  function scan() {
+    if (IS_KA) { if (/^\/s-anzeige\//.test(location.pathname) || document.querySelector('#vip-ad-title, #viewad-title')) kaItem(); else kaResults(); return; }
+    if (IS_VINTED) { vtItem(); vtResults(); return; }
+    if (IS_SHOP) { shopItem(); shopResults(); return; }
+    if (IS_WN) { wnItem(); wnResults(); return; }
+    if (/\/itm\//.test(location.pathname)) itemPage();
+    else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
+  }
+  let pending = false;
+  const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
+  function start() {
+    if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { // eBay-Sperrseite: nichts weiter abfragen
+      ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40));
+      if (location.hash.startsWith(HOLEN_MARK)) holenBox()('eBay zeigt gerade eine Sperrseite, der Wert konnte nicht gelesen werden. Bitte später noch einmal versuchen.');
+      return;
+    }
+    if ((IS_EBAY || typeof KPC_TEST_HOLEN !== 'undefined') && /\/sch\//.test(location.pathname)) { // Verkaufsliste, evtl. für „eBay-Wert holen“
+      const html = document.documentElement.outerHTML; // vor den eigenen Etiketten
+      holenStart(html).catch(e => holenBox()('Fehler: ' + (e && e.message || e)));
+    }
+    if (IS_EBAY && /^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
+    if (shared.clean) setTimeout(() => shared.clean('sold:', SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte aufräumen
+    scan(); mo.observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

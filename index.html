@@ -91,7 +91,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 
 <nav aria-label="Inhalt"><div class="wrap">
   <a href="#was">Was es kann</a><a href="#wo">Wo</a><a href="#installation">Installation</a><a href="#werte">Woher die Werte kommen</a>
-  <a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a>
+  <a href="#pc">Am PC</a><a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a>
 </div></nav>
 
 <main class="wrap">
@@ -173,7 +173,21 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li>In Safari bei <b>eBay.de anmelden</b>. eBay zeigt verkaufte Artikel nur angemeldet an, ohne Anmeldung gibt es keine Slab-Werte.</li>
     <li>Fertig. <b>Updates kommen automatisch</b> über dieselbe Adresse.</li>
   </ol>
-  <p class="small muted">Am Computer sollte das Skript auch mit einer Userscript-Erweiterung wie Tampermonkey laufen, getestet wird es aber vor allem am iPhone.</p>
+</section>
+
+<section id="pc">
+  <h2>Am PC: Chrome-Erweiterung</h2>
+  <p>Dasselbe Skript gibt es als Erweiterung für Chrome (auch Edge und Brave). Es zeigt am PC dieselben Etiketten, auf denselben Seiten.</p>
+  <ol class="steps">
+    <li><a href="https://github.com/niks-zu-holen/kartenpreis-check/raw/main/kartenpreis-check-chrome.zip">kartenpreis-check-chrome.zip</a> herunterladen und entpacken. Darin liegt der Ordner <b>kartenpreis-check-chrome</b>.</li>
+    <li>In Chrome <code>chrome://extensions</code> öffnen und oben rechts den <b>Entwicklermodus</b> einschalten.</li>
+    <li><b>„Entpackte Erweiterung laden“</b> und den Ordner <b>kartenpreis-check-chrome</b> auswählen. Den Ordner danach nicht löschen, Chrome lädt die Erweiterung von dort.</li>
+    <li>In Chrome bei <b>eBay.de anmelden</b>, wie am iPhone.</li>
+  </ol>
+  <div class="card small">
+    <b>Updates:</b> Die Erweiterung aktualisiert sich nicht selbst. Gibt es eine neue Version, steht am Symbol der Erweiterung <b>„neu“</b>. Dann die ZIP-Datei neu laden, den Ordner ersetzen und in <code>chrome://extensions</code> bei Kartenpreis-Check auf den Pfeil zum Neuladen tippen.
+  </div>
+  <p class="small muted">Am PC fragt die Erweiterung eBay über deine Anmeldung in Chrome ab, mit denselben Regeln wie am iPhone (eigene Zählung je Gerät). Gespeicherte Werte und Pausen gelten nur auf dem jeweiligen Gerät.</p>
 </section>
 
 <section id="werte">

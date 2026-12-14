@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "Kartenpreis-Check",
+  "version": "0.7.1",
+  "description": "Zeigt neben Pokémon-, One-Piece- und Topps-Angeboten den Marktwert aus Cardmarket und eBay-Verkäufen.",
+  "homepage_url": "https://niks-zu-holen.github.io/kartenpreis-check/",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Kartenpreis-Check 0.7.1",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://api.tcgdex.net/*",
+    "https://downloads.s3.cardmarket.com/*",
+    "https://raw.githubusercontent.com/*",
+    "https://www.ebay.de/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.ebay.de/*",
+        "https://m.ebay.de/*",
+        "https://www.kleinanzeigen.de/*",
+        "https://kleinanzeigen.de/*",
+        "https://www.vinted.de/*",
+        "https://vinted.de/*",
+        "https://karacardz.com/*",
+        "https://www.karacardz.com/*",
+        "https://bayzing.com/*",
+        "https://www.bayzing.com/*",
+        "https://lotticards.de/*",
+        "https://www.lotticards.de/*",
+        "https://cardcat.de/*",
+        "https://www.cardcat.de/*",
+        "https://yugimon.de/*",
+        "https://www.yugimon.de/*",
+        "https://gate-to-the-games.de/*",
+        "https://www.gate-to-the-games.de/*",
+        "https://card-corner.de/*",
+        "https://www.card-corner.de/*",
+        "https://cardcosmos.de/*",
+        "https://www.cardcosmos.de/*",
+        "https://trader-online.de/*",
+        "https://www.trader-online.de/*",
+        "https://whatnot.com/*",
+        "https://www.whatnot.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_end"
+    }
+  ]
+}
