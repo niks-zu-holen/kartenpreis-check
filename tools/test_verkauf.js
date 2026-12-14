@@ -78,6 +78,38 @@ const FAELLE = [
     ['Pikachu 025/165 Pokemon 151 Reverse Holo PSA 10', true],
     ['Pikachu 025/165 Pokemon 151 PSA 10', false],
   ]],
+  // Set-Prüfung (14.12.): gleiche Karte und Nummer in einem anderen Set. Jahr (PSA-Etikett) und fremder Set-Name sortieren aus;
+  // ohne Set-Angabe im Verkauf lässt sich das nicht unterscheiden (zählt).
+  ['Charmeleon 24/102 Base Set PSA 9', 'pokemon', [
+    ['1999 Pokemon Game Charmeleon 24/102 Base Set PSA 9', true],
+    ['1999 POKEMON GAME #24 CHARMELEON PSA 9', true],
+    ['2020 Pokemon Sword & Shield Vivid Voltage #024 Charmeleon PSA 9', false],
+    ['Charmeleon 024 Vivid Voltage Holo PSA 9', false],
+    ['Pokemon Charmeleon 24 Farbenschock PSA 9', false],
+    ['Charmeleon 24 Holo PSA 9', true],
+  ]],
+  ['Pikachu 027/078 Pokemon GO PSA 10', 'pokemon', [
+    ['2022 Pokemon Go #027 Pikachu PSA 10', true],
+    ['2014 Pokemon XY Furious Fists #27 Pikachu PSA 10', false],
+    ['1999 Pokemon Black Star Promo #27 Pikachu PSA 10', false],
+    ['Pikachu 027 Furious Fists Holo PSA 10', false],
+  ]],
+  ['Umbreon VMAX 215/203 Evolving Skies PSA 10', 'pokemon', [
+    ['2021 Pokemon Sword & Shield Evolving Skies #215 Umbreon VMAX PSA 10', true],
+    ['Umbreon VMAX 215/203 Alt Art Evolving Skies PSA 10', true],
+  ]],
+];
+
+// Ersatzwert (14.12.): ohne Verkäufe mit dieser Note zählen Verkäufe derselben Karte vom selben Grader mit anderer Note
+// [Angebot, Spiel, erwartete Ersatz-Suche, [[Verkaufstitel, erwartete Note oder false], …]]
+const ERSATZ = [
+  ["Hiroshima's Pikachu 261/SV-P Japanisch PSA 10", 'pokemon', 'pikachu 261 PSA', [
+    ["PSA 9 Hiroshima's Pikachu 261/SV-P Japanese Promo", 9],
+    ["PSA 10 Hiroshima's Pikachu 261/SV-P Japanese Promo", 10],
+    ["CGC 9.5 Hiroshima's Pikachu 261/SV-P Japanese Promo", false],
+    ['Raichu 261/SV-P Japanese PSA 9', false],
+    ["Hiroshima's Pikachu 261/SV-P Japanese", false],
+  ]],
 ];
 
 let ok = 0, bad = 0;
@@ -90,6 +122,18 @@ for (const [titel, spiel, verkaeufe] of FAELLE) {
     const ist = f(t);
     if (ist === soll) ok++; else bad++;
     console.log(`  ${ist ? '✓' : '✗'}${ist === soll ? '  ' : ' FALSCH (soll ' + (soll ? '✓' : '✗') + ')'}  ${t}`);
+  }
+}
+for (const [titel, spiel, suche, verkaeufe] of ERSATZ) {
+  const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });
+  const qOk = r.ersatzQuery !== undefined && (!suche || r.ersatzQuery === suche);
+  if (qOk) ok++; else bad++;
+  console.log(`\nErsatz: ${titel}  [${r.ersatzQuery}]${qOk ? '' : ' FALSCH (soll ' + suche + ')'}`);
+  const f = E.soldFilter(r.p, r.pokemon, { anyGrade: true });
+  for (const [t, soll] of verkaeufe) {
+    const ist = f(t);
+    if (ist === soll) ok++; else bad++;
+    console.log(`  ${ist}${ist === soll ? '  ' : ' FALSCH (soll ' + soll + ')'}  ${t}`);
   }
 }
 console.log(`\n${ok} richtig, ${bad} falsch`);

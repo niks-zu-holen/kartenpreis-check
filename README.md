@@ -11,6 +11,18 @@ Sammelkarten-Angebote auf **eBay.de**, **Kleinanzeigen**, **Vinted**, **Whatnot*
 Das Etikett ist grün, wenn das Angebot mehr als 10 % unter dem Markt liegt, gelb bei ±10 % und rot darüber.
 Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
+**Anleitung für alle (Installation, was es kann, woher die Werte kommen):**
+https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`)
+
+Seit v0.7.0 (14.12.):
+- Zweite Zeile im Etikett: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs und **Ankauf bis …**
+  (75–80 % des Marktwerts); **✓ lohnt**, wenn Angebot + Versand (bei Vinted mit Käuferschutz) darunter liegen.
+- **Ersatzwert**: keine Verkäufe mit dieser Note → eine Suche ohne Note, nächstliegende Note desselben Graders,
+  gestrichelt orange mit ⚠, ohne Vergleich und ohne Ankauf-Grenze.
+- **Set-Prüfung**: Verkäufe mit anderem Jahr (Slab-Etikett, ±1) oder mit dem Namen eines anderen Sets, das dieselbe
+  Karte unter derselben Nummer hat, zählen nicht.
+- eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
+
 ## Installation (iPhone)
 
 1. App **Userscripts** aus dem App Store installieren (kostenlos).
@@ -42,7 +54,7 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   eBay-App). Im eBay-Tab liest das Skript die offene Verkaufsliste aus (keine eigene Abfrage) und speichert den Wert.
   Dann **vom linken Rand nach rechts wischen**: Safari schließt den eBay-Tab und springt zurück ins Angebot, wo der Wert
   schon am Etikett steht (am iPhone so bestätigt, 14.12.).
-- Geholte und auf eBay geladene Werte gelten überall (gemeinsamer Speicher, 12 h).
+- Geholte und auf eBay geladene Werte gelten überall (gemeinsamer Speicher, 5 Tage).
 - Aus der Kleinanzeigen-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl wie bei eBay).
 - Bewertet wird nur der Titel (Beschreibungen enthalten oft andere Karten, „Konvolut auf Anfrage“ usw.).
 
@@ -109,6 +121,7 @@ eBay-App statt Safari. `app/` und `404.html` liegen noch im Repo, werden aber ni
 | Pfad | Inhalt |
 |---|---|
 | `kartenpreis.user.js` | das fertige Skript (gebaut, nicht direkt bearbeiten) |
+| `index.html` | Anleitungsseite (GitHub Pages) |
 | `src/engine.js` | Erkennung: Spiel, Sprache, Zustand, Grader + Note, Karten-Zuordnung |
 | `src/app.js` | Laufzeit: Daten laden, Etiketten auf eBay einblenden |
 | `data/pokemon_index.json` | Pokémon-Kartenkatalog (TCGdex + PokéAPI, ohne Preise), wöchentlich automatisch aktualisiert |

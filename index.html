@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kartenpreis-Check – Marktwert für Sammelkarten am iPhone</title>
+<meta name="description" content="Kostenloses Userscript für Safari: zeigt neben Pokémon-, One-Piece- und Topps-Angeboten den europäischen Marktwert aus Cardmarket und eBay-Verkäufen.">
+<meta name="theme-color" content="#f6f7f9">
+<style>
+:root{--ink:#1d1d1f;--sub:#5f6168;--line:#e3e4e8;--bg:#f6f7f9;--card:#fff;--blue:#0a5bd3;--max:720px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+a{color:var(--blue)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 18px}
+header{padding:38px 0 22px}
+.kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:0 0 8px}
+h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+.lead{font-size:18px;color:#3a3b40;margin:0 0 18px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.facts li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;border-radius:12px;padding:12px 18px}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.ver{font-size:14px;color:var(--sub)}
+nav{position:sticky;top:0;z-index:5;background:rgba(246,247,249,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:9px;padding-bottom:9px;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+section{padding:30px 0 6px}
+h2{font-size:24px;line-height:1.25;margin:0 0 12px;letter-spacing:-.01em;scroll-margin-top:64px}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 14px}
+.muted{color:var(--sub)}
+.small{font-size:14px}
+ol,ul{padding-left:22px;margin:0 0 12px}
+li{margin:0 0 6px}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef0f3;border-radius:6px;padding:1px 5px;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+tr:last-child td{border-bottom:0}
+table.card{border-collapse:separate;border-spacing:0;padding:4px 16px}
+table.card td:first-child{padding-right:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 0 40px;margin:0 0 16px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.warn{border-left:4px solid #e08a00;background:#fffaf0}
+footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
+
+/* Nachbau der Etiketten (wie im Skript) */
+.demo{display:grid;gap:14px}
+.ex{display:grid;gap:6px}
+.ex .what{font-size:14px;color:var(--sub)}
+.offer{font-size:15px;font-weight:600}
+.offer span{font-weight:400;color:var(--sub)}
+.kp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;border-radius:11px;padding:4px 10px;font:500 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#eceef1;color:#3a3a3c}
+.kp b{font-weight:700}
+.kp .sub{flex-basis:100%;font-size:12px;opacity:.85}
+.kp .ok{font-weight:800;color:#0b5a1f}
+.kp.green{background:#d6f5de;color:#0b5a1f}
+.kp.yellow{background:#fff0bf;color:#5e4500}
+.kp.red{background:#ffdcd8;color:#8a1a10}
+.kp.wait{background:#f1f2f4;color:#8a8a8e}
+.kp.ersatz{background:#fff4e0;color:#7a3d00;border:1.5px dashed #e08a00}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:15px}
+@media (min-width:640px){h1{font-size:42px}.demo{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <p class="kicker">Kostenloses Userscript für Safari</p>
+  <h1>Kartenpreis-Check</h1>
+  <p class="lead">Zeigt direkt neben Sammelkarten-Angeboten den europäischen Marktwert, damit du sofort siehst, ob ein Preis fair ist. Die Werte kommen von Cardmarket und aus echten eBay-Verkäufen.</p>
+  <ul class="facts">
+    <li>Pokémon · One Piece · Topps</li>
+    <li>RAW und Slabs (PSA, CGC, BGS, AOG …)</li>
+    <li>kostenlos, ohne Konto</li>
+    <li>sammelt keine Daten</li>
+  </ul>
+  <div class="cta">
+    <a class="btn" href="#installation">So installierst du es</a>
+    <a class="btn alt" href="https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js">Skript-Adresse</a>
+    <span class="ver" id="ver"></span>
+  </div>
+</header>
+
+<nav aria-label="Inhalt"><div class="wrap">
+  <a href="#was">Was es kann</a><a href="#wo">Wo</a><a href="#installation">Installation</a><a href="#werte">Woher die Werte kommen</a>
+  <a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="was">
+  <h2>Was es kann</h2>
+  <p>Unter jedem erkannten Angebot erscheint ein kleines Etikett mit dem Marktwert und dem Abstand zum Angebotspreis. Antippen klappt die Details auf: welche Verkäufe gezählt wurden, die Spanne, Links zu Cardmarket und eBay.</p>
+  <div class="demo">
+    <div class="card ex">
+      <div class="what">Slab mit eBay-Verkäufen</div>
+      <div class="offer">Pikachu 261/SV-P · PSA 10 <span>· 100,00 €</span></div>
+      <div><span class="kp green">PSA 10 · <b>eBay 192,72 €</b> (5) · −48 % · <span class="ok">✓ lohnt</span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · Ankauf bis 144–&#8288;154&nbsp;€</span></span></div>
+    </div>
+    <div class="card ex">
+      <div class="what">RAW-Karte mit Cardmarket-Preis</div>
+      <div class="offer">Glurak ex 199/165 · Near Mint <span>· 290,00 €</span></div>
+      <div><span class="kp yellow"><b>CM 314,49 €</b> · −8 %<span class="sub">Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
+    </div>
+    <div class="card ex">
+      <div class="what">Zu teuer</div>
+      <div class="offer">Mew ex 152/128 · PSA 10 <span>· 449,00 €</span></div>
+      <div><span class="kp red">PSA 10 · <b>eBay 353,33 €</b> (3) · +27 %<span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
+    </div>
+    <div class="card ex">
+      <div class="what">Keine Verkäufe mit dieser Note: Ersatzwert</div>
+      <div class="offer">Pikachu 261/SV-P · PSA 10 <span>· 210,00 €</span></div>
+      <div><span class="kp ersatz">PSA 10 · keine Verkäufe · <b>⚠ Ersatz PSA 9: 115,00 €</b> (2)<span class="sub">nur Anhaltspunkt, echte PSA 10 meist teurer</span></span></div>
+    </div>
+  </div>
+
+  <h3>Die Farben</h3>
+  <div class="card legend">
+    <span class="kp green">grün</span><span>Angebot liegt mehr als 10 % unter dem Marktwert</span>
+    <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber</span>
+    <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
+    <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, wenig Daten, Startpreis einer Auktion)</span>
+    <span class="kp ersatz">gestrichelt</span><span>Ersatzwert aus einer anderen Note: nur grober Anhaltspunkt, ohne Vergleich</span>
+  </div>
+
+  <h3>Im Etikett</h3>
+  <ul>
+    <li><b>Marktwert</b> und in Klammern, aus wie vielen Verkäufen er berechnet ist. „wenig Daten“ heißt: weniger als 3.</li>
+    <li><b>Prozent</b>: Abstand des Angebots zum Marktwert. „(Gebot)“ markiert laufende Auktionen, „(VB)“ Verhandlungsbasis.</li>
+    <li><b>Zweite Zeile</b>: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs und die Ankauf-Grenze.</li>
+    <li><b>Ankauf bis …</b>: 75–80 % des Marktwerts, also der Preis, bis zu dem sich ein Kauf zum Weiterverkaufen noch lohnt. <b>✓ lohnt</b> erscheint, wenn Angebot plus Versand darunter liegen. Ist der Versand nicht bekannt, zählt nur der Preis (steht dann in den Details).</li>
+    <li><b>?</b> am Ende: Die Karte wurde nicht ganz sicher erkannt, in den Details stehen die anderen Kandidaten.</li>
+  </ul>
+</section>
+
+<section id="wo">
+  <h2>Wo es funktioniert</h2>
+  <table class="card">
+    <tr><th>Seite</th><th>Was</th></tr>
+    <tr><td><b>eBay.de</b></td><td>Suchliste und Angebot</td></tr>
+    <tr><td><b>Kleinanzeigen</b></td><td>Suchliste und Anzeige</td></tr>
+    <tr><td><b>Vinted</b></td><td>Katalog, Artikel, „Artikel des Mitglieds“. Verglichen wird der Artikelpreis, den Preis mit Käuferschutz nennen die Details.</td></tr>
+    <tr><td><b>Whatnot</b></td><td>Sofortkauf-Produkte: in Safari suchen, Reiter „Produkte“. Live-Shows laufen nur in der Whatnot-App, dort gibt es keine Etiketten.</td></tr>
+    <tr><td><b>Online-Shops</b></td><td>KaraCardz, Bayzing, Lotticards, Cardcat, Yugimon, Gate to the Games, Card-Corner, Cardcosmos, TRADER</td></tr>
+  </table>
+  <p class="small muted">In Suchlisten erscheinen Cardmarket-Werte sofort. eBay-Werte für Slabs lädst du per Antippen („Verkaufswert laden ▸“), damit nicht jede Liste viele eBay-Abfragen auslöst. Auf einer Angebotsseite lädt der Wert von selbst.</p>
+  <details>
+    <summary>Aus der eBay-, Kleinanzeigen-, Vinted- oder Whatnot-App</summary>
+    <p>Userscripts laufen nur in Safari. Mit einem Kurzbefehl öffnest du ein Angebot aus der App in Safari:</p>
+    <ol>
+      <li>App <b>Kurzbefehle</b> → neuer Kurzbefehl „Kartenpreis“: <b>Zwischenablage abrufen</b> → <b>URL</b> mit dem Inhalt <code>x-safari-</code> direkt gefolgt von der Variable <i>Zwischenablage</i> (im selben Feld) → <b>URLs öffnen</b>.</li>
+      <li><b>Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen → Doppeltippen → Kartenpreis</b>.</li>
+      <li>Im Alltag: in der App <b>Teilen → Link kopieren</b>, dann zweimal hinten aufs iPhone tippen. Das Angebot öffnet sich in Safari mit Etikett.</li>
+    </ol>
+    <p class="small muted">Ohne Nachfrage beim Einfügen: Einstellungen → Apps → Kurzbefehle → Aus anderen Apps einsetzen → Erlauben. <code>x-safari-</code> öffnet den Link in Safari statt in der App (ab iOS 17).</p>
+  </details>
+</section>
+
+<section id="installation">
+  <h2>Installation am iPhone</h2>
+  <ol class="steps">
+    <li><b>Userscripts</b> aus dem App Store laden (kostenlos) und einmal öffnen.</li>
+    <li><b>Einstellungen → Apps → Safari → Erweiterungen → Userscripts</b> einschalten. Unter „Berechtigungen“ <b>„Andere Websites: Erlauben“</b> wählen. Alternativ einzeln für eBay, Kleinanzeigen, Vinted, Whatnot und die Shops.</li>
+    <li>In Safari diese Adresse öffnen (oder einfach <a href="https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js">hier tippen</a>):<br><code>https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js</code><br>Dann das Erweiterungen-Symbol in der Adressleiste antippen → <b>Userscripts</b> → <b>Installieren</b>.</li>
+    <li>In Safari bei <b>eBay.de anmelden</b>. eBay zeigt verkaufte Artikel nur angemeldet an, ohne Anmeldung gibt es keine Slab-Werte.</li>
+    <li>Fertig. <b>Updates kommen automatisch</b> über dieselbe Adresse.</li>
+  </ol>
+  <p class="small muted">Am Computer sollte das Skript auch mit einer Userscript-Erweiterung wie Tampermonkey laufen, getestet wird es aber vor allem am iPhone.</p>
+</section>
+
+<section id="werte">
+  <h2>Woher die Werte kommen</h2>
+  <table class="card">
+    <tr><th>Karte</th><th>Quelle</th><th>Wert</th></tr>
+    <tr><td><b>Pokémon RAW</b></td><td>Cardmarket-Preise über die offene Schnittstelle TCGdex</td><td>Trend (Details: Ø 30 Tage, Ø 7 Tage, ab-Preis)</td></tr>
+    <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste</td><td>Trend der passenden Version</td></tr>
+    <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
+  </table>
+
+  <h3>Zustand bei RAW-Karten</h3>
+  <p>Steht der Zustand im Titel, gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %. Ohne Angabe wird Near Mint angenommen. Bei alten Karten (vor 2004) steht dann „NM?“, weil die selten wirklich Near Mint sind.</p>
+
+  <h3>Welche eBay-Verkäufe zählen</h3>
+  <div class="card">
+    <p><b>Gezählt</b> wird nur dieselbe Karte mit demselben Grader und derselben Note:</p>
+    <ul>
+      <li>gleicher Pokémon-Name (deutsch oder englisch), gleiche Nummer, gleiches Spiel</li>
+      <li>gleiches Set: Nennt ein Verkauf eine andere Gesamtzahl („4/130“ statt „4/102“), ein anderes Jahr (laut Slab-Etikett) oder ein anderes Set mit derselben Karte, zählt er nicht</li>
+      <li>gleiche Variante: 1. Edition, Shadowless, Reverse Holo, bei One Piece Manga, Alt Art, SP</li>
+      <li>gleiche Sprache: Deutsch und Japanisch nur bei ausdrücklicher Angabe</li>
+    </ul>
+    <p><b>Nicht gezählt</b> werden:</p>
+    <ul>
+      <li>Verkäufe per Preisvorschlag: eBay zeigt dort nur den alten Angebotspreis, nicht den gezahlten</li>
+      <li>Sammelverkäufe mit mehreren Karten</li>
+      <li>Ausreißer: mehr als das 1,8-Fache oder weniger als die Hälfte des Mittelwerts (Median) der letzten 10 Verkäufe, erst ab 4 Verkäufen</li>
+    </ul>
+    <p class="small muted">Die Details listen alle gefundenen Verkäufe auf, auch die nicht gezählten mit Grund.</p>
+  </div>
+
+  <h3>Wenn es keine passenden Verkäufe gibt</h3>
+  <ul>
+    <li><b>Andere Sprache:</b> Gibt es die Karte nur in anderen Sprachen verkauft, steht dieser Wert grau als Hinweis da, ohne Vergleich.</li>
+    <li><b>Ersatzwert:</b> Gibt es keine Verkäufe mit genau dieser Note, sucht das Skript einmal ohne Note und nimmt die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10). Das Etikett ist dann gestrichelt orange mit ⚠, ohne Vergleich und ohne Ankauf-Grenze. Eine bessere Note ist meist deutlich mehr wert, eine schlechtere deutlich weniger.</li>
+  </ul>
+</section>
+
+<section id="abfragen">
+  <h2>Wie die Abfragen laufen</h2>
+  <p>Es gibt <b>keinen Server</b>. Alles läuft in deinem Safari: Die eBay-Verkäufe fragt das Skript mit deiner eigenen eBay-Anmeldung ab, so wie wenn du die Verkaufsliste selbst öffnest.</p>
+  <div class="card">
+    <ul>
+      <li>höchstens eine eBay-Abfrage gleichzeitig, mindestens 8 Sekunden Abstand</li>
+      <li>höchstens 50 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist</li>
+      <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte</li>
+      <li>geladene eBay-Werte bleiben <b>5 Tage</b> gespeichert und kosten danach keine Abfrage. <b>„Neu laden“</b> in den Details holt frische Werte</li>
+      <li>weist eBay eine Abfrage ab, macht das Skript eine Pause: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden</li>
+    </ul>
+  </div>
+  <div class="card warn small">
+    <b>Hinweis zu eBay:</b> eBays Nutzungsbedingungen sehen automatisches Auslesen nicht vor. Das Skript ist deshalb bewusst sparsam, die Nutzung geschieht trotzdem auf eigenes Risiko. Wenn eBay „Something went wrong on our end“ zeigt, einfach die Pause abwarten.
+  </div>
+  <details>
+    <summary>Wenn eBay Abfragen von anderen Seiten abweist</summary>
+    <p>Auf Kleinanzeigen, Vinted, Whatnot und in Shops fragt das Skript eBay direkt. Weist eBay das ab, schaltet es die Direktabfrage für diese Seite 30 Tage aus und zeigt <b>„eBay-Wert holen ▸“</b>: den Link darin <b>lange drücken → „In neuem Tab öffnen“</b>. Im eBay-Tab liest das Skript die Verkaufsliste aus, danach vom linken Rand nach rechts wischen. Zurück im Angebot steht der Wert am Etikett.</p>
+  </details>
+</section>
+
+<section id="datenschutz">
+  <h2>Datenschutz</h2>
+  <ul>
+    <li>Das Skript sammelt <b>keine Daten</b> und schickt nichts an eigene Server. Es gibt keine.</li>
+    <li>Gespeichert wird nur auf deinem Gerät: geladene Preise, der Kartenkatalog und die Abfrage-Pausen.</li>
+    <li>Abrufe gehen nur an: eBay.de (Verkäufe), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste) und GitHub (Kartenkatalog und Updates).</li>
+    <li>Der Quelltext ist offen: <a href="https://github.com/niks-zu-holen/kartenpreis-check">github.com/niks-zu-holen/kartenpreis-check</a>.</li>
+  </ul>
+</section>
+
+<section id="probleme">
+  <h2>Probleme</h2>
+  <details><summary>Es erscheint gar kein Etikett</summary>
+    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist. Seite neu laden. Sealed-Produkte, Zubehör und Sammelangebote bekommen absichtlich kein Etikett.</p></details>
+  <details><summary>„bei eBay einloggen“</summary>
+    <p>In Safari bei eBay.de anmelden und die Seite neu laden. Verkaufte Artikel zeigt eBay nur angemeldet.</p></details>
+  <details><summary>„eBay-Abfragen pausiert bis …“</summary>
+    <p>Entweder ist das Stundenlimit erreicht (50 Abfragen) oder eBay hat abgewiesen. Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
+  <details><summary>Der Wert ist falsch</summary>
+    <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Den Titel des Angebots und die falschen Verkäufe am besten als Bildschirmfoto melden, dann wird die Erkennung angepasst.</p></details>
+  <details><summary>„Karte nicht erkannt“ oder „?“</summary>
+    <p>Ohne Kartennummer, Set oder Pokémon-Namen im Titel lässt sich die Karte oft nicht sicher zuordnen. Im Zweifel zeigt das Skript lieber nichts oder ein „?“ als einen falschen Wert.</p></details>
+</section>
+
+<section>
+  <h2>Kleingedrucktes</h2>
+  <p class="small muted">Alle Werte sind Richtwerte ohne Gewähr. Kartenpreis-Check ist ein privates, kostenloses Projekt und gehört nicht zu eBay, Cardmarket, TCGdex, Kleinanzeigen, Vinted, Whatnot, The Pokémon Company, Bandai oder Topps. Namen und Marken gehören ihren Inhabern.</p>
+</section>
+
+</main>
+<footer class="wrap">
+  Kartenpreis-Check · <a href="https://github.com/niks-zu-holen/kartenpreis-check">Quelltext auf GitHub</a>
+</footer>
+<script>
+// aktuelle Version direkt aus dem Skript lesen (bleibt so ohne Pflege aktuell)
+fetch('https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js', { cache: 'no-cache' })
+  .then(r => r.ok ? r.text() : '')
+  .then(t => { const m = /@version\s+(\S+)/.exec(t); if (m) document.getElementById('ver').textContent = 'Aktuelle Version ' + m[1]; })
+  .catch(() => {});
+</script>
+</body>
+</html>

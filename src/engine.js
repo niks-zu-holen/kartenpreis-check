@@ -236,11 +236,12 @@
       const codes = new Set(s.codes || []);
       if (s.g === 'i' && /\d/.test(s.id)) codes.add(s.id.toLowerCase());
       for (const c of codes) { if (!db.byCode.has(c)) db.byCode.set(c, []); db.byCode.get(c).push(s); }
+      s.codeList = [...codes]; s.nws = [];
       for (const d of new Set([s.o, s.t])) { if (!d) continue; if (!db.byDen.has(d)) db.byDen.set(d, []); db.byDen.get(d).push({ s, official: d === s.o }); }
       for (const nm of [s.en, s.de]) {
         if (!nm) continue;
         const nw = words(nm).filter(x => !['pokemon', 'tcg', 'the', 'of'].includes(x));
-        if (nw.length && (nw.join('').length >= 4 || /^\d{3}$/.test(nw.join('')))) db.names.push({ s, nw });
+        if (nw.length && (nw.join('').length >= 4 || /^\d{3}$/.test(nw.join('')))) { db.names.push({ s, nw }); s.nws.push(nw); }
       }
     }
     // Karten ohne deutschen Namen (z. B. Celebrations Classic Collection): häufigsten DE-Namen derselben EN-Karte übernehmen
@@ -292,6 +293,17 @@
     return best;
   }
 
+  // Set-Merkmale für den Verkaufsfilter. Für fremde Sets nur eindeutige: keine Ären-Namen („Sword & Shield“ steht auch bei
+  // Evolving Skies im Titel), keine reinen Zahlen („151“), keine mehrdeutigen Kürzel („mew“, „pre“ …)
+  const ERA_SET = new Set(['Base Set', 'Grundset', 'Sword & Shield', 'Schwert & Schild', 'Scarlet & Violet', 'Karmesin & Purpur', 'Sun & Moon',
+    'Sonne & Mond', 'Black & White', 'Schwarz & Weiß', 'Diamond & Pearl', 'Diamant & Perl', 'HeartGold SoulSilver', 'Mega Evolution',
+    'Mega-Entwicklung', 'Evolution', 'Evolutions', 'Entwicklungen'].map(x => words(x).join(' ')));
+  const PROMO_SET_RE = /(^|-)p$|promo/i;
+  function setTags(s, strict) {
+    const nws = (s.nws || []).filter(nw => !strict || (!ERA_SET.has(nw.join(' ')) && !/^\d+$/.test(nw.join(''))));
+    const codes = (s.codeList || []).filter(c => !strict || (c.length >= 3 && !CODE_STOP.has(c)));
+    return { id: s.id, year: +(s.r || '').slice(0, 4) || null, promo: PROMO_SET_RE.test(s.id) || PROMO_SET_RE.test(s.en || ''), nws, codes };
+  }
   function matchPokemon(p, db) {
     const n = p.n, w = p.w, wset = new Set(w);
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
@@ -398,6 +410,12 @@
     const trainerJa = best.ns === null && best.base >= 40 && !list.some(x => x !== best && x.ns >= 0.5);
     const accept = best.ns === null ? trainerJa : (best.score >= 70 && best.ns >= 0.5);
     const second = list.find(x => x !== best && x.c[1] !== best.c[1]);
+    // Sets mit gleichnamiger Karte unter derselben Nummer (Pikachu #27 gibt es in 5 Sets): ihre Namen/Kürzel und das Jahr
+    // helfen dem Verkaufsfilter, fremde Sets auszusortieren (Nutzer 14.12.: „Set-Prüfung bitte prüfen“)
+    const enOf = (s, c) => ((s.g === 'i' ? c[1] : c[2]) || '').toLowerCase();
+    const bestEn = enOf(best.s, best.c), numKey = normId(best.c[0]);
+    const rivals = bestEn ? db.sets.filter(s => s !== best.s && s.g === best.s.g && !isClassicSet(s))
+      .filter(s => { const c = s.cardMap.get(numKey); return c && enOf(s, c) === bestEn; }) : [];
     return {
       ok: accept,
       unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
@@ -405,6 +423,7 @@
       set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
       mainDens: [...db.mainDens],
       card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
+      setTags: setTags(best.s, false), rivals: rivals.map(s => setTags(s, true)),
       tcgdexId: `${best.s.id}-${best.c[0]}`,
       tcgdexLang: best.s.g === 'j' ? 'ja' : 'en',
       score: Math.round(best.score), via: best.kind,
@@ -604,13 +623,29 @@
     const mainDens = new Set((match && match.mainDens) || []);
     const g = p.grading;
     const tp = p.game === 'topps' ? toppsParts(p) : null;
+    const anyGrade = !!(opts && opts.anyGrade);
+    // Set-Prüfung (14.12.), nur bei sicherem Treffer: Jahr im Verkaufstitel (PSA-Etikett) muss zum Set passen (±1),
+    // und ein anderes Set mit derselben Karte darf nicht genannt sein, ohne dass das eigene Set dasteht
+    const has = (q, t) => t.nws.some(nw => nw.every(x => q.wset.has(x))) || t.codes.some(c => q.wset.has(c));
+    const yearsOf = n => [...n.matchAll(/(?:^|[^0-9])(199\d|20[0-3]\d)(?![0-9])/g)].map(m => +m[1]);
+    const own = match && match.ok && !match.unsure && !match.set.classic ? match.setTags : null;
+    const ownYears = own ? yearsOf(p.n) : [];
+    const yearOk = y => Math.abs(y - own.year) <= 1;
+    const checkYear = own && own.year && !own.promo && ownYears.every(yearOk); // Angebot selbst mit fremdem Jahr: lieber nicht prüfen
+    const setCheck = own ? q => {
+      q.wset = q.wset || new Set(q.w);
+      if (checkYear) { const ys = yearsOf(q.n); if (ys.length && !ys.some(yearOk)) return false; }
+      if ((match.rivals || []).some(t => has(q, t)) && !has(q, own)) return false;
+      return true;
+    } : null;
     return function (title) {
       const q = parse(title, { game: p.game });
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed) return false;
       if (lotNumbers(q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
-        if (!q.grading || q.grading.firm !== g.firm || q.grading.grade !== g.grade || q.grading.unsure) return false;
+        if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
+        if (!anyGrade && q.grading.grade !== g.grade) return false;
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
@@ -633,6 +668,7 @@
         // steht im Treffer „Nummer/Gesamt“, muss die Gesamtzahl zum Set passen (4/102 ≠ 4/25)
         const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
         if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
+        if (setCheck && !setCheck(q)) return false;
       }
       // ohne Katalogtreffer: einer der Pokémon-Namen des Angebots (oder sein Gegenstück) muss im Verkauf stehen
       if (p.game === 'pokemon' && !(match && match.ok) && p.species && p.species.length) {
@@ -650,7 +686,7 @@
         if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang) return false; }
         else if (q.lang && q.lang !== 'en') return false;
       }
-      return true;
+      return anyGrade && q.grading ? q.grading.grade : true; // Ersatzwert: die Note des Verkaufs
     };
   }
   function median(xs) {
@@ -688,6 +724,12 @@
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
     const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
     if (slabOk && (r.kind === 'graded' || p.game === 'topps' || (p.game === 'pokemon' && r.pokemon && !r.pokemon.ok && !/keine Kartennummer/.test(r.pokemon.reason || '')))) r.queries = soldQueries(p, r.pokemon); // ohne Nummer (Figur, Shirt, „Glurak Holo“) keine eBay-Suche
+    // Ersatzwert (14.12.): gibt es keine Verkäufe mit dieser Note, sucht das Skript einmal ohne Note (nur Grader)
+    const g = p.grading;
+    if (r.queries && r.queries.length && g && g.firm && g.grade && !g.unsure) {
+      const tail = ` ${g.firm} ${g.grade}`;
+      if (r.queries[0].endsWith(tail)) r.ersatzQuery = r.queries[0].slice(0, -tail.length) + ' ' + g.firm;
+    }
     return r;
   }
 

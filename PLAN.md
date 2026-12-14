@@ -152,6 +152,11 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    den Namen oder sein DE/EN-Gegenstück (Electivire ↔ Elevoltek). test_verkauf 41/41.
    v0.6.3 (Nutzer-Entscheid 14.12., Limit am iPhone erreicht): höchstens 50 statt 20 eBay-Abfragen pro Stunde;
    8 s Abstand und die gestaffelte Pause nach einer Abweisung bleiben.
+   v0.7.0 (Nutzer-Entscheide 14.12.): eBay-Werte 5 Tage speichern + „Neu laden“; Spanne und Alter des neuesten
+   Verkaufs im Etikett; Set-Prüfung (Jahr ±1, fremdes Set mit gleicher Karte/Nummer; 1.162 Name+Nummer-Paare gibt es
+   in mehreren Sets); Ersatzwert aus der nächsten Note (3. Suche nur dann, gestrichelt orange, ohne Vergleich);
+   Ankauf-Grenze 75–80 % vom Marktwert mit „✓ lohnt“ (Angebot + Versand, Vinted mit Käuferschutz).
+   Anleitungsseite index.html (GitHub Pages, neutral ohne Shop-Bezug). test_verkauf 59/59.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

@@ -26,7 +26,12 @@ if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED && !window.KPC_TEST_SHOP &
     ['5. Dez. 2026', "PSA 10 Hiroshima's Pikachu 261/SV-P Special Box Promo Pokemon Card Japanese", 195.73],
     ['3. Dez. 2026', "Hiroshima's Pikachu 261/SV-P Japanese PSA 10", 59],
     ['1. Dez. 2026', 'Hiroshima Pikachu 261/SV-P Japanese PSA 10', 189]];
+  // ?verkauft=ersatz → keine PSA-10-Verkäufe; die Suche ohne Note („… PSA“) findet PSA 9 und PSA 8 (Ersatzwert, 14.12.)
+  const ERSATZ = [['9. Dez. 2026', "PSA 9 Hiroshima's Pikachu 261/SV-P Japanese Promo", 120],
+    ['6. Dez. 2026', "Hiroshima's Pikachu 261/SV-P Japanese PSA 9", 110],
+    ['2. Dez. 2026', "Hiroshima's Pikachu 261/SV-P Japanese PSA 8", 80]];
   const soldHtml = q => {
+    if (qs.get('verkauft') === 'ersatz') return soldRows(/ PSA$/.test(q) ? ERSATZ : []);
     if (qs.get('verkauft') === 'pika') return soldRows(PIKA);
     if (qs.get('verkauft') === 'mew') return soldRows(MEW);
     if (qs.get('verkauft') === 'mew7') return soldRows(MEW.concat(MEW_ALT));
