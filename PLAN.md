@@ -123,7 +123,14 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    3–5 Verkäufe zusammenrechnen“): eBay-Wert = Durchschnitt der neuesten (höchstens) 5 Verkäufe, sortiert nach
    Verkaufsdatum (auch über beide Suchen); Preisvorschläge zählen nicht (eBay zeigt nur den alten Angebotspreis).
    Beispiel: 299,99 + 380 + 380 → 353,33 € statt 380 €.
-   Danach: Whatnot, Online-Shops.
+   v0.5.0 (Nutzer 14.12.: „Online-Shops“, Auswahl aus meiner Liste + Yugimon): KaraCardz, Bayzing, Lotticards, Cardcat,
+   Yugimon, Gate to the Games, Card-Corner, Cardcosmos, TRADER. Eine Erkennung für Shopify/JTL/WooCommerce
+   (JSON-LD bzw. Mikrodaten auf der Artikelseite, Produktkacheln in Listen), Direktabfrage eBay wie auf Vinted,
+   Shops „quiet“ (Sealed/Unbekanntes ohne Etikett, nicht zugeordnete RAW-Karten nur auf Antippen). Live geprüft
+   (Skript in die echten Seiten geladen, ohne eBay-Abfragen): alle Shops außer TRADER (dort keine Pokémon-Einzelkarten
+   gefunden). Dazu: Titel in der Verkaufsliste am Wortende gekürzt, Topps Value/Hobby/Blaster-Box = Sealed.
+   OFFEN: am iPhone bestätigen (Berechtigung für die Shop-Adressen in den Safari-Einstellungen nötig).
+   Danach: Whatnot.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

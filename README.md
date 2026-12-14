@@ -1,7 +1,7 @@
 # Kartenpreis-Check
 
 Ein Userscript für Safari auf dem iPhone (und jeden Desktop-Browser mit Userscript-Erweiterung). Es setzt neben
-Sammelkarten-Angebote auf **eBay.de** und **Kleinanzeigen** den **europäischen Marktwert**:
+Sammelkarten-Angebote auf **eBay.de**, **Kleinanzeigen**, **Vinted** und in **Karten-Shops** den **europäischen Marktwert**:
 
 - **Pokémon RAW:** Cardmarket-Preise (Trend, Ø 30/7 Tage, ab-Preis) über [TCGdex](https://tcgdex.dev), Karten auf DE/EN/JP
 - **One Piece RAW:** offizielle Cardmarket-Preisliste (täglich)
@@ -15,7 +15,8 @@ Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
 1. App **Userscripts** aus dem App Store installieren (kostenlos).
 2. Einstellungen → Apps → Safari → Erweiterungen → **Userscripts** einschalten und unter „Berechtigungen“ für
-   `ebay.de`, `kleinanzeigen.de` und `vinted.de` **erlauben** (oder „Andere Websites: Erlauben“).
+   `ebay.de`, `kleinanzeigen.de`, `vinted.de` und die Shops (siehe „Online-Shops“) **erlauben**
+   (am einfachsten „Andere Websites: Erlauben“).
 3. In Safari diese Adresse öffnen und im Userscripts-Menü (Puzzle-Symbol in der Adressleiste) **Installieren** tippen:
    `https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js`
 
@@ -56,6 +57,19 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   Direktabfrage auf Vinted 30 Tage ab (eBay selbst wird nicht pausiert) und zeigt den Ausweichweg
   **„eBay-Wert holen ▸“** wie auf Kleinanzeigen (Link lange drücken → „In neuem Tab öffnen“, danach zurückwischen).
 - Aus der Vinted-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl).
+
+## Online-Shops
+
+- Ausgewählt am 14.12.: **KaraCardz**, **Bayzing**, **Lotticards**, **Cardcat** (Slabs), **Gate to the Games**,
+  **Card-Corner**, **Cardcosmos**, **TRADER** (RAW) und **Yugimon**.
+- Eine Erkennung für alle: Shopify, JTL und WooCommerce. Die Artikelseite liest die eingebetteten Produktdaten
+  (Name, Preis, Marke), Listen die Produktkacheln (Preis wie angezeigt, ohne durchgestrichenen Altpreis).
+- Slabs und Topps wie auf Vinted: Die Artikelseite lädt den eBay-Wert selbst, in der Liste **„Verkaufswert laden ▸“**.
+  Weist eBay ab, ist die Direktabfrage für diesen Shop 30 Tage aus, Ausweichweg **„eBay-Wert holen ▸“**.
+- Shops führen viel anderes (Sealed, Zubehör, Magic, Yu-Gi-Oh!): Was keine erkannte Einzelkarte ist, bekommt kein
+  Etikett. Nennt der Titel nur den Namen („Alvida“), hilft die Produktadresse (…OP01-064…); bei Yugimon Set und
+  Sprache aus der Beschreibung („Abra – 054 aus Mega-Entwicklung“).
+- Weiterer Shop: Adresse an Claude schicken, dann kommt er in die Liste (`SHOPS` in `src/app.js` und `@match`).
 
 ## Kurzbefehl für die eBay-App (und Kleinanzeigen-/Vinted-App)
 
