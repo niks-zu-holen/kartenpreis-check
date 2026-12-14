@@ -1673,16 +1673,26 @@
     return null;
   }
   let shopKey = null;
+  // Produktdaten als Mikrodaten (itemprop, z. B. JTL bei Gate to the Games) statt JSON-LD
+  function mdPrice(md) {
+    const e = md.querySelector('[itemprop="price"]');
+    const v = e && (e.getAttribute('content') || e.textContent);
+    if (v == null) return null;
+    if (/^\s*\d+(\.\d+)?\s*$/.test(v)) return +v;
+    const pp = E.parsePrice(shopPrice(v + ' €'));
+    return pp ? pp.value : null;
+  }
   function shopItem() {
     const prod = ldProduct(), og = document.querySelector('meta[property="og:type"]');
-    if (!prod && !(og && /product/i.test(og.content))) return;
     const h1 = document.querySelector('h1');
+    const md = !prod && h1 ? h1.closest('[itemtype*="schema.org/Product"]') : null;
+    if (!prod && !md && !(og && /product/i.test(og.content))) return;
     const ogt = document.querySelector('meta[property="og:title"]');
     const title = ((prod && prod.name) || (h1 && h1.textContent) || (ogt && ogt.content) || '').replace(/\s+/g, ' ').trim();
     if (!title) return;
     const key = location.pathname + '|' + title;
     if (shopKey === key && document.querySelector('.kpc-item')) return;
-    const want = prod ? ldPrice(prod) : null;
+    const want = prod ? ldPrice(prod) : md ? mdPrice(md) : null;
     const val = e => (E.parsePrice(shopPrice(e.textContent)) || {}).value;
     const all = priceEls(document.body).filter(e => { const c = e.closest('header, footer, nav, aside, [class*="announcement"], ' + SHOP_CARDS); return !c || (h1 && c.contains(h1)); });
     const after = h1 ? all.filter(e => h1.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) : all;
