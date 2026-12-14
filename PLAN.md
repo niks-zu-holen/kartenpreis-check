@@ -196,7 +196,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.8.6–0.8.11 (Nutzer 14.12.: Ideen 1–5 umsetzen, dann gezielt genauste Tests aller Karten/Varianten, Gefundenes gleich
    breit mit optimieren): siehe README „Seit v0.8.6–0.8.11“.
    v0.9.0 (Nutzer 14.12.: SportsCardsPro-Preis per Klick übernehmen und zurück zu eBay, 5 Tage speichern): siehe README
-   „Seit v0.9.0“. 130point offen (Cloudflare-Prüfung, Seitenaufbau noch nicht gesehen).
+   „Seit v0.9.0“.
+   v0.9.5–0.9.8 (Nutzer 15.12.: 130point genauso übernehmen, Prüfung hat der Nutzer selbst bestätigt): siehe README
+   „Seit v0.9.5–0.9.8“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---

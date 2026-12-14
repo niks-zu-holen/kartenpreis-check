@@ -69,7 +69,19 @@ Seit v0.9.0–0.9.4 (14.12., Nutzer: manuelle SportsCardsPro-Abfrage direkt übe
   Rücksprung per `history.go` (Ausgangspunkt `base` = erste SportsCardsPro-Seite; keine Adresse öffnen, am iPhone startet
   sonst die eBay-App), `ext_back` lässt Zwischenseiten weiter zurückspringen. Etikett „SportsCardsPro x €“ wie ein eBay-Wert,
   wenig Daten außer bei „per day/week“ bzw. ≥ 3 „per month“; „Übernommenen Wert löschen“.
-- 130point: Seite steht hinter einer Cloudflare-Prüfung, die im Test-Browser nicht von selbst durchläuft → noch nicht eingebaut.
+
+Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
+- Link „130point: Verkäufe übernehmen ▸“ (selber Tab, `ext_job` mit `src:'130'` und Suchwörtern; bei Slabs + Grader und Note).
+  130point (neues `@match`, React-Seite, Suche ohne eigene Adresse): `p130Start` wartet den Seitenaufbau ab, trägt die Suche
+  über den nativen `value`-Setter + `input`-Ereignis ins Suchfeld ein und klickt „Search“ (eine Suche, wie von Hand).
+  `p130Cards` liest die Karten `a.group/card` (Titel `p`, Preis ohne Durchstreichung = echter Preis bei angenommenem
+  Preisvorschlag, Art, Datum „25 Nov 26“, Marktplatz); laufende Angebote ohne Datum zählen nicht. Liste gilt als fertig,
+  wenn sie 3-mal gleich ist. Gespeichert wird die ganze Liste (`p130:<Suche>`, 5 Tage, Euro per EZB); gefiltert und gerechnet
+  wird beim Angebot in `soldValue` mit denselben Regeln wie bei eBay (Karte, Note, Ausreißer, letzte 5, Preisfall).
+- Passt nichts: Seite bleibt offen und beobachtet die Liste (Suche ändern → neu lesen, ≤ 20 min); „Trotzdem alle übernehmen“
+  speichert `forced` (dann ungefiltert, Etikett „von Hand“). Hinweisfeld unten fest (oben liegt das Suchfeld; React baut
+  eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
+- Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
 Seit v0.8.6–0.8.11 (14.12., Nutzer-Entscheide zu den Verbesserungsideen 1–5 + zweiter, gezielter Chrome-Testlauf über
 Pokémon Reverse/1st Edition/Vintage, One Piece Alt Art/SP/Manga, Topps Chrome-Parallels/Autos/Serien):

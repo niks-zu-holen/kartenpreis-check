@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.9.4
+// @version      0.9.8
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -32,6 +32,8 @@
 // @match        https://www.whatnot.com/*
 // @match        https://www.sportscardspro.com/*
 // @match        https://sportscardspro.com/*
+// @match        https://130point.com/*
+// @match        https://www.130point.com/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM_xmlhttpRequest
 // @grant        GM.getValue
@@ -51,7 +53,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.9.4 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.8 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1393,7 +1395,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.9.4';
+  const VERSION = 'v0.9.8';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1410,6 +1412,7 @@
   const IS_WN = /(^|\.)whatnot\.com$/.test(location.hostname) || typeof KPC_TEST_WN !== 'undefined'; // Testseite
   // SportsCardsPro: nur zum Übernehmen eines Preises, den der Nutzer dort selbst aufruft (keine Etiketten, keine Abfragen)
   const IS_SCP = /(^|\.)sportscardspro\.com$/.test(location.hostname) || typeof KPC_TEST_SCP !== 'undefined'; // Testseite
+  const IS_130 = /(^|\.)130point\.com$/.test(location.hostname) || typeof KPC_TEST_130 !== 'undefined'; // Testseite
 
   // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
   const idb = (() => {
@@ -1543,7 +1546,7 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && !IS_WN && !IS_SCP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && !IS_WN && !IS_SCP && !IS_130 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
   const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : IS_SHOP ? SHOP[1] : IS_WN ? 'Whatnot' : location.hostname;
   // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
   // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen (am iPhone bestätigt) und die Online-Shops. Weist eBay ab,
@@ -1831,7 +1834,18 @@
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
     }
     const us = usInfo ? { ...stats(usHits), ...usInfo } : null;
-    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
+    // von 130point übernommene Verkäufe (Nutzer 15.12.): nur gespeichert, nie selbst abgefragt
+    let p130 = null;
+    if (!hits.some(h => !h.offer && !h.other) && (r.queries || []).length) {
+      const rec = await shared.get(p130Key(r.queries[0])).catch(() => null);
+      if (rec && rec.v && Date.now() - rec.t < SOLD_TTL) {
+        const ph = [];
+        for (const it of rec.v.items) if (rec.v.forced || filter(it.title)) add(ph, { ...it }); // forced: Nutzer hat die Liste bestätigt
+        if (!rec.v.forced) markOther(ph);
+        p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced: rec.v.forced };
+      }
+    }
+    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, p130, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -1999,8 +2013,14 @@
     injectCss();
     const body = h('div');
     const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, title), body);
-    (document.querySelector('#content, main') || document.body).prepend(box);
-    window.scrollTo(0, 0);
+    if (IS_130) { // React-Seite: eigene Ebene unten (oben liegt das Suchfeld), außerhalb des Seitenaufbaus (sonst baut die Seite sie wieder weg)
+      box.style.cssText = 'position:fixed;bottom:8px;left:8px;right:8px;z-index:2147483647;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:640px;margin:0 auto';
+      document.querySelectorAll('.kpc-ocr').forEach(x => x.remove());
+      document.documentElement.appendChild(box);
+    } else {
+      (document.querySelector('#content, main') || document.body).prepend(box);
+      window.scrollTo(0, 0);
+    }
     return (...kids) => body.replaceChildren(...kids.flat().filter(x => x != null && x !== false).map(x => x.nodeType ? x : h('div', null, x)));
   }
   // Zurück zum Angebot: im Verlauf so viele Schritte, wie das Skript seit dem Angebot auf SportsCardsPro gezählt hat;
@@ -2089,6 +2109,103 @@
     for (const x of hits) { x.tr.style.outline = '3px solid #1e8e3e'; x.tr.style.background = '#eaf7ee'; }
     say(head, hits.length ? `${hits.length} passende Karten (grün markiert): bitte die richtige antippen.` : 'Keine Karte passt eindeutig zum Angebot: bitte die richtige antippen oder die Suche oben anpassen.',
       `Danach liest das Skript den Preis für „${want.col}“ und springt zurück zum Angebot.`, backBtn);
+  }
+
+  // ───────────── 130point: Verkäufe übernehmen (Nutzer 15.12.) ─────────────
+  // 130point zeigt verkaufte Angebote (meist eBay.com) mit dem echten Preis, auch bei angenommenen Preisvorschlägen. Die Suche
+  // hat keine eigene Adresse: Das Skript trägt die Suchwörter in das Suchfeld der vom Nutzer geöffneten Seite ein (eine Suche,
+  // wie von Hand), liest die Treffer, speichert sie 5 Tage und springt zurück. Gezählt wird beim Angebot mit denselben Regeln
+  // wie bei eBay (gleiche Karte, Note, Ausreißer, letzte 5).
+  const p130Key = q => 'p130:' + normQ(q);
+  function p130Cards() { // Karten der Ergebnisliste: Titel, Preis (bei Preisvorschlag der angenommene), Art, Datum
+    const out = [];
+    for (const a of document.querySelectorAll('a')) {
+      if (!/group\/card/.test(a.className)) continue;
+      const leaves = [...a.querySelectorAll('*')].filter(e => !e.children.length && e.textContent.trim());
+      const dateEl = leaves.find(e => /^\d{1,2} [A-Za-z]{3} \d{2} \d{2}:\d{2}/.test(e.textContent.trim()));
+      if (!dateEl) continue; // „Similar Items for Sale“: laufende Angebote ohne Verkaufsdatum
+      const dm = /^(\d{1,2}) ([A-Za-z]{3}) (\d{2})/.exec(dateEl.textContent.trim()), mon = EN_MON[dm[2].toLowerCase()]; // „25 Nov 26“
+      const priceEl = leaves.find(e => /^[$€£]?\s?[\d.,]+\s?[A-Z]{3}$/.test(e.textContent.trim()) && getComputedStyle(e.parentElement).textDecorationLine !== 'line-through' && getComputedStyle(e).textDecorationLine !== 'line-through');
+      const was = leaves.find(e => e !== priceEl && /^[$€£]?\s?[\d.,]+\s?[A-Z]{3}$/.test(e.textContent.trim()));
+      const title = (a.querySelector('p') || {}).textContent;
+      const pm = priceEl && /([\d.,]+)\s?([A-Z]{3})$/.exec(priceEl.textContent.trim());
+      if (!title || !pm || mon == null) continue;
+      const kind = /best offer/i.test(a.innerText) ? 'Preisvorschlag angenommen' : /auction/i.test(a.innerText) ? 'Auktion' : /fixed price/i.test(a.innerText) ? 'Sofortkauf' : '';
+      out.push({ title: title.trim(), amount: parseFloat(pm[1].replace(/,/g, '')), cur: pm[2], kind, was: was ? was.textContent.trim() : null,
+        date: `${+dm[1]}. ${mon} 20${dm[3]}`, url: a.hostname ? a.origin + a.pathname : null, host: a.hostname.replace(/^www\./, '') });
+    }
+    return out;
+  }
+  let p130Run = 0; // nach Zurück/Vor (bfcache) läuft nur der neueste Durchgang
+  async function p130Start() {
+    const my = ++p130Run;
+    const back = await shared.get(EXT_BACK);
+    if (back && Date.now() - back < 20e3) { history.back(); return; } // auf dem Rückweg hier gelandet
+    let job = await shared.get(EXT_JOB);
+    if (!job || job.src !== '130' || Date.now() - job.at > 30 * 60e3) return; // nicht über das Etikett gekommen: nichts tun
+    if (/just a moment|nur einen moment/i.test(document.title)) return; // Sicherheitsprüfung: erledigt der Nutzer selbst
+    if (!job.base) { job = { ...job, base: history.length - 1, newTab: history.length === 1 }; await shared.set(EXT_JOB, job); }
+    // erst nach dem vollständigen Aufbau der Seite (React setzt Suchfeld und Inhalt beim Start zurück, Chrome-Test 15.12.)
+    if (document.readyState !== 'complete') await new Promise(res => { addEventListener('load', res, { once: true }); setTimeout(res, 15000); });
+    await new Promise(res => setTimeout(res, 1500));
+    const say = extBox('Kartenpreis-Check · Verkäufe übernehmen');
+    const head = h('div', { class: 'kpc-ocr-t' }, `„${job.t}“`);
+    const backBtn = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(EXT_JOB, null); if (!(await extBack(job))) say('Abgebrochen. Zurück zum Angebot: Zurück-Taste bzw. vom linken Rand wischen.'); } } }, 'Abbrechen, zurück');
+    const wait = async (fn, ms) => { for (let t = 0; t < ms && my === p130Run; t += 400) { const v = fn(); if (v) return v; await new Promise(res => setTimeout(res, 400)); } return null; };
+    if (!job.searched) {
+      say(head, `Suche „${job.words}“ wird eingetragen …`, backBtn);
+      const inp = await wait(() => [...document.querySelectorAll('input[type=text], input[type=search]')].find(i => /search/i.test(i.placeholder || '') && i.offsetParent), 15000);
+      if (!inp) return say(head, h('div', null, 'Suchfeld nicht gefunden. Bitte selbst suchen nach: ', h('b', null, job.words)), 'Danach liest das Skript die Verkäufe von selbst.', backBtn);
+      job = { ...job, searched: Date.now() }; await shared.set(EXT_JOB, job);
+      inp.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, job.words);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 300));
+      const btn = [...(inp.closest('form, div') || document).querySelectorAll('button')].find(b => /^search$/i.test(b.textContent.trim()))
+        || [...document.querySelectorAll('button')].find(b => /^search$/i.test(b.textContent.trim()) && b.offsetParent);
+      if (btn) btn.click(); else inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+    }
+    say(head, `Verkäufe zu „${job.words}“ werden gelesen …`, backBtn);
+    const fx = await fxRates().catch(() => null);
+    if (!fx) return say(head, 'Wechselkurs der EZB gerade nicht ladbar, bitte gleich noch einmal versuchen.', backBtn);
+    const r = E.analyze(job.t, { hint: { game: job.g || 'topps' } });
+    const fits = E.soldFilter(r.p, r.pokemon);
+    const toItems = cards => cards.map(c => {
+      const rate = c.cur === 'EUR' ? 1 : fx.rates[c.cur];
+      return rate ? { title: c.title, price: Math.round(c.amount / rate * 100) / 100, date: c.date, url: c.url,
+        orig: `${c.amount.toLocaleString('de-DE')} ${c.cur}${c.kind ? ' · ' + c.kind : ''}${c.was && c.kind === 'Preisvorschlag angenommen' ? ` (Angebot war ${c.was})` : ''}${c.host && c.host !== 'ebay.com' ? ' · ' + c.host : ''}` } : null;
+    }).filter(Boolean);
+    const curWords = () => { const i = [...document.querySelectorAll('input[type=text], input[type=search]')].find(x => /search/i.test(x.placeholder || '') && x.offsetParent); return (i && i.value.trim()) || job.words; };
+    const save = async (items, n, forced) => {
+      await shared.set(p130Key(job.q), { t: Date.now(), v: { items, words: curWords(), fx: fx.date, usd: fx.rates.USD, read: items.length, forced: !!forced } });
+      await shared.set(EXT_JOB, null);
+      await shared.set('holen_done', Date.now());
+      const done = h('div', null, h('b', null, `Gespeichert ✓ ${items.length} Verkäufe gelesen, ${forced ? 'alle übernommen (von dir bestätigt)' : `${n} passen zum Angebot (gleiche Karte und Note)`}.`));
+      say(head, done, 'Zurück zum Angebot …');
+      setTimeout(async () => { if (!(await extBack(job))) say(head, done, 'Zurück zum Angebot: Zurück-Taste bzw. vom linken Rand wischen (neuer Tab: Tab schließen). Dort steht der Wert am Etikett.'); }, 1500);
+    };
+    // Liste beobachten: fertig aufgebaut (3-mal gleich), passende Verkäufe → speichern und zurück. Passt keiner, bleibt die Seite
+    // offen: Ändert der Nutzer die Suche oben, wird die neue Liste von selbst gelesen (höchstens 20 Minuten).
+    let last = '', same = 0, lastSig = null, empty = 0;
+    for (let i = 0; i < 1500; i++) {
+      await new Promise(res => setTimeout(res, 800));
+      if (my !== p130Run) return; // Seite neu gestartet (Zurück/Vor)
+      if (i % 5 === 4) { const j = await shared.get(EXT_JOB); if (!j || j.at !== job.at) return; } // abgebrochen
+      const c = /^\/search/.test(location.pathname) ? p130Cards() : [];
+      const sig = c.map(x => x.title + x.amount).join('|');
+      same = sig && sig === last ? same + 1 : 0; last = sig;
+      if (!c.length) {
+        if (++empty === 30 && lastSig === null) say(head, h('div', { class: 'kpc-warn' }, 'Keine verkauften Angebote gefunden. Suche oben anpassen (z. B. ohne Nummer): Das Skript liest die neue Liste von selbst.'), backBtn);
+        continue;
+      }
+      if (same < 3 || sig === lastSig) continue;
+      lastSig = sig;
+      const items = toItems(c), n = items.filter(it => fits(it.title)).length;
+      if (n) return save(items, n, false);
+      const force = h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); save(items, 0, true); } } }, `Trotzdem alle ${items.length} übernehmen`);
+      say(head, h('div', { class: 'kpc-warn' }, `${items.length} Verkäufe gelesen, aber keiner passt genau zum Angebot (gleiche Karte und Note). Suche oben anpassen – das Skript liest die neue Liste von selbst – oder alle übernehmen, wenn die Liste sicher stimmt.`), force, ' ', backBtn);
+    }
   }
 
   // ───────────── Bewertung eines Angebots ─────────────
@@ -2315,7 +2432,8 @@
       const withMan = async s => { if (s && !s.n && p.game === 'topps') s.man = await manGet(r).catch(() => null); return s; };
       const recheckMan = async () => {
         const m = await manGet(r).catch(() => null);
-        if (!m) return;
+        const pr = !m && await shared.get(p130Key(r.queries[0])).catch(() => null);
+        if (!m && !(pr && pr.v && Date.now() - pr.t < 60e3)) return;
         waiting.delete(recheckMan);
         const s = await soldValue(r, true).catch(() => null);
         if (s) show(await withMan(s), false);
@@ -2373,8 +2491,9 @@
             t.auto ? 'auto' : null].filter(Boolean).join(' ');
           const enc = encodeURIComponent(words);
           const scpUrl = `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`;
+          const words130 = p.grading && p.grading.firm && p.grading.grade != null ? `${words} ${p.grading.firm} ${String(p.grading.grade)}` : words; // 130point: Verkäufe mit Note
           const copy = () => { try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ } };
-          return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“. „SportsCardsPro: Preis übernehmen“ öffnet die Seite hier, wählt die passende Karte (sonst antippen), liest den Preis für ${slabLabel(p) === 'Topps' ? 'ungegradet' : slabLabel(p)} und springt zurück: der Wert steht dann 5 Tage am Etikett.`),
+          return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“. „SportsCardsPro: Preis übernehmen“ öffnet die Seite hier, wählt die passende Karte (sonst antippen), liest den Preis für ${slabLabel(p) === 'Topps' ? 'ungegradet' : slabLabel(p)} und springt zurück. „130point: Verkäufe übernehmen“ sucht dort, liest die Verkäufe (echte Preise auch bei Preisvorschlägen) und springt zurück. Die Werte stehen dann 5 Tage am Etikett.`),
             h('div', { class: 'kpc-links' },
               s.us ? null : h('a', { href: usSoldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay.com (USA)'),
               h('a', { href: scpUrl, on: { click: async ev => { // im selben Tab: Preis dort auslesen, dann zurück (Nutzer 14.12.)
@@ -2384,7 +2503,12 @@
                 waiting.add(recheckMan);
                 location.href = scpUrl;
               } } }, 'SportsCardsPro: Preis übernehmen ▸'),
-              h('a', { href: 'https://130point.com/sales/', target: '_blank', rel: 'noopener', on: { click: copy } }, '130point (Suchwörter kopiert)'),
+              h('a', { href: 'https://130point.com/', on: { click: async ev => { // im selben Tab: Suche dort eintragen, Verkäufe lesen, zurück (Nutzer 15.12.)
+                stop(ev); copy();
+                await shared.set(EXT_JOB, { src: '130', q: r.queries[0], t: L.title, g: p.game, words: words130, at: Date.now() });
+                waiting.add(recheckMan);
+                location.href = 'https://130point.com/';
+              } } }, '130point: Verkäufe übernehmen ▸'),
               p.grading && p.grading.firm === 'PSA' ? h('a', { href: `https://www.psacard.com/auctionprices/search?q=${enc}`, target: '_blank', rel: 'noopener' }, 'PSA-Auktionspreise (mit PSA-Konto)') : null)];
         };
         const US_TXT = {
@@ -2407,6 +2531,22 @@
         ebayState().then(st => { const n = st.times.filter(t => Date.now() - t < H).length; budget.textContent = ` · eBay-Abfragen in der letzten Stunde: ${n} von ${EBAY_PER_HOUR}`; }).catch(() => {});
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand: ${new Date(s.at).toLocaleDateString('de-DE')} ${clock(s.at)} (gespeichert für 5 Tage)` : 'Gespeicherter Wert', budget, ' ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
+        if (!s.n && s.p130 && s.p130.n) { // Verkäufe von 130point, vom Nutzer übernommen (Nutzer 15.12.): echte Preise, auch bei Preisvorschlägen
+          const u = s.p130, v = E.verdict(offerVal, u.value), few = u.n < 3, b = buy(few ? Math.min(u.value, u.min) : u.value);
+          const day = u.fx ? u.fx.split('-').reverse().join('.') : '';
+          const range = u.n > 1 && eur(u.min) !== eur(u.max) ? `${eur(u.min)}–\u2060${eur(u.max)}\u00a0€` : null;
+          const del = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(p130Key(r.queries[0]), null); s.p130 = null; show(s, true); } } }, 'Übernommene Verkäufe löschen');
+          return openSet(colorFor(v, b, few, u.mixed),
+            [`${label} · `, h('b', null, `130point ${fmt(u.value)}`), ` (${u.n})`, u.forced ? ' · von Hand' : '', few ? ' · wenig Daten' : '', u.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+              sub([sellerTxt, range, u.mixed ? 'Nr. unklar' : null, u.newest ? `neuester ${ago(u.newest)}` : null, pctSub(v), b && b.sub])],
+            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · Durchschnitt der letzten ${u.n} Verkäufe laut 130point${few ? ' (wenig Daten)' : ''}, übernommen am ${new Date(u.at).toLocaleDateString('de-DE')} um ${clock(u.at)}`),
+              h('div', { class: 'kpc-note' }, `Echte Verkaufspreise, auch bei angenommenen Preisvorschlägen, meist von eBay.com (USA). Dollar umgerechnet mit dem EZB-Kurs${day ? ' vom ' + day : ''}${u.usd ? ` (1 € = ${String(u.usd).replace('.', ',')} $)` : ''}, ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer.`),
+              h('div', { class: 'kpc-note' }, `Suche dort: „${u.words}“, ${u.read} Verkäufe gelesen${u.forced ? ', alle von dir übernommen (nicht vom Skript geprüft)' : ''}${u.total > u.n ? `, ${u.total} ${u.forced ? 'gezählt' : 'passende'}, gezählt die ${u.n} neuesten` : ''}.`),
+              h('div', null, `Spanne ${fmt(u.min)} – ${fmt(u.max)}${u.newest ? `, neuester Verkauf ${ago(u.newest)}` : ''}`), mixedNote(u.mixed), u.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${u.drop.n} ältere Verkäufe lagen bei ${fmt(u.drop.min)} – ${fmt(u.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null, h('table', null, rows(u.items)),
+              ...shipNote, b && b.panel,
+              h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'Suche auf eBay.de')),
+              usNote, extLinks(), h('div', { class: 'kpc-note' }, del), stand, footer(`Suche „${s.query}“`)]);
+        }
         if (!s.n && s.man) { // Preis von SportsCardsPro, vom Nutzer übernommen (Nutzer 14.12.): wie ein eBay-Wert, deutlich als US-Quelle markiert
           const m = s.man, v = E.verdict(offerVal, m.eur);
           const few = !(/per\s*(day|week)/i.test(m.vol || '') || /([3-9]|\d{2,})\s*sales?\s*per\s*month/i.test(m.vol || ''));
@@ -2486,7 +2626,7 @@
       const saved = await withMan(await soldValue(r, true).catch(() => null));
       const off = !EBAY_LIKE && DIRECT_SITE ? await offsiteOff() : null;
       const canAsk = EBAY_LIKE || (DIRECT_SITE && !off);
-      if (saved && (saved.man || (!saved.ersatzMissing && !saved.usMissing) || !canAsk)) return show(saved, false);
+      if (saved && (saved.man || (saved.p130 && saved.p130.n) || (!saved.ersatzMissing && !saved.usMissing) || !canAsk)) return show(saved, false);
       // fremde Seite ohne Direktabfrage (Kleinanzeigen) bzw. Direktabfrage abgewiesen: Wert über einen eBay-Tab holen
       if (!canAsk) return showHolen(off, false);
       // Artikelseite (eBay, Vinted): automatisch laden (gedrosselt); Suchlisten: nur per Antippen
@@ -3092,6 +3232,7 @@
   const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
   function start() {
     if (IS_SCP) { scpStart().catch(e => extBox('Kartenpreis-Check · Preis übernehmen')('Fehler: ' + (e && e.message || e))); return; }
+    if (IS_130) { p130Start().catch(e => extBox('Kartenpreis-Check · Verkäufe übernehmen')('Fehler: ' + (e && e.message || e))); return; }
     shared.get(EXT_BACK).then(b => { if (b) shared.set(EXT_BACK, null); }).catch(() => {}); // Rücksprung angekommen
     if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { // eBay-Sperrseite: nichts weiter abfragen
       ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40));
@@ -3103,12 +3244,13 @@
       holenStart(html).catch(e => holenBox()('Fehler: ' + (e && e.message || e)));
     }
     if (IS_EBAY && /^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
-    if (shared.clean) setTimeout(() => shared.clean(['sold:', 'ship:', 'man:'], SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte und Versand aufräumen
+    if (shared.clean) setTimeout(() => shared.clean(['sold:', 'ship:', 'man:', 'p130:'], SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte und Versand aufräumen
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   // Seite aus dem Zwischenspeicher des Browsers (Zurück): auf SportsCardsPro ggf. weiter zurück, sonst Rücksprung angekommen
   window.addEventListener('pageshow', ev => {
     if (!ev.persisted) return;
+    if (IS_130) { document.querySelectorAll('.kpc-ocr').forEach(x => x.remove()); p130Start().catch(() => {}); return; }
     if (IS_SCP) { // zurück zur Liste: Hinweis neu aufbauen (Chrome-Test 14.12.: stand noch „wird geöffnet …“)
       document.querySelectorAll('.kpc-ocr').forEach(x => x.remove());
       scpStart().catch(() => {});
