@@ -142,6 +142,17 @@ const FAELLE = [
     ['Charizard 4/102 Base Set Holo SGC 10 Pristine Gold Label', true],
     ['Charizard 4/102 Base Set Holo SGC 10 Gem Mint', false],
   ]],
+  // iPhone 14.12.: „Celebi“ ist kein Nachdruck-Wort („celeb…“), Vivid Voltage ≠ Shining Celebi aus der Classic Collection
+  ['Pokémon TCG Celebi 009/185 Vivid Voltage Amazing Rare Holo Englisch PSA 9', 'pokemon', [
+    ['Celebi 009/185 Amazing Rare Vivid Voltage PSA 9 Mint', true],
+    ['2020 Pokemon SWSH Vivid Voltage Celebi #009 PSA 9', true],
+    ['2026 POKEMON 30C EN-30TH CELEBRATION CLASSIC COLLECTION SHINING CELEBI PSA 9', false],
+    ['2026 Pokemon 30th Celebration Shining Celebi 106/105 Classic Collection PSA 9', false],
+  ]],
+  ["Iono's Wattrel 232/Sv-p Scarlet Violet Promo Japanisch Mint PSA 9", null, [
+    ["Iono's Wattrel 232/SV-P Japanese Promo PSA 9", true],
+    ["Iono's Wattrel 232/SV-P Japanese Promo PSA 10", false],
+  ]],
   // Japanische Sets ohne Kartenliste bei TCGdex (14.12.): Karte über Set + Nummer + Namen aus dem Titel
   ['PSA 10 Nachtara VMAX SA 095/069 S6a Japanisch', 'pokemon', [
     ['Umbreon VMAX 095/069 SA Eevee Heroes Japanese PSA 10', true],

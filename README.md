@@ -23,6 +23,12 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.4 (14.12., iPhone-Bilder):
+- „Celebi“ galt als „Celebration“ (Nachdruck) → Vivid Voltage 009/185 wurde zur Shining Celebi der Classic Collection.
+- Ohne „Pokémon“ im Titel und ohne Suchbegriff: Pokémon-Name (jetzt alle Arten, auch ohne ex/V-Karte) + Kartennummer
+  oder Set-Kürzel genügt; „232/SV-P“ allein zeigt schon Pokémon an.
+- eBay-Suche mit der Nummer wie im Titel gedruckt („celebi 009“, „009/185“ statt „9/185“).
+
 Seit v0.7.3 (14.12.):
 - **Japanische Sets ohne Kartenliste** bei TCGdex (80 von 204, z. B. S6a Eevee Heroes, S4a Shiny Star V, S7R, S8a, CP6;
   Promo-Reihen S-P/SM-P/XY-P/BW-P fehlen ganz): Set über Kürzel, englischen Set-Namen (Tabelle `JP_SET_EN` in

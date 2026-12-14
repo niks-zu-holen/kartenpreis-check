@@ -485,6 +485,12 @@
   }
 
   async function evaluate(L, ui) {
+    // ohne Spiel-Hinweis (eBay-Suche „PSA 9“, iPhone 14.12.: „Iono's Wattrel 232/Sv-p … PSA 9“ ohne Etikett):
+    // steht ein Pokémon-Name im Titel, als Pokémon versuchen (schwacher Hinweis wie bei Whatnot)
+    if (!(L.hint && L.hint.game) && !E.parse(L.title).game) {
+      const db = await pokemonDb().catch(() => null);
+      if (db && E.pokemonNamed(L.title, db) && E.cardLike(L.title, db)) L.hint = { game: 'pokemon', weak: true };
+    }
     let offer = E.parsePrice(L.priceText);
     if (!offer && L.foreignText) offer = await foreignOffer(L.foreignText);
     const ship = E.parsePrice(L.shipText);

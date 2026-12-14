@@ -59,6 +59,7 @@
     if (/\btopps\b/.test(n)) return 'topps';
     if (/one\s*piece|\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/.test(n)) return 'onepiece';
     if (/\bpokemon(kart\w*|cards?)?\b|\bpkmn\b|\bptcg\b/.test(n)) return 'pokemon';
+    if (/(?:^|[^a-z0-9])\d{1,3}\s*\/\s*(sv|s|sm|xy|bw|m)\s?-?\s?p(?![a-z0-9])/.test(n)) return 'pokemon'; // „232/SV-P“ (japanische Promo)
     if (opSplit(n)) return 'onepiece'; // „Monkey D. Luffy #109 | OP07 | PSA 9“ (Set und Nummer getrennt, 14.12.)
     if (hint) return hint;
     if (/\b[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}\d{2,3}\b/.test(n)) return 'pokemon';
@@ -255,7 +256,8 @@
   const CODE_STOP = new Set(['ex', 'mew', 'go', 'sc', 'll', 'ds', 'mf', 'mc', 'm', 's', 'pr', 'np', 'bs', 'e', 'v', 'pop', 'cel', 'dp', 'tg', 'gg', 'rc', 'sv', 'svk', 'svp', 'mep', 'dex', 'mega']);
   // Nachdrucke alter Karten mit Originalnummer (Celebrations 2021, 30 Jahre 2026)
   const CLASSIC_RE = /classic\s*coll\w*|clsc\.?\s*coll\w*|klassische\s*(sammlung|kollektion)/;
-  const REPRINT_WORD = /\bceleb\w*|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
+  // „celeb…“ ohne „Celebi“ (iPhone 14.12.: Celebi 009/185 Vivid Voltage landete bei Shining Celebi aus der Classic Collection)
+  const REPRINT_WORD = /\bceleb(?:rations?)?\b|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
   const REPRINT_RE = new RegExp(CLASSIC_RE.source + '|' + REPRINT_WORD.source);
   const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b|\bceleb\b|\b25\s*jahre\b/;
   // Gesamtzahlen aus „Nummer/Gesamt“; ohne Notenangaben („9.5/10“) und Grader („10/CGC10“)
@@ -342,10 +344,23 @@
       for (const ws of per) for (const w of ws) add(w);
       const one = per.filter(x => x.length === 1).map(x => x[0]); // nur eindeutige Namen verknüpfen
       for (const a of one) for (const b of one) if (a !== b) add(a, b);
+      // japanische Karten tragen den Artnamen aus PokéAPI (EN/DE, ein Wort): so kennt das Verzeichnis auch Pokémon ohne
+      // ex/V-Karte („Bulbasaur“, „Wattrel“; iPhone 14.12.)
+      if (s.g === 'j' && c[2] && /^[A-Za-zÀ-ÿ'.-]{4,}$/.test(c[2])) {
+        const en = words(c[2]).join(''), de = c[3] && /^[A-Za-zÀ-ÿ'.-]{4,}$/.test(c[3]) ? words(c[3]).join('') : null;
+        if (!SPECIES_STOP.has(en)) { add(en, de); if (de && de !== en && !SPECIES_STOP.has(de)) add(de, en); }
+      }
     }
     return db.species = idx;
   }
   function pokemonNamed(title, db) { const idx = speciesIndex(db); return words(title).some(t => idx.has(t)); }
+  // sieht nach einer Karte aus: Nummer („009/185“, „232/SV-P“, „#133“) oder ein Set-Kürzel („MEG“, „s4a“); damit nicht jede
+  // „Golem-Statue“ als Pokémon gilt
+  function cardLike(title, db) {
+    const n = norm(title);
+    return /(?:^|[^a-z0-9])[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}[\d-]*[a-z\d]{1,3}(?![a-z0-9])|#\s?\d{1,3}\b/.test(n)
+      || words(title).some(t => db.byCode.has(t) && !CODE_STOP.has(t));
+  }
   // Pokémon-Namen im Titel, je mit Gegenstück: [["electivire", "elevoltek"], …]
   function speciesOf(title, db) { const idx = speciesIndex(db); return [...new Set(words(title).filter(t => idx.has(t)))].map(t => [...idx.get(t)]); }
 
@@ -713,8 +728,10 @@
     const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     if (p.game === 'pokemon' && match && match.ok) {
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
-      const num = match.card.localId; // wie gedruckt („023“, „SM211“, „TG03“)
-      const den = match.set.total && /^\d+$/.test(match.card.localId) ? `${match.card.localId}/${String(match.set.total).padStart(match.card.localId.length, '0')}` : null;
+      // wie gedruckt („023“, „SM211“, „TG03“): steht die Nummer im Titel mit führenden Nullen („009/185“), diese Form
+      // (TCGdex führt manche Sets als „9“, iPhone 14.12. Celebi 009/185)
+      const num = p.w.find(t => /\d/.test(t) && t.length > match.card.localId.length && normId(t) === normId(match.card.localId)) || match.card.localId;
+      const den = match.set.total && /^\d+$/.test(num) ? `${num}/${String(match.set.total).padStart(num.length, '0')}` : null;
       const qs = [];
       if (match.set.classic) {
         for (const k of (match.set.released || '') >= '2026' ? ['classic collection', '30th'] : ['celebrations', 'classic collection']) {
@@ -747,7 +764,7 @@
     }
     // unbekannt: Titel ohne Füllwörter
     const keep = p.w.filter(t => !TOPPS_VOCAB.has(t) && !GRADERS[t] && !NEG.has(t) && !GRADE_FILL.has(t) && !isGrade(t) && !/^\d{5,}$/.test(t) &&
-      !['pokemon', 'tcg', 'karte', 'card', 'game', 'japanisch', 'japanese', 'deutsch', 'englisch', 'english', 'jp', 'jap', 'cert', 'pop', 'vintage', 'swirl', 'bandai', 'one', 'piece'].includes(t));
+      !['pokemon', 'tcg', 'karte', 'card', 'game', 'mit', 'with', 'und', 'and', 'japanisch', 'japanese', 'deutsch', 'englisch', 'english', 'jp', 'jap', 'cert', 'pop', 'vintage', 'swirl', 'bandai', 'one', 'piece'].includes(t));
     // Pokémon-Name zuerst und doppelte Wörter weg (iPhone 14.12.: „Vstar Universe Fa/Electivire Vstar Universe“ ergab
     // „sword shield vstar universe fa“ ohne Electivire); „Sword & Shield“ / „Scarlet & Violet“ sind nur die Ära
     const era = new Set([...(/\bsword\s*(?:&|and|und)?\s*shield\b/.test(p.n) ? ['sword', 'shield'] : []), ...(/\bscarlet\s*(?:&|and|und)?\s*violet\b/.test(p.n) ? ['scarlet', 'violet'] : [])]);
@@ -943,6 +960,6 @@
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
-    soldQueries, soldFilter, pokemonNamed, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
+    soldQueries, soldFilter, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });
