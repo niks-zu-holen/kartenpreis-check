@@ -82,7 +82,7 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
 - Kein Vergleich bei **Startpreisen von Live-Auktionen** („Vorabgebot in der App“, in Listen 1 €) und bei Preisen in
   Yen: Dann steht nur der Marktwert da.
 - Whatnot führt auch Sport, Magic und vieles mehr: Steht „Pokémon“ nicht im Titel, gibt es ein Etikett nur, wenn die
-  Karte im Katalog gefunden wird. Sealed und Unbekanntes bleiben ohne Etikett.
+  Karte im Katalog gefunden wird oder ein Pokémon-Name drinsteht („PSA10 - Pikachu Munch (SM 288)“). Sealed und Unbekanntes bleiben ohne Etikett.
 - Aus der Whatnot-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl, noch nicht getestet).
 
 ## Kurzbefehl für die eBay-App (und Kleinanzeigen-/Vinted-/Whatnot-App)

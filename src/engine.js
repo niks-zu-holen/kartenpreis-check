@@ -253,6 +253,21 @@
     return db;
   }
 
+  // Pokémon-Namen aus dem Katalog (das Wort vor „ex/GX/V/VMAX …“: „Pikachu V“, „Glurak-ex“): erkennt Pokémon-Karten
+  // ohne „Pokémon“ im Titel (Whatnot führt auch Sport und Magic). Allgemeine Wörter aus Paradox-Namen zählen nicht.
+  const SPECIES_STOP = new Set(['bolt', 'moon', 'fire', 'tail', 'wake', 'tusk', 'long', 'hands', 'leaves', 'thorns', 'mane', 'moth',
+    'treads', 'crown', 'boulder', 'valiant', 'bonnet', 'wing', 'shocks', 'jugulis', 'bundle', 'toro', 'king', 'queen', 'star', 'baby']);
+  function pokemonNamed(title, db) {
+    if (!db.species) {
+      db.species = new Set();
+      for (const s of db.sets) for (const c of s.k) for (const nm of [c[1], c[2]]) {
+        const w = words(nm || '');
+        for (let i = 1; i < w.length; i++) if (/^(ex|gx|v|vmax|vstar|break|prime|lv)$/.test(w[i]) && w[i - 1].length >= 3 && !/\d/.test(w[i - 1]) && !SPECIES_STOP.has(w[i - 1])) db.species.add(w[i - 1]);
+      }
+    }
+    return words(title).some(t => db.species.has(t));
+  }
+
   function nameScore(names, wset, n) {
     let best = null;
     const nc = n.replace(/[^a-z0-9]/g, ''); // „Wasser-Energie“ ↔ „Wasserenergie“
@@ -699,6 +714,6 @@
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
-    soldQueries, soldFilter, median, verdict, COND_FACTOR, COND_LABEL,
+    soldQueries, soldFilter, pokemonNamed, median, verdict, COND_FACTOR, COND_LABEL,
   };
 });

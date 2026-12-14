@@ -518,7 +518,8 @@
     if (r.queries && r.queries.length) {
       // Shops: nicht zugeordnete RAW-Karten sind oft Sealed/Sonstiges → in Listen still, auf der Artikelseite nur auf Antippen
       // unsicher: RAW ohne Cardmarket-Treffer; oder Pokémon nur vermutet (Whatnot ohne „Pokémon“ im Titel) und keine Karte gefunden
-      const unsure = L.quiet && ((!p.grading && p.game !== 'topps') || (L.hint && L.hint.weak && p.game === 'pokemon' && !(r.pokemon && r.pokemon.ok)));
+      const unsure = L.quiet && ((!p.grading && p.game !== 'topps') || (L.hint && L.hint.weak && p.game === 'pokemon' && !(r.pokemon && r.pokemon.ok)
+        && !(ctx.pokemonDb && E.pokemonNamed(L.title, ctx.pokemonDb))));
       if (unsure && L.mode !== 'item') return ui.remove();
       const label = slabLabel(p);
       const soldLink = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay ansehen'));
