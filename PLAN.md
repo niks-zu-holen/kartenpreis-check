@@ -167,6 +167,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    EZB-Kurs. test_verkauf 105/105, test_titel: Pokémon erkannt 56 → 58, One Piece 27 → 29.
    v0.7.4 (iPhone-Bilder 14.12.): Celebi ≠ Celebration, Pokémon ohne „Pokémon“ im Titel (Name + Nummer/Kürzel),
    gedruckte Nummer in der Suche. test_verkauf 111/111.
+   v0.7.5 (Nutzer 14.12.: „Maximal-Gebotsangabe, dass wir noch in unserer Range sind“): max. Gebot/Preis =
+   80 % Marktwert − Versand (Vinted: − Käuferschutz), in Zeile 2 und den Details (dort auch 75 %).
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

@@ -23,6 +23,11 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.5 (14.12.):
+- **max. Gebot** (Auktion) bzw. **max. Preis** im Etikett: höchstens so viel bieten/zahlen, dass Preis + Versand
+  (Vinted: + Käuferschutz 5 % + 0,70 €) noch ≤ 80 % des Marktwerts; Details mit dem Wert für 75 %. Kostenloser
+  Versand in eBay-Listen wird als 0 € gerechnet.
+
 Seit v0.7.4 (14.12., iPhone-Bilder):
 - „Celebi“ galt als „Celebration“ (Nachdruck) → Vivid Voltage 009/185 wurde zur Shining Celebi der Classic Collection.
 - Ohne „Pokémon“ im Titel und ohne Suchbegriff: Pokémon-Name (jetzt alle Arten, auch ohne ex/V-Karte) + Kartennummer

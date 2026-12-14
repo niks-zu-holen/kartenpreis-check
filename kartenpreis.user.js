@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.7.4
+// @version      0.7.5
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -48,7 +48,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.7.4 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.5 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1021,7 +1021,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.7.4';
+  const VERSION = 'v0.7.5';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1520,6 +1520,7 @@
     const offerVal = offer && !offer.range ? offer.value : null;
     const tag = L.auction ? ' (Gebot)' : L.vb ? ' (VB)' : ''; // Auktion bzw. Kleinanzeigen-Verhandlungsbasis
     const fee = E.parsePrice(L.feeText);
+    const freeShip = !ship && /kostenlos|gratis|free/i.test(L.shipText || '');
     const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand ${fmt(offerVal + ship.value)}`) : null,
       fee && !fee.range && offerVal && fee.value > offerVal ? h('div', { class: 'kpc-note' }, `Verglichen wird der Artikelpreis. Mit Vinted-Gebühr (Käuferschutz) zahlst du ${fmt(fee.value)}, dazu kommt der Versand.`) : null,
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
@@ -1532,14 +1533,28 @@
       if (!value) return null;
       const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
       const withFee = fee && !fee.range && offerVal != null && fee.value > offerVal; // Vinted: Preis mit Käuferschutz
-      const shipVal = ship && !ship.range ? ship.value : null;
+      const shipVal = ship && !ship.range ? ship.value : freeShip ? 0 : null;
       const total = offerVal == null ? null : (withFee ? fee.value : offerVal) + (shipVal || 0);
       const ok = total != null && total <= hi;
       const what = (withFee ? 'Preis mit Käuferschutz' : L.auction ? 'Aktuelles Gebot' : 'Angebot') + (shipVal != null ? ' + Versand' : ' (Versand nicht bekannt)');
+      // Höchstgebot bzw. Höchstpreis (Nutzer 14.12.): so viel darf man höchstens bieten/zahlen, damit Preis + Versand
+      // (Vinted: + Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze bleibt
+      const vinted = withFee && Math.abs(offerVal * 1.05 + 0.7 - fee.value) < 0.1;
+      const net = limit => { const v = limit - (shipVal || 0); return Math.max(0, withFee ? (vinted ? (v - 0.7) / 1.05 : v * offerVal / fee.value) : v); };
+      const maxHi = net(hi), maxLo = net(lo);
+      const word = L.auction ? 'Gebot' : 'Preis';
+      const showMax = L.auction || shipVal != null || withFee;
+      const maxSub = showMax ? `max.\u00a0${word}\u00a0${Math.floor(maxHi + 0.005).toLocaleString('de-DE')}\u00a0€${shipVal == null ? ' abzgl.\u00a0Versand' : ''}` : null;
+      const extra = [shipVal ? `${fmt(shipVal)} Versand` : shipVal === 0 ? 'kostenlosem Versand' : null, withFee ? 'Käuferschutz' : null].filter(Boolean);
+      const over = L.auction && offerVal != null && offerVal > maxHi;
       return {
-        sub: `Ankauf bis ${Math.floor(lo).toLocaleString('de-DE')}–\u2060${Math.floor(hi).toLocaleString('de-DE')}\u00a0€`, // kein Umbruch in der Spanne
+        sub: [`Ankauf bis ${Math.floor(lo + 0.005).toLocaleString('de-DE')}–\u2060${Math.floor(hi + 0.005).toLocaleString('de-DE')}\u00a0€`, maxSub].filter(Boolean).join(' · '), // kein Umbruch in der Spanne
         mark: ok ? [' · ', h('span', { class: 'kpc-ok' }, '✓ lohnt')] : null,
         panel: [h('div', { class: 'kpc-buy' }, h('b', null, 'Ankauf: '), `bis ${fmt(lo)} – ${fmt(hi)} (${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert)`),
+          showMax ? h('div', { class: 'kpc-buy' }, h('b', null, `Max. ${word}: `), `${fmt(maxHi)} (für ${ANKAUF[0] * 100} %: ${fmt(maxLo)})`) : null,
+          showMax ? h('div', { class: 'kpc-note' }, shipVal == null
+            ? `${word}${withFee ? ' + Käuferschutz' : ''} höchstens ${fmt(hi)}, davon geht noch der Versand ab (nicht bekannt).`
+            : `${word}${extra.length ? ' mit ' + extra.join(' und ') : ''} ergibt höchstens ${fmt(hi)} (${ANKAUF[1] * 100} % vom Marktwert).${over ? ' Das aktuelle Gebot liegt schon darüber.' : ''}`) : null,
           total != null ? h('div', { class: 'kpc-note' }, `${what}: ${fmt(total)} = ${Math.round(total / value * 100)} % vom Marktwert → ${ok ? 'lohnt für den Ankauf ✓' : 'über der Ankauf-Grenze'}`) : null],
       };
     };
@@ -1777,7 +1792,7 @@
       if (!t || !pr) continue;
       const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
       if (!title || /Shop on eBay/i.test(title)) continue;
-      const ship = [...li.querySelectorAll('span')].map(s => s.textContent).find(x => /(Lieferung|Versand)/.test(x) && /(EUR|€)\s?\d/.test(x));
+      const ship = [...li.querySelectorAll('span')].map(s => s.textContent).find(x => /(Lieferung|Versand)/.test(x) && (/(EUR|€)\s?\d/.test(x) || /kostenlos/i.test(x)));
       const anchor = pr.closest('.su-item-card__price-container, .s-item__details, .s-card__attribute-row') || pr;
       const auction = /\b\d+\s*Gebote?\b/.test(li.textContent);
       const L = { title, priceText: pr.textContent, shipText: ship || null, anchor, mode: 'list', hint, auction };
