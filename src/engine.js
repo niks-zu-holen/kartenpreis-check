@@ -108,7 +108,13 @@
   const GRADE_FILL = new Set(['grade', 'graded', 'gem', 'mint', 'gm', 'mt', 'pristine', 'black', 'label', 'perfect', 'note']);
   const isGrade = t => /^(10|[1-9](\.5)?)$/.test(t);
 
+  // keine echte Note (iPhone 15.12.: „PSA 10 Kandidat“ für 19,50 € zählte als PSA-10-Verkauf): als RAW behandeln
+  const GR = '(?:psa|cgc|bgs|beckett|tag|ace|sgc|grad(?:e|ing)|gem\\s*mint)';
+  const PSEUDO_RE = new RegExp(`\\b${GR}\\W{0,3}(?:(?:10|[1-9](?:[.,]5)?)\\W{0,3})?(?:candidate|kandidat\\w*|ready|worthy|potential|quality|qualitat|f(?:a|ae)hig|tauglich|w(?:u|ue)rdig|material|prospect|contender|style|like)\\b` +
+    `|\\b(?:candidate|kandidat\\w*|potential|possible|m(?:o|oe)glich\\w*|perfe(?:c|k)t\\s+f(?:o|u|ue)r|ideal\\s+f(?:u|ue)r|ready\\s+for|for|f(?:u|ue)r|wie|like|quasi)\\W{0,3}(?:psa|cgc|bgs|beckett|grading)\\b` +
+    `|\\b(?:psa|cgc|bgs)\\s?(?:10|[1-9](?:[.,]5)?)\\s?\\?`);
   function parseGrading(w, n) {
+    if (PSEUDO_RE.test(n)) return null;
     const occ = [];
     let neg = false;
     for (let i = 0; i < w.length; i++) {
@@ -690,18 +696,57 @@
     'competition bundesliga premier ucc ucl uel uecl pl rc rookie auto autograph autogramm autographs refractor refractors parallel numbered nummeriert wave prizm ' +
     'case hit selten sehr gold orange red green blue purple aqua black pink silver yellow sepia mojo speckle raywave lava future stars all etch rush members ' +
     'only wot variation variations logo lightboard leather football soccer fussball trading card cards karte graded slab top rar new neu sammelkarte hologramm ' +
-    'holo insert short print sp ssp ex image foil chrome-refractor gem mint pristine').split(' '));
+    'holo insert short print sp ssp ex image foil chrome-refractor gem mint pristine now living joga bonito base cosmic inception deco tier ' +
+    'eccellenza knockout heritage lost rookies update bowman debut first edition cl uel euro em mls liga serie patch relic jersey ' +
+    'xfractor x-fractor superfractor shimmer prism atomic pulsar sparkle ice geometric negative foilboard magenta teal bronze nr no ' +
+    'ref var psa cgc bgs sgc beckett tag').split(' '));
   const TEAM = new Set(('fc vfl vfb sc sv tsg rb bvb bayern munchen borussia dortmund wolfsburg leverkusen bayer union berlin freiburg stuttgart chelsea arsenal ' +
     'barcelona barca madrid real atletico inter milan ac juventus psg paris city united manchester man liverpool tottenham spurs mainz koln hoffenheim frankfurt ' +
     'eintracht bremen werder augsburg gladbach monchengladbach bochum heidenheim kiel st pauli hsv hamburg schalke hertha napoli roma lazio benfica porto ' +
     'ajax psv celtic rangers newcastle aston villa everton brighton fcsp b04 svw bmg').split(' '));
   const COLORS = ['gold', 'orange', 'red', 'green', 'blue', 'purple', 'aqua', 'black', 'pink', 'silver', 'yellow', 'sepia', 'lava'];
 
-  // Seriennummer „/25“ bzw. „12/25“, aber nicht die Saison „2020/21“
-  function toppsSerial(n) {
-    for (const m of n.matchAll(/(?:^|\s|(\d+))\/\s?(\d{1,3})\b/g)) if (!m[1] || m[1].length < 4) return m[2];
-    return null;
+  // Saison „2020-21“, „2020/21“, „20/21“, „20-21“ (zweite Zahl = erste + 1)
+  const SEASON_RE = /(^|[^0-9\/#])((?:19|20)\d{2}|\d{2})\s?[-\/]\s?((?:19|20)\d{2}|\d{2})(?![0-9])/g;
+  const seasonStart = (a, b) => { const x = +a.slice(-2), y = +b.slice(-2); return y === (x + 1) % 100 && (a.length === 4 || (x >= 10 && x <= 40)) ? (a.length === 4 ? +a : 2000 + x) : null; };
+  const noSeason = n => n.replace(SEASON_RE, (m, pre, a, b) => seasonStart(a, b) ? pre + ' ' : m);
+  // mögliche Startjahre der Saison: „2020-21“ → {2020}; ein einzelnes Jahr „2021“ → {2020, 2021} (Saison 20/21 oder 21/22)
+  function toppsSeasons(n) {
+    const out = new Set();
+    for (const m of n.matchAll(SEASON_RE)) { const y = seasonStart(m[2], m[3]); if (y) out.add(y); }
+    if (out.size) return out;
+    for (const m of noSeason(n).matchAll(/(?:^|[^0-9\/#.,])((?:19|20)\d{2})(?![0-9])/g)) { out.add(+m[1] - 1); out.add(+m[1]); }
+    return out;
   }
+  // Seriennummer „/25“, „12/25“, „#/25“, „1/1“, „1 of 1“, „numbered to 99“, aber nicht die Saison „2020/21“ oder „20/21“
+  function toppsSerial(n) {
+    const s = noSeason(n);
+    for (const m of s.matchAll(/(?:^|[\s#(]|(\d+))\/\s?(\d{1,3})(?![0-9])/g)) {
+      if (m[1] && m[1].length >= 4) continue;
+      if (m[2] === '10' && m[1] && +m[1] <= 10) continue; // Note „9/10“
+      return String(+m[2]);
+    }
+    const o = /\b\d{1,3}\s*of\s*(\d{1,3})\b/.exec(s) || /\b(?:numbered|nummeriert|#'?d)\s*(?:to|auf|bis)?\s*\/?\s*(\d{1,3})\b/.exec(s);
+    return o ? String(+o[1]) : null;
+  }
+  // Kartennummer „#54“, „#BCP-50“, „No. 54“ (nicht „#12/50“ = Seriennummer)
+  function toppsNumber(n) {
+    const m = /(?:#|\bno\.?\s?|\bnr\.?\s?)\s?([a-z]{0,6}-?\d{1,4}[a-z]?|[a-z]{2,6}-[a-z]{1,6})(?![a-z0-9]|\s?\/)/.exec(noSeason(n));
+    return m ? m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1') : null;
+  }
+  // Produktlinien schließen sich gegenseitig aus (iPhone 15.12.: bei Stadium Club Chrome zählten Topps Now und Joga Bonito)
+  const TOPPS_PRODUCTS = [['now', /\bnow\b/], ['living', /\bliving\b/], ['sapphire', /\bsapphire\b/], ['bowman', /\bbowman\b/],
+    ['stadium club chrome', n => /\bstadium\s*club\b/.test(n) && /\bchrome\b/.test(n)], ['stadium club', /\bstadium\s*club\b/],
+    ['cosmic chrome', /\bcosmic\b/], ['finest', /\bfinest\b/], ['merlin', /\bmerlin\b/], ['museum', /\bmuseum\b/], ['dynasty', /\bdynasty\b/],
+    ['inception', /\binception\b/], ['deco', /\bdeco\b/], ['joga bonito', /\bjoga\b|\bbonito\b/], ['match attax', /\bmatch\s*attax\b/],
+    ['tier one', /\btier\s*(one|1)\b/], ['eccellenza', /\beccellenza\b/], ['knockout', /\bknockout\b/], ['heritage', /\bheritage\b/],
+    ['lost rookies', /\blost\s*rookies\b/], ['chrome', /\bchrome\b/]];
+  const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b/],
+    ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
+    ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
+  const COLOR_DE = { rot: 'red', grun: 'green', gruen: 'green', blau: 'blue', lila: 'purple', violett: 'purple', schwarz: 'black', silber: 'silver', gelb: 'yellow' };
+  const TEXTURES = ['wave', 'raywave', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
+  const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   function toppsParts(p) {
     const player = [];
     let started = false;
@@ -713,12 +758,23 @@
     }
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
-    const product = /sapphire/.test(p.n) ? 'chrome sapphire' : /stadium club/.test(p.n) ? 'stadium club' : /chrome/.test(p.n) ? 'chrome' : /finest/.test(p.n) ? 'finest' : /match attax/.test(p.n) ? 'match attax' : null;
-    const league = /bundesliga/.test(p.n) ? 'bundesliga' : /\b(ucc|ucl|uefa|champions league|club competitions)\b/.test(p.n) ? 'uefa' : /premier league|\bpl\b/.test(p.n) ? 'premier league' : null;
-    const serial = toppsSerial(p.n);
-    const auto = /\b(auto|autograph\w*|autogramm\w*)\b/.test(p.n);
-    const color = COLORS.find(c => new RegExp(`\\b${c}\\b`).test(p.n)) || null;
-    return { player: player.join(' '), surname: player.length ? norm(player[player.length - 1]) : null, year, product, league, serial, auto, color };
+    const pn = p.n.replace(/\bx-fractor\b/g, 'xfractor');
+    const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
+    const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
+    const serial = toppsSerial(pn);
+    const auto = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/.test(pn);
+    const cn = pn.replace(/\b(red\s*bull|red\s*star|red\s*devils|black\s*label)\b/g, ' ');
+    const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
+    const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
+    const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
+    return {
+      player: player.join(' '), first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
+      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number: toppsNumber(pn), serial, auto,
+      color: [...colors][0] || null, colors, textures,
+      refractor: /\b(refractors?|ref|xfractor|superfractor)\b/.test(pn),
+      variation: /\b(variation|var|ssp|case\s*hit)\b/.test(pn), relic: /\b(patch|relic|jersey|trikot|memorabilia)\b/.test(pn),
+      parallelWord: /\bparallel\b/.test(pn),
+    };
   }
 
   // Suchbegriffe für eBay „verkaufte Artikel“: von genau nach grob
@@ -755,11 +811,13 @@
     if (p.game === 'topps') {
       const t = toppsParts(p);
       if (!t.player) return [];
+      // Jahr und Liga nicht in die Suche (Schreibweisen „2020/21“, „20-21“, „UCL“, „Champions League“ …): prüft der Filter
       const ser = t.serial ? `/${t.serial}` : '';
+      const par = [...t.colors, t.refractor && 'refractor', ...t.textures];
       return [...new Set([
-        J([t.player, 'topps', t.product, t.league, t.year, t.auto && 'auto', t.color, ser, gradeTxt]),
-        J([t.player, 'topps', t.product, t.year, t.auto && 'auto', ser, gradeTxt]),
-        J([t.player, 'topps', t.auto && 'auto', ser, gradeTxt]),
+        J([t.player, 'topps', t.product, t.auto && 'auto', ...par, ser, gradeTxt]),
+        J([t.player, 'topps', t.product, t.auto && 'auto', ...(t.product ? [] : par), gradeTxt]),
+        J([t.player, 'topps', t.auto && 'auto', gradeTxt]),
       ])];
     }
     // unbekannt: Titel ohne Füllwörter
@@ -782,12 +840,23 @@
     return set.size;
   }
   const SHADOWLESS_RE = /\bshadow\s?less\b/;
+  const POKE_VARIANTS = [/\bstamp(ed|s)?\b|\bstempel\b|\bgestempelt\b/, /\bpre-?release\b/, /\bstaff\b/, /\bbox\s*-?topper\b|\bjumbo\b|\boversized?\b/,
+    /\b(error|misprint|fehldruck|miscut|fehlschnitt|crimp\w*)\b/];
+  // Kartennummern im Titel: „011/020“ (vor dem Schrägstrich) und „#011“, ohne Noten, Jahre und Zertifikatsnummern
+  const cardNums = n => {
+    const out = new Set();
+    for (const m of n.matchAll(/(?:^|[^a-z0-9.])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g))
+      if (!(m[2] === '10' && /^\d+$/.test(m[1]) && +m[1] <= 10) && !GRADER_START.test(m[1]) && !GRADER_START.test(m[2])) out.add(normId(m[1]));
+    for (const m of n.matchAll(/#\s?([a-z]{0,3}\d{1,3}[a-z]?)(?![0-9a-z\/])/g)) out.add(normId(m[1]));
+    return out;
+  };
   const opVariant = q => { const v = q.variant || {}; return v.manga ? 'manga' : v.sp ? 'sp' : v.tr ? 'tr' : v.alt ? 'alt' : 'normal'; };
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
     const g = p.grading;
     const tp = p.game === 'topps' ? toppsParts(p) : null;
+    const ownNums = p.game === 'pokemon' ? cardNums(p.n) : new Set();
     const anyGrade = !!(opts && opts.anyGrade);
     // Set-Prüfung (14.12.), nur bei sicherem Treffer: Jahr im Verkaufstitel (PSA-Etikett) muss zum Set passen (±1),
     // und ein anderes Set mit derselben Karte darf nicht genannt sein, ohne dass das eigene Set dasteht
@@ -816,6 +885,9 @@
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
       if (p.game === 'onepiece' && opVariant(q) !== opVariant(p)) return false;
       if (p.game === 'pokemon' && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n))) return false;
+      // gestempelt, Prerelease, Staff, Box-Topper/Jumbo, Fehldruck: eigene Karten mit eigenem Preis (iPhone 15.12.: Bisasam 133/132
+      // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
+      if (p.game === 'pokemon' && POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) return false;
       if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
@@ -843,11 +915,31 @@
         const qw = new Set(q.w);
         if (!p.species.some(g => g.some(x => qw.has(x)))) return false;
       }
-      if (tp) {
-        if (tp.surname && !q.n.replace(/[^a-z ]/g, ' ').split(' ').includes(tp.surname.replace(/[^a-z]/g, ''))) return false;
-        const qs = toppsSerial(q.n);
-        if ((tp.serial || null) !== qs) return false;
-        if (tp.auto !== /\b(auto|autograph\w*|autogramm\w*)\b/.test(q.n)) return false;
+      // ohne Katalogtreffer: nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein (iPhone 15.12.: Meloetta EX
+      // 011/020 bekam 025/020 dazu)
+      if (p.game === 'pokemon' && !(match && match.ok) && ownNums.size) {
+        const qn = cardNums(q.n);
+        if (qn.size && ![...qn].some(x => ownNums.has(x))) return false;
+      }
+      if (tp) { // Topps (Nutzer 15.12.): nur dieselbe Karte – Spieler, Produkt, Nummer, Jahrgang, Liga, Parallele, Seriennummer
+        const qw = q.n.replace(/[^a-z ]/g, ' ').split(' ').filter(Boolean);
+        const sur = (tp.surname || '').replace(/[^a-z]/g, '');
+        const at = qw.indexOf(sur);
+        if (sur && at < 0) return false;
+        if (tp.first && !qw.includes(tp.first) && at > 0) { // anderer Vorname vor dem Nachnamen (Jobe ≠ Jude Bellingham)
+          const b = qw[at - 1];
+          if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
+        }
+        const qt = toppsParts(q);
+        if ((tp.serial || null) !== qt.serial || tp.auto !== qt.auto) return false;
+        if (tp.variation !== qt.variation || tp.relic !== qt.relic) return false;
+        if (tp.parallelWord && !tp.refractor && !tp.colors.size && !tp.textures.size) { // nur „Parallel“: irgendeine Parallele
+          if (!(qt.refractor || qt.colors.size || qt.textures.size || qt.parallelWord)) return false;
+        } else if (tp.refractor !== qt.refractor || !sameSet(tp.colors, qt.colors) || !sameSet(tp.textures, qt.textures)) return false;
+        if (tp.number && qt.number && tp.number !== qt.number) return false;
+        if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
+        if (tp.league && qt.league && tp.league !== qt.league) return false;
+        if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;
       }
       // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
       if (p.game !== 'topps' && !anyLang) {
@@ -856,6 +948,31 @@
       }
       return anyGrade && q.grading ? gradeKey(q.grading) : true; // Ersatzwert: die Note des Verkaufs (mit Sonderstufe)
     };
+  }
+  // Mehrheitsprüfung (15.12.): fehlt im Angebot Jahrgang, Kartennummer oder Produktlinie, gilt der Wert, den die meisten
+  // gezählten Verkäufe nennen. Verkäufe mit anderem Wert sind eine andere Ausgabe derselben Karte und zählen nicht.
+  // Rückgabe je Titel: null oder der Grund („anderer Jahrgang“ …)
+  function consensus(p, match, titles) {
+    const out = titles.map(() => null);
+    const pick = (vals, why) => { // vals: je Titel eine Menge möglicher Werte oder null
+      const cnt = new Map();
+      for (const v of vals) if (v) for (const x of v) cnt.set(x, (cnt.get(x) || 0) + 1);
+      let best = null, bc = 0;
+      for (const [x, c] of cnt) if (c > bc) { best = x; bc = c; }
+      if (bc < 2) return;
+      const off = vals.map((v, i) => (v && v.size && !v.has(best) ? i : -1)).filter(i => i >= 0);
+      if (off.length && bc > off.length) for (const i of off) out[i] = out[i] || why;
+    };
+    if (p.game === 'topps') {
+      const tp = toppsParts(p);
+      const qs = titles.map(t => toppsParts(parse(t, { game: 'topps' })));
+      if (!tp.product) pick(qs.map(q => (q.product ? new Set([q.product]) : null)), 'andere Produktlinie');
+      if (!tp.number) pick(qs.map(q => (q.number ? new Set([q.number]) : null)), 'andere Kartennummer');
+      if (!tp.seasons.size) pick(qs.map(q => (q.seasons.size ? q.seasons : null)), 'anderer Jahrgang');
+    }
+    if (p.game === 'pokemon' && !(match && match.ok) && !cardNums(p.n).size)
+      pick(titles.map(t => { const s = cardNums(norm(t)); return s.size ? s : null; }), 'andere Kartennummer');
+    return out;
   }
   function median(xs) {
     const a = xs.filter(x => x > 0).sort((x, y) => x - y);
@@ -960,6 +1077,6 @@
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
-    soldQueries, soldFilter, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
+    soldQueries, soldFilter, consensus, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });

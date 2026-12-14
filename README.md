@@ -23,6 +23,15 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.7 (15.12., iPhone-Bilder Bellingham/Bisasam/Meloetta):
+- **Topps** nur noch dieselbe Karte: Produktlinie (Now/Living/Joga Bonito/Chrome/Stadium Club Chrome/Sapphire …),
+  Kartennummer, Jahrgang/Saison, Liga, Parallele (Refractor/Farbe/Textur), Nummerierung (/50, 12/50, #/50, 1/1), Auto,
+  Patch, Variation, Vorname. Suche ohne Jahr/Liga (Schreibweisen), dafür mit Produkt und Parallele.
+- **Pokémon:** gestempelt/Prerelease/Staff/Box-Topper/Fehldruck nur unter sich; „PSA 10 Kandidat/ready/Qualität“ = RAW;
+  ohne Katalogtreffer muss die Kartennummer stimmen.
+- **Mehrheitsprüfung** (`E.consensus`): fehlt im Angebot Jahr/Nummer/Produkt, zählen abweichende Verkäufe nicht.
+- **Ausreißer** schon ab 3 Verkäufen (2,5×/0,4× des Medians).
+
 Seit v0.7.6 (14.12.):
 - **Mein eBay** (Beobachtungsliste, zuletzt angesehen): Etiketten auch dort. Erkennung ohne feste eBay-Klassen über die
   Artikel-Links (`/itm/<Nummer>`): Rahmen = größter Block mit nur diesem Angebot, Titel = längster Text ohne Preis.

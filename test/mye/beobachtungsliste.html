@@ -16,6 +16,12 @@
   <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/333333333333?var=0"><img alt=""></a></div>
     <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/333333333333?var=0"><span>One Piece Card Game Character Roronoa Zoro OP01-025 Alt Art JPN PSA 10</span></a></div>
       <div class="item-price"><span>EUR 100,00</span></div><div><span>oder Preisvorschlag</span></div><div class="item-shipping"><span>+EUR 6,19 Versand</span></div></div></div>
+  <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/777777777777"><img alt=""></a></div>
+    <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/777777777777"><span>Jude Bellingham RC #54 PSA 10 Topps Stadium Club Chrome UCL</span></a></div>
+      <div class="item-price"><span>EUR 94,99</span></div><div class="item-shipping"><span>+EUR 6,19 Versand</span></div></div></div>
+  <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/888888888888"><img alt=""></a></div>
+    <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/888888888888"><span>Pokémon PSA 10 Bisasam 133/132 Mega-Entwicklung</span></a></div>
+      <div class="item-price"><span>EUR 69,99</span></div><div class="item-shipping"><span>+EUR 6,19 Versand</span></div><div><span>1 Gebot</span></div></div></div>
 </div>
 <ul class="cards">
   <li class="card"><a href="/itm/glurak-ex-199-165/222222222222?hash=item1"><div class="img"></div>
@@ -35,7 +41,25 @@
     fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
   } };
   if (location.search.includes('ohne-io')) delete window.IntersectionObserver;
-  window.KPC_TEST_SOLD = q => ({ items: [
+  // Verkäufe aus den iPhone-Bildern vom 15.12. (Bellingham, Bisasam), je nach Suchbegriff
+  const KPC_SOLD_15 = {
+    bellingham: [['8. Dez 2026', 'Topps Chrome Stadium Club CL Dortmund 2020/21 Jude Bellingham Rookie PSA 10 Gem Mint', 99.99, true],
+      ['30. Nov 2026', 'Jude Bellingham 2020 Topps Living UCL #234 RC Rookie PSA 10 GEM MINT', 98.99, true],
+      ['30. Nov 2026', 'Jude Bellingham 2020/21 Topps Now Bundesliga Rookie RC #4 PSA 10', 50],
+      ['27. Nov 2026', 'Topps Stadium Club Chrome UCL Jude Bellingham RC 2020/21 PSA 10', 70],
+      ['22. Nov 2026', 'Topps Now 2020/21 Jude Bellingham Rookie PSA 10 Borussia Dortmund', 69],
+      ['15. Nov 2026', 'Jude Bellingham 2020/21 Topps Now Bundesliga Rookie RC #4 PSA 10', 64.99, true],
+      ['10. Nov 2026', 'Jude Bellingham Base Joga Bonito BVB Borussia Dortmund Topps PSA 10', 55],
+      ['3. Nov 2026', 'Topps Chrome Bundesliga 2020/21 Jude Bellingham #31 Refractor RC PSA 10', 189.99, true],
+      ['1. Nov 2026', 'Jude Bellingham 2020-21 Topps Stadium Club Chrome #54 RC PSA 10', 67]],
+    bulbasaur: [['12. Dez 2026', 'Pokémon Mega Evolution Bulbasaur 133/132 Special Illustration Rare PSA 10 Candidate', 19.5],
+      ['12. Dez 2026', 'Pokémon TCG Bulbasaur #133/132 MEG Illustration Rare Foil PSA 10 Cert 12345678', 69.52],
+      ['11. Dez 2026', 'Pokemon PSA 10 Gem Mint Mega Evolution Box Topper Stamped Bulbasaur 133/132', 969.54],
+      ['10. Dez 2026', 'Pokemon Bulbasaur 133/132 Mega Evolution Illustration Rare PSA 10', 74],
+      ['9. Dez 2026', 'Pokémon Mega Evolution Bulbasaur 133/132 SIR PSA 10', 19.5]],
+  };
+  window.KPC_TEST_SOLD = q => /bellingham|bulbasaur|133\/132/i.test(q) ? { items: KPC_SOLD_15[/bellingham/i.test(q) ? 'bellingham' : 'bulbasaur']
+    .map(([date, title, price, offer], i) => ({ title, price, date, offer: !!offer, url: 'https://www.ebay.de/itm/' + (500 + i) })) } : ({ items: [
       ['Pokemon Celebi 009/185 Vivid Voltage Amazing Rare PSA 9', 70], ['Celebi Amazing Rare 009/185 Farbenschock PSA 9 Mint', 64],
       ['Pokémon Celebi 009/185 Vivid Voltage PSA 9', 58]]
     .map(([title, price], i) => ({ title, price, date: '10. Dez. 2026', offer: false, url: 'https://www.ebay.de/itm/' + (900 + i) })) });

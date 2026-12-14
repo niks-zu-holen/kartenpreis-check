@@ -171,6 +171,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    80 % Marktwert − Versand (Vinted: − Käuferschutz), in Zeile 2 und den Details (dort auch 75 %).
    v0.7.6 (Nutzer 14.12.: Beobachtungsliste ohne Etiketten): ebayCards() für /mye/-Seiten über /itm/-Links;
    Aufbau der echten Seite nur geschätzt (Testseite test/mye/beobachtungsliste.html), Rückmeldung abwarten.
+   v0.7.7 (Nutzer 15.12.: „dass wirklich nur die richtige Karte zugeordnet wird, bei Topps aufs Jahr und die Nummerierung
+   achten“): strenger Topps-Filter, Pokémon-Varianten (Stamp …), Pseudo-Noten, Mehrheitsprüfung, Ausreißer ab 3.
+   test_verkauf 175/175.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

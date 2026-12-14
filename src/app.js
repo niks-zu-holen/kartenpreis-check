@@ -323,14 +323,19 @@
         if (hits.length || alt.length) used = r.ersatzQuery;
       }
     }
+    // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
+    const cons = E.consensus(r.p, r.pokemon, hits.map(h => h.title));
+    hits.forEach((h, i) => { if (cons[i]) h.other = cons[i]; });
     const stats = arr => {
       arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => ({ ...x[0] })); // neueste zuerst
       // Ausreißer (falsch zugeordnet, beschädigt, Sammelverkauf): mehr als 1,8-mal bzw. weniger als die Hälfte des Medians
-      // der neuesten 10 Verkäufe zählen nicht (erst ab 4 Verkäufen, sonst ist der Median zu wackelig)
-      const win = arr.filter(h => !h.offer).slice(0, 10).map(h => h.price).sort((a, b) => a - b);
-      const med = win.length >= 4 ? (win[Math.floor((win.length - 1) / 2)] + win[Math.ceil((win.length - 1) / 2)]) / 2 : null;
-      if (med) for (const h of arr) if (!h.offer && (h.price > med * 1.8 || h.price < med * 0.5)) h.outlier = true;
-      const counted = arr.filter(h => !h.offer && !h.outlier);
+      // der neuesten 10 Verkäufe zählen nicht (ab 4 Verkäufen; bei 3 nur grobe Ausreißer über 2,5-mal bzw. unter 0,4-mal,
+      // iPhone 15.12.: Bisasam PSA 10 mit 19,50 €, 69,52 € und 969,54 €)
+      const win = arr.filter(h => !h.offer && !h.other).slice(0, 10).map(h => h.price).sort((a, b) => a - b);
+      const med = win.length >= 3 ? (win[Math.floor((win.length - 1) / 2)] + win[Math.ceil((win.length - 1) / 2)]) / 2 : null;
+      const [hiF, loF] = win.length >= 4 ? [1.8, 0.5] : [2.5, 0.4];
+      if (med) for (const h of arr) if (!h.offer && !h.other && (h.price > med * hiF || h.price < med * loF)) h.outlier = true;
+      const counted = arr.filter(h => !h.offer && !h.outlier && !h.other);
       const recent = counted.slice(0, SOLD_RECENT), prices = recent.map(h => h.price);
       const value = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length * 100) / 100 : null;
       const lastUsed = recent.length ? arr.indexOf(recent[recent.length - 1]) : -1;
@@ -683,7 +688,7 @@
       const show = (s, open) => {
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
-        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.outlier ? ' (Ausreißer, nicht gezählt)' : ''), h('td', null, fmt(it.price))));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : ''), h('td', null, fmt(it.price))));
         const list = rows(s.items);
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };

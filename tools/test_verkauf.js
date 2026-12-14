@@ -183,6 +183,78 @@ const FAELLE = [
   ['Umbreon VMAX 215/203 Evolving Skies PSA 10', 'pokemon', [ // PSA hat keine Sonderstufe
     ['Umbreon VMAX 215/203 Evolving Skies PSA 10 Gem Mint Pristine Condition', true],
   ]],
+  // iPhone 15.12. 10:11, eBay: Jude Bellingham Stadium Club Chrome UCL #54 PSA 10 (2020-21). Gezählt hatten Topps Now,
+  // Topps Now Bundesliga #4 und Joga Bonito; Living #234 und Chrome Bundesliga #31 Refractor standen in der Liste
+  ['Jude Bellingham RC #54 PSA 10 Topps Stadium Club Chrome UCL', 'topps', [
+    ['Topps Chrome Stadium Club CL Dortmund 2020/21 Jude Bellingham Rookie PSA 10', true],
+    ['Jude Bellingham 2020 Topps Living UCL #234 RC Rookie PSA 10 GEM MINT', false],
+    ['Jude Bellingham 2020/21 Topps Now Bundesliga Rookie RC #4 PSA 10', false],
+    ['Topps Stadium Club Chrome UCL Jude Bellingham RC 2020/21 PSA 10', true],
+    ['Topps Now 2020/21 Jude Bellingham Rookie PSA 10 Borussia Dortmund', false],
+    ['Jude Bellingham Base Joga Bonito BVB Borussia Dortmund Topps PSA 10', false],
+    ['Topps Chrome Bundesliga 2020/21 Jude Bellingham #31 Refractor RC PSA 10', false],
+    ['2020-21 Topps Stadium Club Chrome UEFA Jude Bellingham #54 RC PSA 10 Gem Mint', true],
+    ['2020-21 Topps Stadium Club Chrome Jude Bellingham #54 Refractor PSA 10', false],
+    ['2020-21 Topps Stadium Club Chrome Jude Bellingham #54 Purple Refractor /99 PSA 10', false],
+    ['2020-21 Topps Stadium Club Chrome Jude Bellingham #54 PSA 9', false],
+    ['Jobe Bellingham 2023-24 Topps Stadium Club Chrome RC PSA 10', false],
+    ['Jude Bellingham Topps RC PSA 10', false],
+    ['Jude Bellingham PSA 10 Topps Stadium Club Chrome #54 Auto', false],
+    ['Jude Bellingham 2022-23 Topps Stadium Club Chrome UCC #54 PSA 10', true],
+  ]],
+  // Nummerierte Parallele (Nutzer 15.12.: „bei den nummerierten Versionen auf die Nummerierung achten“) und Jahrgang
+  ['2023-24 Topps Chrome UEFA Club Competitions Jamal Musiala Gold Refractor 12/50 PSA 10', 'topps', [
+    ['Jamal Musiala 2023/24 Topps Chrome UCC Gold Refractor /50 PSA 10', true],
+    ['Topps Chrome 23-24 Jamal Musiala Gold Refractor #/50 PSA 10', true],
+    ['Jamal Musiala 2023-24 Topps Chrome Gold Refractor 33/50 PSA 10', true],
+    ['Jamal Musiala 2023-24 Topps Chrome Orange Refractor /25 PSA 10', false],
+    ['Jamal Musiala 2023-24 Topps Chrome Gold Wave Refractor /50 PSA 10', false],
+    ['Jamal Musiala 2022-23 Topps Chrome Gold Refractor /50 PSA 10', false],
+    ['Jamal Musiala 2023-24 Topps Chrome Refractor PSA 10', false],
+    ['Jamal Musiala 2023-24 Topps Chrome Gold Refractor /50 Auto PSA 10', false],
+    ['Jamal Musiala 2023-24 Topps Chrome Bundesliga Gold Refractor /50 PSA 10', false],
+    ['Jamal Musiala 2023 Topps Chrome UCC Gold /50 Refractor PSA 10', true],
+    ['Jamal Musiala 20/21 Topps Chrome Gold Refractor /50 PSA 10', false],
+    ['Jamal Musiala 2023-24 Topps Chrome Sapphire Gold /50 PSA 10', false],
+  ]],
+  ['Topps Now 2024 Lamine Yamal #12 PSA 10', 'topps', [
+    ['Lamine Yamal Topps Now 2024 #12 PSA 10 Gem Mint', true],
+    ['Lamine Yamal Topps Now #45 PSA 10', false],
+    ['Lamine Yamal 2024 Topps Chrome Euro #12 PSA 10', false],
+    ['Lamine Yamal Topps Now 2024 #12 1/1 PSA 10', false],
+  ]],
+  // iPhone 15.12. 09:59: Bisasam 133/132 MEG PSA 10. Gezählt hatte die gestempelte Box-Topper-Karte (969 €) und ein
+  // Verkauf für 19,50 € (Titel abgeschnitten, vermutlich „PSA 10 Kandidat“ o. ä.)
+  ['Pokémon PSA 10 Bisasam 133/132 Mega-Entwicklung', 'pokemon', [
+    ['Pokémon TCG Bulbasaur #133/132 MEG Illustration Rare Foil PSA 10 Cert 123456', true],
+    ['Pokemon PSA 10 Gem Mint Mega Evolution Box Topper Stamped Bulbasaur 133/132', false],
+    ['Pokemon Bulbasaur 133/132 Mega Evolution Stamp PSA 10', false],
+    ['Pokémon Mega Evolution Bulbasaur 133/132 Special Illustration Rare PSA 10 Candidate', false],
+    ['Bisasam 133/132 Mega-Entwicklung PSA 10 Kandidat', false],
+    ['Bulbasaur 133/132 Mega Evolution PSA 10 ready', false],
+    ['Bulbasaur 133/132 Mega Evolution - PSA 10 Qualität!', false],
+    ['Bulbasaur 133/132 Mega Evolution Fehldruck PSA 10', false],
+  ]],
+  ['Bulbasaur 133/132 MEG Englisch Mit STAMP PSA 9', 'pokemon', [
+    ['Pokemon Bulbasaur 133/132 Mega Evolution Stamped PSA 9', true],
+    ['Pokemon Bulbasaur 133/132 Mega Evolution PSA 9', false],
+  ]],
+  // iPhone 15.12. 09:59: Meloetta EX Shiny Collection 1st Ed Japanese PSA 10 (025/020 und 011/020 sind verschiedene Karten)
+  ['Pokemon Meloetta EX 011/020 Shiny Collection 1st Ed Japanese PSA 10 Gem Mint', 'pokemon', [
+    ['Pokemon Meloetta EX 025/020 Shiny Collection 1st Edition Japanese PSA 10', false],
+    ['PSA 10 Pokemon Meloetta EX 011/020 R Shiny Collection 1st Edition Japanese', true],
+    ['2013 POKEMON JPN B&W SHINY COLLECTION 1ST EDITION #011 MELOETTA EX PSA 10', true],
+    ['MELOETTA EX 011/020 1ST EDITION SHINY COLLECTION POKEMON JAPANESE PSA 10', true],
+    ['Japanese Pokemon - PSA 10 Meloetta EX Holo BW Shiny Collection 1st Ed', true],
+    ['MELOETTA EX 011/020 SHINY COLLECTION POKEMON JAPANESE PSA 10', false],
+  ]],
+  // „Parallel“ ohne Farbe: irgendeine Parallele zählt, die Basiskarte nicht
+  ['Topps Chrome Jamal Musiala #81 FC Bayern München Bundesliga 2023 Parallel', 'topps', [
+    ['Topps Chrome Bundesliga 2023 Jamal Musiala #81 Refractor', true],
+    ['Topps Chrome Bundesliga 2022-23 Jamal Musiala #81 Aqua Refractor', true],
+    ['Topps Chrome Bundesliga 2023 Jamal Musiala #81 Base', false],
+    ['Topps Chrome Bundesliga 2023 Jamal Musiala #81 Refractor PSA 10', false],
+  ]],
 ];
 
 // Ersatzwert (14.12.): ohne Verkäufe mit dieser Note zählen Verkäufe derselben Karte vom selben Grader mit anderer Note
@@ -204,7 +276,42 @@ const ERSATZ = [
   ]],
 ];
 
+// Mehrheitsprüfung (15.12.): fehlt im Angebot Jahrgang/Nummer, zählen Verkäufe einer anderen Ausgabe nicht
+// [Angebot, Spiel, [[Verkaufstitel, erwarteter Grund oder null], …]]
+const MEHRHEIT = [
+  ['Jude Bellingham RC PSA 10 Topps Stadium Club Chrome', 'topps', [
+    ['Topps Stadium Club Chrome UCL Jude Bellingham RC 2020/21 PSA 10', null],
+    ['Topps Chrome Stadium Club CL Dortmund 2020/21 Jude Bellingham Rookie PSA 10', null],
+    ['2021 Topps Stadium Club Chrome Jude Bellingham RC PSA 10', null],
+    ['Jude Bellingham 2022-23 Topps Stadium Club Chrome UCC #54 PSA 10', 'anderer Jahrgang'],
+    ['Jude Bellingham Topps Stadium Club Chrome PSA 10', null],
+  ]],
+  ['Pokemon Meloetta EX Shiny Collection 1st Ed Japanese PSA 10 Gem Mint', 'pokemon', [
+    ['Pokemon Meloetta EX 025/020 Shiny Collection 1st Edition Japanese PSA 10', 'andere Kartennummer'],
+    ['PSA 10 Pokemon Meloetta EX 011/020 R Shiny Collection 1st Edition Japanese', null],
+    ['2013 POKEMON JPN B&W SHINY COLLECTION 1ST EDITION #011 MELOETTA EX PSA 10', null],
+    ['Japanese Pokemon - PSA 10 Meloetta EX Holo BW Shiny Collection 1st Ed', null],
+  ]],
+  // Gleichstand: nichts aussortieren
+  ['Jude Bellingham PSA 10 Topps Stadium Club Chrome', 'topps', [
+    ['2020-21 Topps Stadium Club Chrome Jude Bellingham PSA 10', null],
+    ['2020-21 Topps Stadium Club Chrome Jude Bellingham RC PSA 10', null],
+    ['2022-23 Topps Stadium Club Chrome Jude Bellingham PSA 10', null],
+    ['2022-23 Topps Stadium Club Chrome UCC Jude Bellingham PSA 10', null],
+  ]],
+];
+
 let ok = 0, bad = 0;
+for (const [titel, spiel, verkaeufe] of MEHRHEIT) {
+  const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });
+  const res = E.consensus(r.p, r.pokemon, verkaeufe.map(v => v[0]));
+  console.log(`\nMehrheit: ${titel}`);
+  verkaeufe.forEach(([t, soll], i) => {
+    const ist = res[i];
+    if (ist === soll) ok++; else bad++;
+    console.log(`  ${ist || '✓'}${ist === soll ? '  ' : ' FALSCH (soll ' + (soll || '✓') + ')'}  ${t}`);
+  });
+}
 for (const [titel, spiel, verkaeufe] of FAELLE) {
   const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });
   const m = r.pokemon && r.pokemon.ok ? ` → ${r.pokemon.card.en} ${r.pokemon.set.id} #${r.pokemon.card.localId}` : '';
