@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: Whatnot-Angebot (Nachbau)</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:12px}[data-testid=listing-card]{border:1px solid #ddd;padding:6px;margin:4px 0}strong{display:block}td{padding:2px 8px}</style>
+<script type="application/ld+json" id="ld"></script></head>
+<body>
+<!-- Nachbau einer Whatnot-Angebotsseite (Aufbau wie am 14.12. gelesen). ?titel= ?preis= (Anzeige, z. B. „3.000,00 €“)
+     ?knopf=Sofortkauf|Vorabgebot ?beschreibung= ?zustand= ?set= ?sprache= ?firma= ?note= ?nummer= -->
+<main class="min-h-screen-minus-footer container"><div class="flex gap-6 pt-6 flex-col md:flex-row"><div class="foto"></div>
+  <div class="py-6 basis-full"><strong data-testid="listing-title" id="titel"></strong><div><span id="verf"></span></div>
+    <div class="mb-4 flex justify-between gap-2"><div><strong><strong id="preis"></strong> +  Versand + Steuern</strong></div><button>Teilen</button></div>
+    <div class="mb-6"><a id="angebot" href="#">Angebote</a> <a id="knopf" href="#"></a></div>
+    <div>Produktdetails</div><p id="besch"></p><table><tbody id="details"></tbody></table>
+    <div>Mehr von diesem Verkäufer</div>
+    <div data-testid="listing-card"><div><a href="/de-DE/listing/MEHR1=="><strong title="Mew ex 151 205/165 PSA 10">Mew ex 151 205/165 PSA 10</strong><section><strong title="420&nbsp;€">420&nbsp;€</strong></section></a></div></div>
+  </div></div></main>
+<script>
+  window.KPC_TEST_WN = true;
+  const qs = new URLSearchParams(location.search), g = (k, d) => qs.has(k) ? qs.get(k) : d;
+  const titel = g('titel', 'PSA10 - Pikachu (S-P 227)');
+  document.getElementById('titel').textContent = titel;
+  document.getElementById('preis').textContent = g('preis', '210,00 €');
+  document.getElementById('knopf').textContent = g('knopf', 'Sofortkauf');
+  const besch = g('beschreibung', 'Kein Storno!');
+  document.getElementById('besch').textContent = besch;
+  const rows = [['Zustand', g('zustand', 'Graded')], ['Set', g('set', '')], ['Sprache', g('sprache', 'Japanese')], ['Produkttyp', 'Card'],
+    ['Gegraded', g('zustand', 'Graded') === 'Graded' ? 'true' : 'false'], ['Grading-Service', g('firma', 'PSA')], ['Grade', g('note', '10')], ['Kartennummer', g('nummer', '')]].filter(r => r[1]);
+  document.getElementById('details').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  document.getElementById('ld').textContent = JSON.stringify({ '@context': 'https://schema.org/', '@type': 'Product', name: titel, description: besch, offers: { '@type': 'Offer', price: 210, priceCurrency: 'EUR' } });
+</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>

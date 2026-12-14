@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: Whatnot-Suche „Produkte“ (Nachbau)</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}[data-testid=listing-card]{border:1px solid #ddd;padding:6px}strong{display:block}</style></head>
+<body>
+<!-- Nachbau der Whatnot-Suche, Reiter „Produkte“ (Aufbau wie am 14.12. gelesen): Sofortkauf, Startpreis 1 € (Live-Auktion),
+     Yen-Preis, Sport-Slab, Sealed, Pokémon ohne „Pokémon“ im Titel (gefunden / nicht gefunden). -->
+<main><div class="mb-6"><div class="grid" id="grid"></div></div></main>
+<script>
+  window.KPC_TEST_WN = true;
+  const karten = [
+    ['gymclassic', 'Pikachu #173 | Pokémon 151 Deutsch | PSA 10', '560&nbsp;€'],
+    ['house_of_cardz_', 'Pokémon – Birthday Pikachu – 24 – Celebrations – DE – PSA 10', '1&nbsp;€'],
+    ['kabuki_tcg_japan', '💎PSA 10 Hiroshima\'s Pikachu P [SV-P 261](Special Box "Pokemon Center Hiroshima") [POKE]', '29.000&nbsp;¥'],
+    ['sportcards', '2003 Topps Chrome LeBron James Rookie #111 PSA 10', '4.500&nbsp;€'],
+    ['sb_cards_', 'Ewige Rivalen Display DE', '265&nbsp;€'],
+    ['koelschcards', 'Glurak ex 199/165 PSA 10', '310&nbsp;€'],
+    ['sportcards', 'Panini Prizm Luka Doncic Silver PSA 10', '900&nbsp;€'],
+    ['rawcards', 'Glurak ex 199/165 Pokemon 151 Deutsch Near Mint', '95&nbsp;€'],
+  ];
+  document.getElementById('grid').innerHTML = karten.map(([v, t, p], i) => `<div data-testid="listing-card" class="@container/card h-full"><section class="relative">
+    <a href="/de-DE/user/${v}"><strong>${v}</strong></a><div><a href="/de-DE/listing/TEST${i}=="><img alt=""></a></div>
+    <div class="flex flex-col gap-2"><div class="flex w-full flex-col"><a href="/de-DE/listing/TEST${i}==?referringSource=listings_serp">
+    <strong title="${t.replace(/"/g, '&quot;')}">${t}</strong><section class="flex items-center gap-2"><strong title="${p}">${p}</strong></section></a></div></div></section></div>`).join('');
+</script>
+<script src="../ka/gm_shim.js"></script>
+<script src="../../kartenpreis.user.js"></script>
+</body></html>

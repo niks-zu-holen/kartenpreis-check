@@ -1,7 +1,7 @@
 # Kartenpreis-Check
 
 Ein Userscript für Safari auf dem iPhone (und jeden Desktop-Browser mit Userscript-Erweiterung). Es setzt neben
-Sammelkarten-Angebote auf **eBay.de**, **Kleinanzeigen**, **Vinted** und in **Karten-Shops** den **europäischen Marktwert**:
+Sammelkarten-Angebote auf **eBay.de**, **Kleinanzeigen**, **Vinted**, **Whatnot** und in **Karten-Shops** den **europäischen Marktwert**:
 
 - **Pokémon RAW:** Cardmarket-Preise (Trend, Ø 30/7 Tage, ab-Preis) über [TCGdex](https://tcgdex.dev), Karten auf DE/EN/JP
 - **One Piece RAW:** offizielle Cardmarket-Preisliste (täglich)
@@ -15,7 +15,7 @@ Antippen zeigt die Details und Links zu Cardmarket und zu den eBay-Verkäufen.
 
 1. App **Userscripts** aus dem App Store installieren (kostenlos).
 2. Einstellungen → Apps → Safari → Erweiterungen → **Userscripts** einschalten und unter „Berechtigungen“ für
-   `ebay.de`, `kleinanzeigen.de`, `vinted.de` und die Shops (siehe „Online-Shops“) **erlauben**
+   `ebay.de`, `kleinanzeigen.de`, `vinted.de`, `whatnot.com` und die Shops (siehe „Online-Shops“) **erlauben**
    (am einfachsten „Andere Websites: Erlauben“).
 3. In Safari diese Adresse öffnen und im Userscripts-Menü (Puzzle-Symbol in der Adressleiste) **Installieren** tippen:
    `https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js`
@@ -71,7 +71,21 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   Sprache aus der Beschreibung („Abra – 054 aus Mega-Entwicklung“).
 - Weiterer Shop: Adresse an Claude schicken, dann kommt er in die Liste (`SHOPS` in `src/app.js` und `@match`).
 
-## Kurzbefehl für die eBay-App (und Kleinanzeigen-/Vinted-App)
+## Whatnot
+
+- Nur **Sofortkauf-Produkte**: Live-Shows gibt es auf dem iPhone nur in der Whatnot-App, dort laufen keine Userscripts.
+- In Safari auf whatnot.com suchen und den Reiter **„Produkte“** wählen
+  (z. B. `https://www.whatnot.com/de-DE/search?query=psa%2010&searchVertical=PRODUCT`). Den Hinweis
+  „Das gibt es in der Whatnot-App!“ mit **„Später“** schließen.
+- Die Angebotsseite ergänzt den Titel um die Produktdetails (Sprache, Set, Kartennummer, Grading-Firma und Note,
+  Zustand). Slabs und Topps laden den eBay-Wert selbst, in Listen **„Verkaufswert laden ▸“** (wie auf Vinted).
+- Kein Vergleich bei **Startpreisen von Live-Auktionen** („Vorabgebot in der App“, in Listen 1 €) und bei Preisen in
+  Yen: Dann steht nur der Marktwert da.
+- Whatnot führt auch Sport, Magic und vieles mehr: Steht „Pokémon“ nicht im Titel, gibt es ein Etikett nur, wenn die
+  Karte im Katalog gefunden wird. Sealed und Unbekanntes bleiben ohne Etikett.
+- Aus der Whatnot-App: **Teilen → Link kopieren**, dann doppelt hinten tippen (derselbe Kurzbefehl, noch nicht getestet).
+
+## Kurzbefehl für die eBay-App (und Kleinanzeigen-/Vinted-/Whatnot-App)
 
 Userscripts laufen nur in Safari. Der Kurzbefehl öffnet ein Angebot aus der eBay-App in Safari; du startest ihn per
 Tippen auf die iPhone-Rückseite (**Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen**).

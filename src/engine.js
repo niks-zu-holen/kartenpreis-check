@@ -311,6 +311,11 @@
       const s = db.byId.get(PROMO_SETS[m[1]]);
       if (s && okGroup(s)) refs.push({ local: m[2], alt: m[1].replace(/p$/, '').toUpperCase() + m[2], sets: [{ s, base: 45 }], kind: 'promo' });
     }
+    // japanische Promos mit der Nummer dahinter („[SV-P 261]“, „M-P 020“), gleichwertig zu „261/SV-P“ (Whatnot, 14.12.)
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(sv|m|sm|xy|bw|s)-p\s?#?(\d{1,3})(?![0-9])/g)) {
+      const s = db.byId.get(m[1].toUpperCase() + '-P');
+      if (s) refs.push({ local: m[2], sets: [{ s, base: 45 }], kind: 'promo' });
+    }
     for (const h of codeHits) if (h.adjNum) refs.push({ local: h.adjNum, sets: h.sets.map(s => ({ s, base: 45 })), kind: 'kürzel+nummer' });
     const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1])
       .concat([...n.matchAll(/(?:^|\s)(0\d{1,2})(?=\s|$)/g)].map(m => m[1]));

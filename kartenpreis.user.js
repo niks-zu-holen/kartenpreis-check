@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.5.1
-// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted und in Karten-Shops.
+// @version      0.6.0
+// @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
 // @match        https://m.ebay.de/*
@@ -28,6 +28,8 @@
 // @match        https://www.cardcosmos.de/*
 // @match        https://trader-online.de/*
 // @match        https://www.trader-online.de/*
+// @match        https://whatnot.com/*
+// @match        https://www.whatnot.com/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM_xmlhttpRequest
 // @grant        GM.getValue
@@ -45,7 +47,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.5.1 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.6.0 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -358,6 +360,11 @@
     for (const m of n.matchAll(/(?:^|[^a-z0-9])(svp|swsh|smp?|xyp?|bwp?|hgss|dpp?|mep)\s?-?\s?(\d{1,3})(?![a-z0-9])/g)) {
       const s = db.byId.get(PROMO_SETS[m[1]]);
       if (s && okGroup(s)) refs.push({ local: m[2], alt: m[1].replace(/p$/, '').toUpperCase() + m[2], sets: [{ s, base: 45 }], kind: 'promo' });
+    }
+    // japanische Promos mit der Nummer dahinter („[SV-P 261]“, „M-P 020“), gleichwertig zu „261/SV-P“ (Whatnot, 14.12.)
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(sv|m|sm|xy|bw|s)-p\s?#?(\d{1,3})(?![0-9])/g)) {
+      const s = db.byId.get(m[1].toUpperCase() + '-P');
+      if (s) refs.push({ local: m[2], sets: [{ s, base: 45 }], kind: 'promo' });
     }
     for (const h of codeHits) if (h.adjNum) refs.push({ local: h.adjNum, sets: h.sets.map(s => ({ s, base: 45 })), kind: 'kürzel+nummer' });
     const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1])
@@ -752,7 +759,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.5.1';
+  const VERSION = 'v0.6.0';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -766,6 +773,7 @@
     [/(^|\.)cardcosmos\.de$/, 'Cardcosmos', null], [/(^|\.)trader-online\.de$/, 'TRADER', null]];
   const SHOP = SHOPS.find(([re]) => re.test(location.hostname)) || (typeof KPC_TEST_SHOP !== 'undefined' ? [null, 'Testshop', null] : null); // Testseite
   const IS_SHOP = !!SHOP;
+  const IS_WN = /(^|\.)whatnot\.com$/.test(location.hostname) || typeof KPC_TEST_WN !== 'undefined'; // Testseite
 
   // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
   const idb = (() => {
@@ -899,12 +907,12 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
-  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : IS_SHOP ? SHOP[1] : location.hostname;
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && !IS_WN && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
+  const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : IS_SHOP ? SHOP[1] : IS_WN ? 'Whatnot' : location.hostname;
   // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
   // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen (am iPhone bestätigt) und die Online-Shops. Weist eBay ab,
   // wird die Direktabfrage auf dieser Seite 30 Tage abgeschaltet (eBay selbst wird nicht pausiert); Ausweichweg „eBay-Wert holen“.
-  const DIRECT_SITE = IS_VINTED || IS_KA || IS_SHOP;
+  const DIRECT_SITE = IS_VINTED || IS_KA || IS_SHOP || IS_WN;
   const OFFSITE_OFF = 30 * 24 * H;
   async function offsiteOff() {
     const off = DIRECT_SITE ? await shared.get('offsite_off:' + SITE) : null;
@@ -1182,7 +1190,8 @@
       fee && !fee.range && offerVal && fee.value > offerVal ? h('div', { class: 'kpc-note' }, `Verglichen wird der Artikelpreis. Mit Vinted-Gebühr (Käuferschutz) zahlst du ${fmt(fee.value)}, dazu kommt der Versand.`) : null,
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
       L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
-      L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null];
+      L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null,
+      L.note ? h('div', { class: 'kpc-note' }, L.note) : null];
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
       if (L.mode === 'item' && !L.quiet) {
@@ -1263,7 +1272,8 @@
     // Slabs, Topps und nicht zugeordnete Karten → eBay-Verkäufe
     if (r.queries && r.queries.length) {
       // Shops: nicht zugeordnete RAW-Karten sind oft Sealed/Sonstiges → in Listen still, auf der Artikelseite nur auf Antippen
-      const unsure = L.quiet && !p.grading && p.game !== 'topps';
+      // unsicher: RAW ohne Cardmarket-Treffer; oder Pokémon nur vermutet (Whatnot ohne „Pokémon“ im Titel) und keine Karte gefunden
+      const unsure = L.quiet && ((!p.grading && p.game !== 'topps') || (L.hint && L.hint.weak && p.game === 'pokemon' && !(r.pokemon && r.pokemon.ok)));
       if (unsure && L.mode !== 'item') return ui.remove();
       const label = slabLabel(p);
       const soldLink = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay ansehen'));
@@ -1329,7 +1339,7 @@
           [`${label} · `, h('b', null, `eBay ${fmt(s.alt.value)}`), ` (${s.alt.n}) · andere Sprache`],
           [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
             h('div', null, `Zum Vergleich: Durchschnitt der letzten ${s.alt.n} Verkäufe derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
-            h('table', null, rows(s.alt.items)), links, footer(`Suche „${s.query}“`)]);
+            h('table', null, rows(s.alt.items)), L.note ? h('div', { class: 'kpc-note' }, L.note) : null, links, footer(`Suche „${s.query}“`)]);
         if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`), list.length ? h('table', null, list) : null, links, footer()]);
         const v = E.verdict(offerVal, s.value);
         const few = s.n < 3;
@@ -1732,6 +1742,66 @@
       anchor: pEl ? priceBlock(pEl) : (h1 || document.body.firstElementChild), mode: 'item', hint: shopHint(`${brand} ${(prod && prod.category) || ''}`), quiet: true });
   }
 
+  // ───────────── Whatnot (nur Sofortkauf-Produkte; Live-Shows gibt es am iPhone nur in der App) ─────────────
+  // Kacheln: [data-testid=listing-card] (Suche → „Produkte“, Verkäuferprofil, „Mehr von diesem Verkäufer“), Titel im
+  // strong[title] des Angebotslinks, Preis im zweiten. Artikelseite: strong[data-testid=listing-title], Preis
+  // „1,00 € + Versand + Steuern“, Produktdetails als Tabelle (Sprache, Set, Grading-Service, Grade, Kartennummer, Zustand).
+  // Startpreise von Live-Auktionen („Vorabgebot in der App“, in Listen 1 €) werden nicht verglichen; Yen-Preise auch nicht.
+  const WN_START = 'Startpreis einer Live-Auktion (Vorabgebot in der App): kein Vergleich, nur der Marktwert.';
+  // Whatnot führt alles (Sport, Magic …): ohne Hinweis Pokémon nur vermuten (weak) → Etikett nur, wenn eine Karte gefunden wird
+  const wnHint = text => { const g = gameOf(text); return g ? { game: g } : { game: 'pokemon', weak: true }; };
+  function wnResults() {
+    const q = new URLSearchParams(location.search).get('query') || '';
+    for (const c of document.querySelectorAll('[data-testid="listing-card"]')) {
+      if (c.closest('.kpc')) continue;
+      if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      const a = [...c.querySelectorAll('a[href*="/listing/"]')].find(x => x.querySelector('strong[title]'));
+      const [tEl, pEl] = a ? a.querySelectorAll('strong[title]') : [];
+      const title = tEl && tEl.getAttribute('title').replace(/\s+/g, ' ').trim();
+      if (!title || !pEl) continue;
+      const price = shopPrice(pEl.textContent), pv = E.parsePrice(price);
+      const start = !!(pv && pv.value <= 1); // 1 € = Startpreis einer Live-Auktion
+      const L = { title, priceText: start ? '' : price, shipText: null, anchor: a.parentElement, mode: 'list', hint: wnHint(`${title} ${q}`), el: c, quiet: true, note: start ? WN_START : null };
+      c.__kpc = L; c.__kpcShown = false;
+      if (io) io.observe(c); else run(L);
+    }
+  }
+  const WN_KEYS = { zustand: 'cond', condition: 'cond', set: 'set', sprache: 'lang', language: 'lang', gegraded: 'graded', graded: 'graded',
+    'grading-service': 'firm', 'grading service': 'firm', grade: 'grade', kartennummer: 'num', 'card number': 'num' };
+  let wnKey = null;
+  function wnItem() {
+    const tEl = document.querySelector('[data-testid="listing-title"]');
+    if (!tEl) return;
+    const title = tEl.textContent.replace(/\s+/g, ' ').trim();
+    const key = location.pathname + '|' + title; // beim Wechsel zwischen Angeboten steht der neue Titel evtl. erst später da
+    if (!title || (wnKey === key && document.querySelector('.kpc-item'))) return;
+    const d = {};
+    for (const tr of document.querySelectorAll('main table tr')) {
+      const td = tr.querySelectorAll('td'), k = td.length === 2 && WN_KEYS[td[0].textContent.trim().toLowerCase()];
+      if (k) d[k] = td[1].textContent.replace(/\s+/g, ' ').trim();
+    }
+    const mine = e => !e.closest('[data-testid="listing-card"]') && (tEl.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const pEl = priceEls(tEl.parentElement).find(mine);
+    // Preiszeile auch ohne Euro-Preis („29.000 ¥ + Versand + Steuern“) als Platz fürs Etikett
+    const pRow = pEl || [...tEl.parentElement.querySelectorAll('strong, span, div')].find(e => mine(e) && /\+\s*Versand/.test(e.textContent) && e.textContent.trim().length < 60);
+    wnKey = key;
+    document.querySelectorAll('.kpc-item').forEach(x => x.remove());
+    // Titel um die Produktdetails ergänzen, soweit sie fehlen („PSA10 - Pikachu (S-P 227)“ + „Japanese“)
+    const low = title.toLowerCase(), esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const extra = [];
+    if (d.set && !low.includes(d.set.toLowerCase())) extra.push(d.set);
+    if (d.num && !new RegExp(`(^|[^0-9])0*${esc(d.num.replace(/^0+(?=\d)/, ''))}([^0-9]|$)`, 'i').test(title)) extra.push(d.num);
+    if (d.lang && !low.includes(d.lang.toLowerCase())) extra.push(d.lang);
+    const graded = d.firm && d.grade && !/^(false|nein|no)$/i.test(d.graded || '');
+    if (graded && !new RegExp(`${esc(d.firm)}\\s*[-:]?\\s*${esc(d.grade)}\\b`, 'i').test(title)) extra.push(`${d.firm} ${d.grade}`);
+    if (!graded && d.cond && !/graded|^neu|^new/i.test(d.cond)) extra.push(d.cond);
+    const ld = ldProduct(), desc = String((ld && ld.description) || '');
+    const btns = [...document.querySelectorAll('main a, main button')].filter(b => !b.closest('[data-testid="listing-card"]')).map(b => b.textContent.trim());
+    const start = !btns.some(t => /^(sofortkauf|jetzt kaufen|buy now)/i.test(t)) && btns.some(t => /vorabgebot|^bieten|gebot abgeben|pre-?bid|place bid/i.test(t));
+    run({ title: [title, ...extra].join(' '), priceText: start || !pEl ? '' : shopPrice(pEl.textContent), shipText: null,
+      anchor: pRow ? priceBlock(pRow) : tEl, mode: 'item', hint: wnHint(`${title} ${desc} ${d.set || ''}`), quiet: true, note: start ? WN_START : null });
+  }
+
   // ───────────── eBay: Verkaufsliste für „eBay-Wert holen“ auslesen ─────────────
   function holenBox() {
     injectCss();
@@ -1789,6 +1859,7 @@
     if (IS_KA) { if (/^\/s-anzeige\//.test(location.pathname) || document.querySelector('#vip-ad-title, #viewad-title')) kaItem(); else kaResults(); return; }
     if (IS_VINTED) { vtItem(); vtResults(); return; }
     if (IS_SHOP) { shopItem(); shopResults(); return; }
+    if (IS_WN) { wnItem(); wnResults(); return; }
     if (/\/itm\//.test(location.pathname)) itemPage();
     else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
   }

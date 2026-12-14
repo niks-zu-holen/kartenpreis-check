@@ -134,7 +134,12 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Sammelverkauf „Tohoku Hiroshima Fukuoka Pikachu 260 261 289“ für 471 € mitzählte): Verkäufe mit 3+ Kartennummern
    im Titel zählen nicht, dazu Ausreißer (> 1,8× bzw. < 0,5× Median der neuesten 10, ab 4 Verkäufen) markiert und
    übersprungen. Testfall ?verkauft=pika: 192,72 € (5) · +9 %.
-   Danach: Whatnot.
+   Whatnot (Nutzer 14.12.: „nur in der App“ → geprüft: Live-Shows am Handy nur in der App, Suche „Produkte“ und
+   Angebotsseiten im Browser ohne Login; Nutzer: „Ja, bau es für die Produkte ein“) → v0.6.0: Kacheln
+   [data-testid=listing-card], Angebotsseite listing-title + Produktdetails-Tabelle, Startpreis (Vorabgebot, 1 €) und
+   Yen ohne Vergleich, Pokémon ohne Hinweis nur mit Katalogtreffer. Dazu Erkennung „[SV-P 261]“/„M-P 020“
+   (japanische Promos, Nummer hinter dem Kürzel). OFFEN: am iPhone bestätigen; Teilen-Link aus der Whatnot-App testen.
+   Damit sind alle geplanten Plattformen drin (eBay, Kleinanzeigen, Vinted, Shops, Whatnot-Produkte).
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
