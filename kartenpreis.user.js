@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.7.1
+// @version      0.7.2
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -47,7 +47,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.7.1 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.2 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -180,15 +180,30 @@
       // „Grade 10“, „10 Gem Mint“ irgendwo im Titel
       const m = /(?:grade|gem mint|pristine)\s*(10|[1-9](?:\.5)?)\b|\b(10|[1-9](?:\.5)?)\s*(?:gem\s*mint|pristine)/.exec(n.replace(/(\d),(\d)/g, '$1.$2'));
       if (!m) return slabWords ? { firm: real.firm, grade: null, unsure: true } : null; // nur Stichwort-Spam → als RAW behandeln
-      return { firm: real.firm, grade: parseFloat(m[1] || m[2]), unsure: false };
+      return { firm: real.firm, grade: parseFloat(m[1] || m[2]), unsure: false, ...tierFlags(n) };
     }
     const distinct = [...new Set(cand.map(c => c.g))];
     return {
       firm: real.firm, grade: cand[0].g,
       unsure: !cand[0].direct && distinct.length > 1,
-      pristine: /pristine/.test(n), blackLabel: /black\s*label/.test(n),
+      ...tierFlags(n),
     };
   }
+  const tierFlags = n => ({ pristine: /\bpristine\W{0,3}10\b|\b10\W{0,3}pristine\b/.test(n), blackLabel: /black\s*label/.test(n), perfect: /\bperfect\s*10\b|\b10\s*perfect\b/.test(n) });
+  // Sondernoten (Nutzer 14.12.): CGC/TAG „Pristine 10“ und CGC „Perfect 10“ liegen über „Gem Mint 10“, BGS „Black Label“
+  // über der normalen BGS 10 (BGS „Pristine 10“ ist die normale BGS 10, SGC hat wie CGC eine Pristine 10). Schlüssel 10,2/10,3/10,4: eigene Stufe im Filter, beim Ersatzwert „nächste Note“ = die normale 10.
+  const TIERS = { CGC: [['perfect', 0.4, 'Perfect'], ['pristine', 0.2, 'Pristine']], TAG: [['pristine', 0.2, 'Pristine']], SGC: [['pristine', 0.2, 'Pristine']], BGS: [['blackLabel', 0.3, 'Black Label']] };
+  const tierOf = g => (g && g.grade === 10 && (TIERS[g.firm] || []).find(([f]) => g[f])) || null;
+  function gradeKey(g) {
+    if (!g || g.grade == null) return null;
+    const t = tierOf(g);
+    return t ? 10 + t[1] : g.grade;
+  }
+  function gradeName(firm, key) {
+    const t = key > 10 && (TIERS[firm] || []).find(x => 10 + x[1] === key);
+    return t ? `${firm} 10 ${t[2]}` : `${firm} ${String(key).replace('.', ',')}`;
+  }
+  const gradeQuery = g => { const t = tierOf(g); return `${g.firm} ${g.grade}${t ? ' ' + t[2].toLowerCase() : ''}`; };
 
   // Zustand bei RAW-Karten (eBay-/TCGplayer-Begriffe auf Cardmarket-Stufen abgebildet)
   const COND = [
@@ -349,6 +364,7 @@
     'Sonne & Mond', 'Black & White', 'Schwarz & Weiß', 'Diamond & Pearl', 'Diamant & Perl', 'HeartGold SoulSilver', 'Mega Evolution',
     'Mega-Entwicklung', 'Evolution', 'Evolutions', 'Entwicklungen'].map(x => words(x).join(' ')));
   const PROMO_SET_RE = /(^|-)p$|promo/i;
+  const JP_PROMO_RE = /(?:^|[^a-z0-9])(?:s|sm|xy|bw|dp|sv|m)\s?-\s?p(?![a-z0-9])/; // japanische Promo-Kürzel („261/SV-P“, „S-P 227“)
   function setTags(s, strict) {
     const nws = (s.nws || []).filter(nw => !strict || (!ERA_SET.has(nw.join(' ')) && !/^\d+$/.test(nw.join(''))));
     const codes = (s.codeList || []).filter(c => !strict || (c.length >= 3 && !CODE_STOP.has(c)));
@@ -474,6 +490,7 @@
       mainDens: [...db.mainDens],
       card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
       setTags: setTags(best.s, false), rivals: rivals.map(s => setTags(s, true)),
+      jpOnly: best.s.g === 'j' && !list.some(x => x.s.g === 'i' && x.score >= best.score - 10), // kein ähnlich guter Treffer außerhalb Japans
       tcgdexId: `${best.s.id}-${best.c[0]}`,
       tcgdexLang: best.s.g === 'j' ? 'ja' : 'en',
       score: Math.round(best.score), via: best.kind,
@@ -611,7 +628,7 @@
   // Suchbegriffe für eBay „verkaufte Artikel“: von genau nach grob
   function soldQueries(p, match) {
     const g = p.grading;
-    const gradeTxt = g && g.firm && g.grade ? `${g.firm} ${g.grade}` : '';
+    const gradeTxt = g && g.firm && g.grade ? gradeQuery(g) : '';
     const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     if (p.game === 'pokemon' && match && match.ok) {
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
@@ -695,7 +712,7 @@
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
-        if (!anyGrade && q.grading.grade !== g.grade) return false;
+        if (!anyGrade && gradeKey(q.grading) !== gradeKey(g)) return false;
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
@@ -733,10 +750,10 @@
       }
       // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
       if (p.game !== 'topps' && !anyLang) {
-        if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang) return false; }
+        if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang && !(p.langFromSet && !q.lang)) return false; } // Karte gibt es nur auf JP
         else if (q.lang && q.lang !== 'en') return false;
       }
-      return anyGrade && q.grading ? q.grading.grade : true; // Ersatzwert: die Note des Verkaufs
+      return anyGrade && q.grading ? gradeKey(q.grading) : true; // Ersatzwert: die Note des Verkaufs (mit Sonderstufe)
     };
   }
   function median(xs) {
@@ -759,7 +776,11 @@
     // Angaben aus den eBay-Artikelmerkmalen (Grader, Note, Kartenzustand, Sprache) sind verlässlicher als der Titel
     if (ctx.override) {
       const o = ctx.override;
-      if (o.grading) { p.grading = o.grading; p.cond = null; }
+      if (o.grading) { // Sonderstufe aus dem Titel behalten, wenn die Merkmale nur „10“ sagen
+        const t = p.grading && p.grading.firm === o.grading.firm ? p.grading : {};
+        p.grading = { ...o.grading, pristine: !!(o.grading.pristine || t.pristine), blackLabel: !!(o.grading.blackLabel || t.blackLabel), perfect: !!(o.grading.perfect || t.perfect) };
+        p.cond = null;
+      }
       if (o.ungraded && p.grading && !o.grading) p.grading = null;
       if (o.cond && !p.grading) p.cond = o.cond;
       if (o.lang) p.lang = o.lang;
@@ -770,6 +791,9 @@
     if (p.multi) { r.kind = 'multi'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) { r.pokemon = matchPokemon(p, ctx.pokemonDb); p.species = speciesOf(title, ctx.pokemonDb); }
+    // ohne Sprachangabe: Gibt es die Karte nur auf Japanisch (Set nur in JP, Promo „SV-P“, „S-P“ …), Japanisch annehmen
+    // (Nutzer 14.12.; vorher stand bei „Hiroshima's Pikachu SV-P 261“ in Listen „andere Sprache“)
+    if (p.game === 'pokemon' && !p.lang && ((r.pokemon && r.pokemon.ok && r.pokemon.jpOnly) || JP_PROMO_RE.test(p.n))) { p.lang = 'ja'; p.langFromSet = true; }
     if (p.game === 'onepiece' && ctx.opDb) r.onepiece = matchOnePiece(p, ctx.opDb);
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
     const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
@@ -777,7 +801,7 @@
     // Ersatzwert (14.12.): gibt es keine Verkäufe mit dieser Note, sucht das Skript einmal ohne Note (nur Grader)
     const g = p.grading;
     if (r.queries && r.queries.length && g && g.firm && g.grade && !g.unsure) {
-      const tail = ` ${g.firm} ${g.grade}`;
+      const tail = ' ' + gradeQuery(g);
       if (r.queries[0].endsWith(tail)) r.ersatzQuery = r.queries[0].slice(0, -tail.length) + ' ' + g.firm;
     }
     return r;
@@ -835,7 +859,7 @@
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
-    soldQueries, soldFilter, pokemonNamed, median, verdict, COND_FACTOR, COND_LABEL,
+    soldQueries, soldFilter, pokemonNamed, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });
 
@@ -845,7 +869,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.7.1';
+  const VERSION = 'v0.7.2';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1180,7 +1204,7 @@
     };
     let ersatz = null;
     if (!hits.length && !alt.length && byGrade.size) {
-      const want = r.p.grading.grade;
+      const want = E.gradeKey(r.p.grading);
       const all = [...byGrade].map(([grade, arr]) => ({ grade, ...stats(arr) })).filter(x => x.n)
         .sort((a, b) => (Math.abs(a.grade - want) - Math.abs(b.grade - want)) || (a.grade - b.grade)); // nächste Note, bei Gleichstand die schlechtere
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
@@ -1280,7 +1304,7 @@
     return `https://www.cardmarket.com/de/${game === 'onepiece' ? 'OnePiece' : 'Pokemon'}/Products/Search?searchString=${encodeURIComponent(q)}`;
   }
   function soldUrl(q) { return `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`; }
-  const slabLabel = p => { const g = p.grading; return g ? `${g.firm} ${String(g.grade).replace('.', ',')}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte'); };
+  const slabLabel = p => { const g = p.grading; return g ? `${g.firm && g.grade != null ? E.gradeName(g.firm, E.gradeKey(g)) : `${g.firm || '?'} ${g.grade != null ? String(g.grade).replace('.', ',') : ''}`.trim()}${g.unsure ? ' (Note unsicher)' : ''}` : (p.game === 'topps' ? 'Topps' : 'Karte'); };
 
   // ───────────── „eBay-Wert holen“: von fremden Seiten über einen eBay-Tab ─────────────
   // Von Kleinanzeigen & Co. weist eBay Abfragen des Skripts ab (403). Stattdessen öffnest du die eBay-Verkaufsliste in einem
@@ -1324,7 +1348,8 @@
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
       L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
       L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null,
-      L.note ? h('div', { class: 'kpc-note' }, L.note) : null];
+      L.note ? h('div', { class: 'kpc-note' }, L.note) : null,
+      p.langFromSet ? h('div', { class: 'kpc-note' }, 'Sprache nicht angegeben: Japanisch angenommen, weil es diese Karte nur auf Japanisch gibt.') : null];
     const buy = value => {
       if (!value) return null;
       const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
@@ -1491,12 +1516,12 @@
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand: ${new Date(s.at).toLocaleDateString('de-DE')} ${clock(s.at)} (gespeichert für 5 Tage) ` : 'Gespeicherter Wert ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
         if (!s.n && !s.alt.n && s.ersatz) { // Ersatzwert mit anderer Note: deutlich markiert, ohne Vergleich und Ankauf
-          const e = s.ersatz, gl = `${e.firm} ${String(e.grade).replace('.', ',')}`, want = p.grading.grade;
+          const e = s.ersatz, gl = E.gradeName(e.firm, e.grade), want = E.gradeKey(p.grading);
           return openSet('ersatz',
             [`${label} · keine Verkäufe · `, h('b', null, `⚠ Ersatz ${gl}: ${fmt(e.value)}`), ` (${e.n})`, sub([`nur Anhaltspunkt, ${e.grade < want ? 'echte ' + label + ' meist teurer' : 'echte ' + label + ' meist günstiger'}`])],
             [h('div', { class: 'kpc-h' }, `⚠ Ersatzwert: keine Verkäufe als ${label} gefunden`),
               h('div', null, `Durchschnitt der letzten ${e.n} Verkäufe derselben Karte als ${gl} (Spanne ${fmt(e.min)} – ${fmt(e.max)}). Nur ein grober Anhaltspunkt: ${e.grade < want ? 'eine bessere Note ist meist deutlich mehr wert' : 'eine schlechtere Note ist meist deutlich weniger wert'}. Deshalb kein Vergleich mit dem Angebot und keine Ankauf-Grenze.`),
-              e.others.length > 1 ? h('table', null, e.others.map(x => h('tr', null, h('td', null, `${e.firm} ${String(x.grade).replace('.', ',')} (${x.n} ${x.n === 1 ? 'Verkauf' : 'Verkäufe'})`), h('td', null, fmt(x.value))))) : null,
+              e.others.length > 1 ? h('table', null, e.others.map(x => h('tr', null, h('td', null, `${E.gradeName(e.firm, x.grade)} (${x.n} ${x.n === 1 ? 'Verkauf' : 'Verkäufe'})`), h('td', null, fmt(x.value))))) : null,
               h('table', null, rows(e.items)), ...shipNote,
               h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(e.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay')),
               stand, footer(`Suche „${e.query}“`)]);
@@ -1609,7 +1634,7 @@
     if (grader && grade && /\d/.test(grade)) {
       const firm = (GRADER_NAMES.find(([re]) => re.test(grader)) || [])[1] || (/\(([A-Z]{2,5})\)/.exec(grader) || [])[1] || null;
       const g = parseFloat(String(grade).replace(',', '.').match(/\d+(\.\d)?/)[0]);
-      if (firm && g >= 1 && g <= 10) override.grading = { firm, grade: g, unsure: false, pristine: /pristine/i.test(grade) };
+      if (firm && g >= 1 && g <= 10) override.grading = { firm, grade: g, unsure: false, pristine: /pristine/i.test(grade), blackLabel: /black\s*label/i.test(grade), perfect: /perfect/i.test(grade) };
     }
     const cond = find(/(kartenzustand|card condition|zustand der karte)/i);
     if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }
@@ -2021,7 +2046,7 @@
     const txt = !s ? `${label} · keine Verkäufe gelesen`
       : s.n ? `${label} · eBay ${fmt(s.value)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
       : s.alt.n ? `${label} · eBay ${fmt(s.alt.value)} (${s.alt.n}) · andere Sprache`
-      : s.ersatz ? `${label} · keine Verkäufe · ⚠ Ersatz ${s.ersatz.firm} ${String(s.ersatz.grade).replace('.', ',')}: ${fmt(s.ersatz.value)} (${s.ersatz.n})` : `${label} · keine passenden Verkäufe`;
+      : s.ersatz ? `${label} · keine Verkäufe · ⚠ Ersatz ${E.gradeName(s.ersatz.firm, s.ersatz.grade)}: ${fmt(s.ersatz.value)} (${s.ersatz.n})` : `${label} · keine passenden Verkäufe`;
     // Safari lässt den Tab nicht per Skript schließen (am iPhone 14.12.); Zurückwischen schließt ihn und springt zum Angebot
     say(h('div', { class: 'kpc-ocr-t' }, txt), h('div', null, h('b', null, `Gespeichert ✓ Zurück zu ${back}: vom linken Rand nach rechts wischen.`)),
       'Dort steht der Wert dann schon am Etikett. Die Verkäufe kannst du dir vorher hier ansehen.');

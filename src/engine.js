@@ -130,15 +130,30 @@
       // „Grade 10“, „10 Gem Mint“ irgendwo im Titel
       const m = /(?:grade|gem mint|pristine)\s*(10|[1-9](?:\.5)?)\b|\b(10|[1-9](?:\.5)?)\s*(?:gem\s*mint|pristine)/.exec(n.replace(/(\d),(\d)/g, '$1.$2'));
       if (!m) return slabWords ? { firm: real.firm, grade: null, unsure: true } : null; // nur Stichwort-Spam → als RAW behandeln
-      return { firm: real.firm, grade: parseFloat(m[1] || m[2]), unsure: false };
+      return { firm: real.firm, grade: parseFloat(m[1] || m[2]), unsure: false, ...tierFlags(n) };
     }
     const distinct = [...new Set(cand.map(c => c.g))];
     return {
       firm: real.firm, grade: cand[0].g,
       unsure: !cand[0].direct && distinct.length > 1,
-      pristine: /pristine/.test(n), blackLabel: /black\s*label/.test(n),
+      ...tierFlags(n),
     };
   }
+  const tierFlags = n => ({ pristine: /\bpristine\W{0,3}10\b|\b10\W{0,3}pristine\b/.test(n), blackLabel: /black\s*label/.test(n), perfect: /\bperfect\s*10\b|\b10\s*perfect\b/.test(n) });
+  // Sondernoten (Nutzer 14.12.): CGC/TAG „Pristine 10“ und CGC „Perfect 10“ liegen über „Gem Mint 10“, BGS „Black Label“
+  // über der normalen BGS 10 (BGS „Pristine 10“ ist die normale BGS 10, SGC hat wie CGC eine Pristine 10). Schlüssel 10,2/10,3/10,4: eigene Stufe im Filter, beim Ersatzwert „nächste Note“ = die normale 10.
+  const TIERS = { CGC: [['perfect', 0.4, 'Perfect'], ['pristine', 0.2, 'Pristine']], TAG: [['pristine', 0.2, 'Pristine']], SGC: [['pristine', 0.2, 'Pristine']], BGS: [['blackLabel', 0.3, 'Black Label']] };
+  const tierOf = g => (g && g.grade === 10 && (TIERS[g.firm] || []).find(([f]) => g[f])) || null;
+  function gradeKey(g) {
+    if (!g || g.grade == null) return null;
+    const t = tierOf(g);
+    return t ? 10 + t[1] : g.grade;
+  }
+  function gradeName(firm, key) {
+    const t = key > 10 && (TIERS[firm] || []).find(x => 10 + x[1] === key);
+    return t ? `${firm} 10 ${t[2]}` : `${firm} ${String(key).replace('.', ',')}`;
+  }
+  const gradeQuery = g => { const t = tierOf(g); return `${g.firm} ${g.grade}${t ? ' ' + t[2].toLowerCase() : ''}`; };
 
   // Zustand bei RAW-Karten (eBay-/TCGplayer-Begriffe auf Cardmarket-Stufen abgebildet)
   const COND = [
@@ -299,6 +314,7 @@
     'Sonne & Mond', 'Black & White', 'Schwarz & Weiß', 'Diamond & Pearl', 'Diamant & Perl', 'HeartGold SoulSilver', 'Mega Evolution',
     'Mega-Entwicklung', 'Evolution', 'Evolutions', 'Entwicklungen'].map(x => words(x).join(' ')));
   const PROMO_SET_RE = /(^|-)p$|promo/i;
+  const JP_PROMO_RE = /(?:^|[^a-z0-9])(?:s|sm|xy|bw|dp|sv|m)\s?-\s?p(?![a-z0-9])/; // japanische Promo-Kürzel („261/SV-P“, „S-P 227“)
   function setTags(s, strict) {
     const nws = (s.nws || []).filter(nw => !strict || (!ERA_SET.has(nw.join(' ')) && !/^\d+$/.test(nw.join(''))));
     const codes = (s.codeList || []).filter(c => !strict || (c.length >= 3 && !CODE_STOP.has(c)));
@@ -424,6 +440,7 @@
       mainDens: [...db.mainDens],
       card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
       setTags: setTags(best.s, false), rivals: rivals.map(s => setTags(s, true)),
+      jpOnly: best.s.g === 'j' && !list.some(x => x.s.g === 'i' && x.score >= best.score - 10), // kein ähnlich guter Treffer außerhalb Japans
       tcgdexId: `${best.s.id}-${best.c[0]}`,
       tcgdexLang: best.s.g === 'j' ? 'ja' : 'en',
       score: Math.round(best.score), via: best.kind,
@@ -561,7 +578,7 @@
   // Suchbegriffe für eBay „verkaufte Artikel“: von genau nach grob
   function soldQueries(p, match) {
     const g = p.grading;
-    const gradeTxt = g && g.firm && g.grade ? `${g.firm} ${g.grade}` : '';
+    const gradeTxt = g && g.firm && g.grade ? gradeQuery(g) : '';
     const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     if (p.game === 'pokemon' && match && match.ok) {
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
@@ -645,7 +662,7 @@
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
-        if (!anyGrade && q.grading.grade !== g.grade) return false;
+        if (!anyGrade && gradeKey(q.grading) !== gradeKey(g)) return false;
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
@@ -683,10 +700,10 @@
       }
       // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
       if (p.game !== 'topps' && !anyLang) {
-        if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang) return false; }
+        if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang && !(p.langFromSet && !q.lang)) return false; } // Karte gibt es nur auf JP
         else if (q.lang && q.lang !== 'en') return false;
       }
-      return anyGrade && q.grading ? q.grading.grade : true; // Ersatzwert: die Note des Verkaufs
+      return anyGrade && q.grading ? gradeKey(q.grading) : true; // Ersatzwert: die Note des Verkaufs (mit Sonderstufe)
     };
   }
   function median(xs) {
@@ -709,7 +726,11 @@
     // Angaben aus den eBay-Artikelmerkmalen (Grader, Note, Kartenzustand, Sprache) sind verlässlicher als der Titel
     if (ctx.override) {
       const o = ctx.override;
-      if (o.grading) { p.grading = o.grading; p.cond = null; }
+      if (o.grading) { // Sonderstufe aus dem Titel behalten, wenn die Merkmale nur „10“ sagen
+        const t = p.grading && p.grading.firm === o.grading.firm ? p.grading : {};
+        p.grading = { ...o.grading, pristine: !!(o.grading.pristine || t.pristine), blackLabel: !!(o.grading.blackLabel || t.blackLabel), perfect: !!(o.grading.perfect || t.perfect) };
+        p.cond = null;
+      }
       if (o.ungraded && p.grading && !o.grading) p.grading = null;
       if (o.cond && !p.grading) p.cond = o.cond;
       if (o.lang) p.lang = o.lang;
@@ -720,6 +741,9 @@
     if (p.multi) { r.kind = 'multi'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) { r.pokemon = matchPokemon(p, ctx.pokemonDb); p.species = speciesOf(title, ctx.pokemonDb); }
+    // ohne Sprachangabe: Gibt es die Karte nur auf Japanisch (Set nur in JP, Promo „SV-P“, „S-P“ …), Japanisch annehmen
+    // (Nutzer 14.12.; vorher stand bei „Hiroshima's Pikachu SV-P 261“ in Listen „andere Sprache“)
+    if (p.game === 'pokemon' && !p.lang && ((r.pokemon && r.pokemon.ok && r.pokemon.jpOnly) || JP_PROMO_RE.test(p.n))) { p.lang = 'ja'; p.langFromSet = true; }
     if (p.game === 'onepiece' && ctx.opDb) r.onepiece = matchOnePiece(p, ctx.opDb);
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
     const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
@@ -727,7 +751,7 @@
     // Ersatzwert (14.12.): gibt es keine Verkäufe mit dieser Note, sucht das Skript einmal ohne Note (nur Grader)
     const g = p.grading;
     if (r.queries && r.queries.length && g && g.firm && g.grade && !g.unsure) {
-      const tail = ` ${g.firm} ${g.grade}`;
+      const tail = ' ' + gradeQuery(g);
       if (r.queries[0].endsWith(tail)) r.ersatzQuery = r.queries[0].slice(0, -tail.length) + ' ' + g.firm;
     }
     return r;
@@ -785,6 +809,6 @@
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
-    soldQueries, soldFilter, pokemonNamed, median, verdict, COND_FACTOR, COND_LABEL,
+    soldQueries, soldFilter, pokemonNamed, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });

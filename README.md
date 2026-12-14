@@ -23,6 +23,12 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.2 (14.12.):
+- **Sprache aus dem Set**: ohne Sprachangabe, aber Karte nur auf Japanisch (Set nur in JP, Promo-Kürzel SV-P, S-P,
+  SM-P …) → Japanisch; Verkäufe ohne Sprachangabe zählen dann mit, ausdrücklich andere Sprachen nicht.
+- **Sondernoten**: CGC/SGC/TAG Pristine 10, CGC Perfect 10, BGS Black Label eigene Stufe (Suche mit dem Zusatz,
+  Etikett z. B. „CGC 10 Pristine“); beim Ersatzwert ist die normale 10 die nächste Note.
+
 ## Installation (iPhone)
 
 1. App **Userscripts** aus dem App Store installieren (kostenlos).

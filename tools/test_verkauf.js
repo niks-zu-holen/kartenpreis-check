@@ -98,6 +98,53 @@ const FAELLE = [
     ['2021 Pokemon Sword & Shield Evolving Skies #215 Umbreon VMAX PSA 10', true],
     ['Umbreon VMAX 215/203 Alt Art Evolving Skies PSA 10', true],
   ]],
+  // Sprache aus dem Set (14.12.): Karten, die es nur auf Japanisch gibt, ohne Sprachangabe im Titel → Japanisch;
+  // Verkäufe ohne Sprachangabe zählen dann mit, ausdrücklich andere Sprachen nicht
+  ["💎PSA 10 Hiroshima's Pikachu P [SV-P 261](Special Box \"Pokemon Center Hiroshima\") [POKE]", 'pokemon', [
+    ["Hiroshima's Pikachu 261/SV-P Japanese Promo PSA 10", true],
+    ["PSA 10 Hiroshima's Pikachu 261/SV-P Special Box Promo", true],
+    ["Hiroshima's Pikachu 261/SV-P Chinese PSA 10", false],
+  ]],
+  ['Charizard ex 201/165 PSA 10', 'pokemon', [
+    ['Charizard ex 201/165 SAR Japanese Pokemon 151 PSA 10', true],
+    ['Pokemon Card 151 Charizard ex SAR 201/165 PSA 10', true],
+    ['Charizard ex 201/165 SAR Englisch PSA 10', false],
+  ]],
+  ['Pikachu 025/165 PSA 10', 'pokemon', [ // gibt es auch auf Englisch: bleibt Englisch
+    ['Pikachu 025/165 Pokemon 151 PSA 10', true],
+    ['Pikachu 025/165 Japanese 151 PSA 10', false],
+  ]],
+  // Sondernoten (14.12.): Pristine/Perfect/Black Label nur unter sich, normale 10 nur unter sich
+  ['Charizard 4/102 Base Set Unlimited CGC Pristine 10', 'pokemon', [
+    ['Charizard 4/102 Base Set Holo CGC 10 Pristine', true],
+    ['Charizard 4/102 Base Set Holo CGC 10 Gem Mint', false],
+    ['Charizard 4/102 Base Set Holo CGC 10', false],
+  ]],
+  ['Charizard 4/102 Base Set Unlimited CGC 10 Gem Mint', 'pokemon', [
+    ['Charizard 4/102 Base Set Holo CGC 10 Gem Mint', true],
+    ['Charizard 4/102 Base Set Holo CGC 10', true],
+    ['Charizard 4/102 Base Set Holo CGC Pristine 10', false],
+    ['Charizard 4/102 Base Set Holo CGC Perfect 10', false],
+  ]],
+  ['Umbreon VMAX 215/203 Evolving Skies BGS 10 Black Label', 'pokemon', [
+    ['Umbreon VMAX 215/203 Evolving Skies BGS 10 Black Label', true],
+    ['Umbreon VMAX 215/203 Evolving Skies BGS 10 Pristine', false],
+    ['Umbreon VMAX 215/203 Evolving Skies PSA 10', false],
+  ]],
+  ['Umbreon VMAX 215/203 Evolving Skies BGS 10 Pristine', 'pokemon', [
+    ['Umbreon VMAX 215/203 Evolving Skies BGS 10 Pristine', true],
+    ['Umbreon VMAX 215/203 Evolving Skies BGS 10 Black Label', false],
+  ]],
+  ['Charizard 4/102 Base Set Unlimited CGC 10 Gem Mint', 'pokemon', [ // „pristine“ ohne 10 daneben ist Beschreibung
+    ['Charizard 4/102 Base Set Holo CGC 10 Gem Mint pristine condition', true],
+  ]],
+  ['Charizard 4/102 Base Set Unlimited SGC 10 Pristine', 'pokemon', [
+    ['Charizard 4/102 Base Set Holo SGC 10 Pristine Gold Label', true],
+    ['Charizard 4/102 Base Set Holo SGC 10 Gem Mint', false],
+  ]],
+  ['Umbreon VMAX 215/203 Evolving Skies PSA 10', 'pokemon', [ // PSA hat keine Sonderstufe
+    ['Umbreon VMAX 215/203 Evolving Skies PSA 10 Gem Mint Pristine Condition', true],
+  ]],
 ];
 
 // Ersatzwert (14.12.): ohne Verkäufe mit dieser Note zählen Verkäufe derselben Karte vom selben Grader mit anderer Note
@@ -109,6 +156,13 @@ const ERSATZ = [
     ["CGC 9.5 Hiroshima's Pikachu 261/SV-P Japanese Promo", false],
     ['Raichu 261/SV-P Japanese PSA 9', false],
     ["Hiroshima's Pikachu 261/SV-P Japanese", false],
+  ]],
+  // Pristine 10 ohne Verkäufe: die normale CGC 10 ist die nächste Note (Schlüssel 10), dann 9,5
+  ['Charizard 4/102 Base Set Unlimited CGC Pristine 10', 'pokemon', 'charizard 4 CGC', [
+    ['Charizard 4/102 Base Set Holo CGC 10 Gem Mint', 10],
+    ['Charizard 4/102 Base Set Holo CGC 9.5', 9.5],
+    ['Charizard 4/102 Base Set Holo CGC Pristine 10', 10.2],
+    ['Charizard 4/102 Base Set Holo PSA 10', false],
   ]],
 ];
 

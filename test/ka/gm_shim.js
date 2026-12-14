@@ -30,7 +30,15 @@ if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED && !window.KPC_TEST_SHOP &
   const ERSATZ = [['9. Dez. 2026', "PSA 9 Hiroshima's Pikachu 261/SV-P Japanese Promo", 120],
     ['6. Dez. 2026', "Hiroshima's Pikachu 261/SV-P Japanese PSA 9", 110],
     ['2. Dez. 2026', "Hiroshima's Pikachu 261/SV-P Japanese PSA 8", 80]];
+  // ?verkauft=pristine → eBay mischt bei „… CGC 10 pristine“ auch normale CGC 10 und eine Perfect 10 unter (14.12., Sondernoten)
+  const PRISTINE = [['11. Dez. 2026', 'Charizard ex 199/165 Pokemon 151 CGC Pristine 10', 520],
+    ['9. Dez. 2026', 'Charizard ex 199/165 SIR 151 CGC 10 Pristine Gold Label', 560],
+    ['8. Dez. 2026', 'Charizard ex 199/165 Pokemon 151 CGC 10 Gem Mint', 330],
+    ['6. Dez. 2026', 'Charizard ex 199/165 Pokemon 151 CGC Perfect 10 Black Label', 1450],
+    ['4. Dez. 2026', 'Charizard ex 199/165 SIR CGC 10 Pristine', 540],
+    ['2. Dez. 2026', 'Charizard ex 199/165 Pokemon 151 CGC 10', 310]];
   const soldHtml = q => {
+    if (qs.get('verkauft') === 'pristine') return soldRows(PRISTINE);
     if (qs.get('verkauft') === 'ersatz') return soldRows(/ PSA$/.test(q) ? ERSATZ : []);
     if (qs.get('verkauft') === 'pika') return soldRows(PIKA);
     if (qs.get('verkauft') === 'mew') return soldRows(MEW);
