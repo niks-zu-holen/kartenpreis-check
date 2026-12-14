@@ -312,9 +312,9 @@
 
   // ───────────── Oberfläche ─────────────
   const CSS = `
-.kpc{margin:4px 0 2px;font:500 12.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left;position:relative;z-index:2}
+.kpc{margin:4px 0 2px;font:500 12.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left;position:relative;z-index:2;text-transform:none;letter-spacing:normal}
 .kpc *{box-sizing:border-box}
-.kpc-pill{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;border:0;border-radius:11px;padding:3px 9px;font:inherit;cursor:pointer;background:#eceef1;color:#3a3a3c;-webkit-appearance:none;appearance:none}
+.kpc-pill{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;border:0;border-radius:11px;padding:3px 9px;font:inherit;cursor:pointer;background:#eceef1;color:#3a3a3c;-webkit-appearance:none;appearance:none;text-transform:none;letter-spacing:normal;width:auto;min-width:0;min-height:0;height:auto;margin:0;box-shadow:none;text-decoration:none;line-height:inherit}
 .kpc-pill b{font-weight:700}
 .kpc[data-c=green] .kpc-pill{background:#d6f5de;color:#0b5a1f}
 .kpc[data-c=yellow] .kpc-pill{background:#fff0bf;color:#5e4500}
@@ -855,7 +855,7 @@
   // Listen: Produktkacheln (product-card, .productbox, li.product …), Preis = erster sichtbarer Preis ohne
   // durchgestrichenen Altpreis und ohne „Spare …“. Shops führen viel anderes (Sealed, Zubehör, andere Spiele): Was
   // keine erkannte Einzelkarte ist, bekommt kein Etikett (quiet).
-  const SHOP_CARDS = 'product-card, .product-card, .productbox, li.product, .product-box, .card-wrapper, .product-item, .product-miniature, [itemtype*="schema.org/Product"]';
+  const SHOP_CARDS = 'product-card, .product-card, .productbox, .product, .product-box, .card-wrapper, .product-item, .product-miniature, [itemtype*="schema.org/Product"]';
   const PRICE_RE = /(\d[\d.,]*\d|\d)\s*(?:€|EUR)|(?:€|EUR)\s*(\d[\d.,]*\d|\d)/i;
   const NOT_PRICE = 'del, s, strike, button, select, option, compare-at-price, on-sale-badge, [class*="compare"], [class*="line-through"], [class*="badge"], [class*="old-price"], [class*="price--old"], [class*="was-price"], [class*="uvp"], [class*="saving"], .kpc';
   const NOT_PRICE_TXT = /spare|sparen|statt|uvp|versand|grundpreis|lieferung/i;
@@ -907,9 +907,8 @@
     const h1 = document.querySelector('h1');
     const hint = shopHint(h1 ? h1.textContent : '');
     for (const c of document.querySelectorAll(SHOP_CARDS)) {
-      if (c.closest('.kpc') || c.querySelector('h1')) continue; // (Artikelseite: Hauptprodukt steckt evtl. selbst in itemtype=Product)
-      const outer = c.parentElement && c.parentElement.closest(SHOP_CARDS);
-      if (outer && !outer.querySelector('h1')) continue; // Kachel in der Kachel
+      // nur die innerste Kachel; Hauptprodukt der Artikelseite (mit <h1>, z. B. itemtype=Product oder div.product) auslassen
+      if (c.closest('.kpc') || c.querySelector('h1') || c.querySelector(SHOP_CARDS)) continue;
       if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
       const pr = priceEls(c)[0], title = cardTitle(c);
       if (!pr || !title) continue; // evtl. noch nicht fertig geladen → nächster Durchlauf
