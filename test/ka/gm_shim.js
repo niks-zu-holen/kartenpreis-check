@@ -59,6 +59,8 @@ if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED && !window.KPC_TEST_SHOP &
           : o.onload({ status: 200, finalUrl: o.url, responseText: soldHtml(q) }), 150);
         return;
       }
+      if (o.url.includes('ecb.europa.eu')) return setTimeout(() => o.onload({ status: 200, finalUrl: o.url, responseText: // EZB-Kurse (Test, fest)
+        "<Cube time='2026-12-11'><Cube currency='USD' rate='1.0500'/><Cube currency='JPY' rate='163.00'/><Cube currency='GBP' rate='0.8300'/><Cube currency='CHF' rate='0.9400'/></Cube>" }), 50);
       fetch(o.url).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
     },
     getValue: async k => { const v = localStorage.getItem(k); return v == null ? undefined : v; },

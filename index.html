@@ -138,6 +138,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Zweite Zeile</b>: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs und die Ankauf-Grenze.</li>
     <li><b>Ankauf bis …</b>: 75–80 % des Marktwerts, also der Preis, bis zu dem sich ein Kauf zum Weiterverkaufen noch lohnt. <b>✓ lohnt</b> erscheint, wenn Angebot plus Versand darunter liegen. Ist der Versand nicht bekannt, zählt nur der Preis (steht dann in den Details).</li>
     <li><b>?</b> am Ende: Die Karte wurde nicht ganz sicher erkannt, in den Details stehen die anderen Kandidaten.</li>
+    <li><b>Preise in Yen, Dollar, Pfund oder Franken</b> (z. B. japanische Verkäufer auf Whatnot) rechnet das Skript mit dem Tageskurs der Europäischen Zentralbank in Euro um und vergleicht dann. Die Details nennen Kurs und Datum, Gebühren für die Umrechnung sind nicht drin.</li>
   </ul>
 </section>
 
@@ -198,6 +199,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste</td><td>Trend der passenden Version</td></tr>
     <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
   </table>
+  <p class="small muted">Erkannt wird die Karte über Name, Nummer und Set im Titel, mit dem Kartenkatalog von TCGdex (Pokémon) und Cardmarket (One Piece). Für etwa 80 ältere oder besondere japanische Sets (z. B. Eevee Heroes, Shiny Star V, Blue Sky Stream, 25th Anniversary, japanische Promos „S-P“ und „SM-P“) hat TCGdex keine Kartenliste. Dort erkennt das Skript die Karte am Set-Kürzel oder Set-Namen, der Nummer und dem Pokémon-Namen im Titel und holt den Wert aus eBay-Verkäufen. Einen Cardmarket-Preis gibt es für diese Karten nicht. One-Piece-Codes dürfen auch getrennt stehen („OP07 · #109“ = OP07-109). Japanische Sets heißen in den Details mit ihrem englischen Namen (z. B. „Shiny Treasure ex (SV4a)“), und auch diese Namen erkennt das Skript im Titel.</p>
 
   <h3>Zustand bei RAW-Karten</h3>
   <p>Steht der Zustand im Titel, gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %. Ohne Angabe wird Near Mint angenommen. Bei alten Karten (vor 2004) steht dann „NM?“, weil die selten wirklich Near Mint sind.</p>
@@ -254,7 +256,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <ul>
     <li>Das Skript sammelt <b>keine Daten</b> und schickt nichts an eigene Server. Es gibt keine.</li>
     <li>Gespeichert wird nur auf deinem Gerät: geladene Preise, der Kartenkatalog und die Abfrage-Pausen.</li>
-    <li>Abrufe gehen nur an: eBay.de (Verkäufe), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste) und GitHub (Kartenkatalog und Updates).</li>
+    <li>Abrufe gehen nur an: eBay.de (Verkäufe), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste), GitHub (Kartenkatalog und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei Preisen in fremder Währung).</li>
     <li>Der Quelltext ist offen: <a href="https://github.com/niks-zu-holen/kartenpreis-check">github.com/niks-zu-holen/kartenpreis-check</a>.</li>
   </ul>
 </section>

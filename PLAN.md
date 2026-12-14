@@ -162,6 +162,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    „neu“ bei neuer Version (kein Selbst-Update ohne Chrome Web Store, der einmalig 5 $ kostet).
    v0.7.2 (Nutzer 14.12., Punkte 4+5): Sprache aus dem Set (nur-JP-Karten ohne Sprachangabe → ja, langFromSet),
    Sondernoten als eigene Stufe (gradeKey 10,2 Pristine / 10,3 Black Label / 10,4 Perfect). test_verkauf 88/88.
+   v0.7.3 (Nutzer 14.12.: „optimieren wir es maximal“, Anleitung immer mitpflegen): japanische Sets ohne TCGdex-
+   Kartenliste über Kürzel/Set-Namen/Nummer + Namen (emptySetMatch), One-Piece-Code getrennt, Fremdwährung per
+   EZB-Kurs. test_verkauf 105/105, test_titel: Pokémon erkannt 56 → 58, One Piece 27 → 29.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

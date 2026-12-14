@@ -23,6 +23,16 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.3 (14.12.):
+- **Japanische Sets ohne Kartenliste** bei TCGdex (80 von 204, z. B. S6a Eevee Heroes, S4a Shiny Star V, S7R, S8a, CP6;
+  Promo-Reihen S-P/SM-P/XY-P/BW-P fehlen ganz): Set über Kürzel, englischen Set-Namen (Tabelle `JP_SET_EN` in
+  engine.js) oder Nummer/Gesamt, Karte über Nummer + Pokémon-Namen aus dem Titel (`emptySetMatch`, „Set ohne
+  Kartenliste“), nur eBay-Verkäufe. Japanische Promo-Reihen werden auseinandergehalten (227/S-P ≠ 227/SV-P).
+- Englische Namen für japanische Sets (`JP_SET_EN` erkennt sie auch im Titel, `JP_SET_LABEL` nur Anzeige, weil zu
+  allgemein oder gleichnamig mit einem englischen Set).
+- **One-Piece-Code getrennt** („Luffy #109 | OP07“, „OP01 016“) → OP07-109.
+- **Fremdwährung** (¥, $, £, CHF, CA$, A$; Whatnot) → Euro mit dem EZB-Tageskurs (12 h gespeichert), Hinweis in den Details.
+
 Seit v0.7.2 (14.12.):
 - **Sprache aus dem Set**: ohne Sprachangabe, aber Karte nur auf Japanisch (Set nur in JP, Promo-Kürzel SV-P, S-P,
   SM-P …) → Japanisch; Verkäufe ohne Sprachangabe zählen dann mit, ausdrücklich andere Sprachen nicht.

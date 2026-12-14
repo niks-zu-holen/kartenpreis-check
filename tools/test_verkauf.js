@@ -142,6 +142,33 @@ const FAELLE = [
     ['Charizard 4/102 Base Set Holo SGC 10 Pristine Gold Label', true],
     ['Charizard 4/102 Base Set Holo SGC 10 Gem Mint', false],
   ]],
+  // Japanische Sets ohne Kartenliste bei TCGdex (14.12.): Karte über Set + Nummer + Namen aus dem Titel
+  ['PSA 10 Nachtara VMAX SA 095/069 S6a Japanisch', 'pokemon', [
+    ['Umbreon VMAX 095/069 SA Eevee Heroes Japanese PSA 10', true],
+    ['PSA 10 Umbreon VMAX 095/069 S6a Japanese Pokemon Card', true],
+    ['Umbreon VMAX 215/203 Evolving Skies PSA 10', false],
+    ['Umbreon VMAX 095/069 Eevee Heroes Japanese PSA 9', false],
+    ['Glaceon VMAX 041/069 Eevee Heroes Japanese PSA 10', false],
+    ['Umbreon VMAX 095/069 Eevee Heroes Korean PSA 10', false],
+  ]],
+  ['Pokémon Marnie #198 Shiny Star V s4a PSA 9 Japanisch 2020 Graded Slab TCG', 'pokemon', [
+    ['Marnie 198/190 SR Shiny Star V Japanese PSA 9', true],
+    ['Marnie 198/190 SR Shiny Star V Japanese PSA 10', false],
+    ['Marnie 169/202 Sword Shield Full Art PSA 9', false],
+  ]],
+  ['PSA10 - Pikachu (S-P 227)', 'pokemon', [
+    ['Pikachu 227/S-P Japanese Promo PSA 10', true],
+    ['PSA 10 Pikachu S-P 227 Promo Japanese', true],
+    ['Pikachu 227/SV-P Japanese Promo PSA 10', false],
+    ['Pikachu 227/S-P Japanese Promo PSA 9', false],
+  ]],
+  // One Piece mit getrenntem Code (14.12.): „#109 | OP07“ = OP07-109
+  ['Monkey D. Luffy #109 | OP07 | Psa 9 | Englisch', null, [
+    ['Monkey D. Luffy OP07-109 Leader English PSA 9', true],
+    ['One Piece Luffy OP07-109 PSA 9', true],
+    ['Monkey D. Luffy OP07-109 PSA 10', false],
+    ['Monkey D. Luffy OP05-119 PSA 9', false],
+  ]],
   ['Umbreon VMAX 215/203 Evolving Skies PSA 10', 'pokemon', [ // PSA hat keine Sonderstufe
     ['Umbreon VMAX 215/203 Evolving Skies PSA 10 Gem Mint Pristine Condition', true],
   ]],

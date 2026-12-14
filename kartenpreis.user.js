@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.7.2
+// @version      0.7.3
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -40,6 +40,7 @@
 // @connect      downloads.s3.cardmarket.com
 // @connect      raw.githubusercontent.com
 // @connect      www.ebay.de
+// @connect      www.ecb.europa.eu
 // @run-at       document-end
 // @inject-into  content
 // @noframes
@@ -47,7 +48,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.7.2 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.3 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -89,14 +90,40 @@
     return { value: nums[0], max: nums[nums.length - 1], range: nums.length > 1 && /bis|-/.test(text) };
   }
 
+  // Preis in fremder Währung („29.000 ¥“, „$1,234.56“, „£40“, „CHF 120“) → { amount, cur } (Whatnot zeigt den Preis des
+  // Verkäufers, 14.12.). Umrechnung mit dem EZB-Kurs macht das Skript.
+  const FX_SYM = String.raw`(ca\$|au?\$|us\$|\$|¥|円|£|\b(?:usd|jpy|gbp|chf|cad|aud)\b)`;
+  const FX_RE = new RegExp(String.raw`${FX_SYM}\s*(\d[\d.,']*)|(\d[\d.,']*)\s*${FX_SYM}`, 'i');
+  function parseForeign(text) {
+    const m = FX_RE.exec(String(text || '').replace(/\u00a0/g, ' '));
+    if (!m) return null;
+    const sym = (m[1] || m[4]).toLowerCase(), num = (m[2] || m[3]).replace(/[.,']$/, '');
+    const cur = /¥|円|jpy/.test(sym) ? 'JPY' : /^ca\$|cad/.test(sym) ? 'CAD' : /^au?\$|aud/.test(sym) ? 'AUD' : /\$|usd/.test(sym) ? 'USD'
+      : /£|gbp/.test(sym) ? 'GBP' : /chf/.test(sym) ? 'CHF' : null;
+    const d = /[.,](\d{2})$/.exec(num); // Nachkommastellen: genau 2 Ziffern hinter dem letzten Trenner
+    const amount = parseFloat((d ? num.slice(0, -3) : num).replace(/[.,']/g, '') + (d ? '.' + d[1] : ''));
+    return cur && amount > 0 ? { amount, cur } : null;
+  }
+
   // ───────────────────────── Titel-Analyse ─────────────────────────
   function detectGame(n, hint) {
     if (/\btopps\b/.test(n)) return 'topps';
     if (/one\s*piece|\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/.test(n)) return 'onepiece';
     if (/\bpokemon(kart\w*|cards?)?\b|\bpkmn\b|\bptcg\b/.test(n)) return 'pokemon';
+    if (opSplit(n)) return 'onepiece'; // „Monkey D. Luffy #109 | OP07 | PSA 9“ (Set und Nummer getrennt, 14.12.)
     if (hint) return hint;
     if (/\b[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}\d{2,3}\b/.test(n)) return 'pokemon';
     return null;
+  }
+
+  // One-Piece-Code getrennt geschrieben: Set „OP07“/„EB03“ und Nummer „#109“ (oder „No. 109“, „109“) → „OP07-109“
+  function opSplit(n) {
+    const sm = /\b(op|eb|prb|st)\s?-?(\d{2})\b(?!\s?-\s?\d)/.exec(n);
+    if (!sm || (sm[1] === 'st' && !/one\s*piece/.test(n))) return null; // „ST“ allein ist zu allgemein
+    const rest = n.slice(0, sm.index) + ' ' + n.slice(sm.index + sm[0].length);
+    const adj = new RegExp(`\\b${sm[1]}\\s?-?${sm[2]}\\s+(\\d{3})\\b`).exec(n); // „OP01 016“
+    const nm = adj || /(?:#\s?|\bno\.?\s?|\bnr\.?\s?)(\d{3})\b/.exec(rest) || /(?:^|[|\s])(\d{3})(?=\s*(?:\||$))/.exec(rest);
+    return nm ? `${sm[1].toUpperCase()}${sm[2]}-${nm[1]}` : null;
   }
 
   const LANGS = [
@@ -252,7 +279,7 @@
     if (game === 'onepiece') {
       const m = /\b(op|st|eb|prb)\s?-?(\d{2})\s?-\s?(\d{3})\b/.exec(n);
       if (m) p.opCode = `${m[1].toUpperCase()}${m[2]}-${m[3]}`;
-      else { const pm = /\bp\s?-\s?(\d{3})\b/.exec(n); if (pm) p.opCode = `P-${pm[1]}`; }
+      else { const pm = /\bp\s?-\s?(\d{3})\b/.exec(n); if (pm) p.opCode = `P-${pm[1]}`; else p.opCode = opSplit(n); }
       const codes = [...n.matchAll(/\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/g)].map(x => x[0].replace(/\s/g, ''));
       if (new Set(codes).size > 1 && !/\d{3}\/\d{3}/.test(n)) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartencodes ' + [...new Set(codes)].join(', ').toUpperCase(); }
       p.variant = {
@@ -291,9 +318,38 @@
   const isClassicSet = s => /classic collection/i.test(s.en || '');
   const PROMO_SETS = { svp: 'svp', swsh: 'swshp', sm: 'smp', smp: 'smp', xy: 'xyp', xyp: 'xyp', bw: 'bwp', bwp: 'bwp', hgss: 'hgssp', dp: 'dpp', dpp: 'dpp', mep: 'mep' };
 
+  // Japanische Sets, für die TCGdex weder englischen Namen noch Kartenliste hat (14.12.: 80 von 204, darunter beliebte
+  // Sets). Mit dem Namen erkennt das Skript „Eevee Heroes“ im Titel; die Karte selbst findet emptySetMatch.
+  const JP_SET_EN = { S1a: 'VMAX Rising', S2: 'Rebellion Crash', S2a: 'Explosive Walker', S3: 'Infinity Zone', S3a: 'Legendary Heartbeat',
+    S4: 'Amazing Volt Tackle', S4a: 'Shiny Star V', S5a: 'Matchless Fighters', S6a: 'Eevee Heroes', S7R: 'Blue Sky Stream',
+    S8a: '25th Anniversary Collection', S10b: 'Pokemon GO', CP3: 'PokeKyun Collection', CP4: 'Premium Champion Pack',
+    CP5: 'Mythical & Legendary Dream Shine Collection', CP6: '20th Anniversary', SMP2: 'Detective Pikachu',
+    // auch für Sets mit Kartenliste: eindeutige Namen erkennt das Skript im Titel („Shiny Treasure ex“ → SV4a)
+    SM2K: 'Islands Await You', SM2L: 'Alolan Moonlight', SM3H: 'To Have Seen the Battle Rainbow', SM3N: 'Darkness that Consumes Light',
+    SM3p: 'Shining Legends', SM4A: 'Ultradimensional Beasts', SM4S: 'Awakened Heroes', SM4p: 'GX Battle Boost', SM6: 'Forbidden Light',
+    SM6a: 'Dragon Storm', SM6b: 'Champion Road', SM7: 'Charisma of the Wrecked Sky', SM7a: 'Thunderclap Spark', SM7b: 'Fairy Rise',
+    SM8: 'Super-Burst Impact', SM8a: 'Dark Order', SM8b: 'GX Ultra Shiny', SM9: 'Tag Bolt', SM9a: 'Night Unison', SM9b: 'Full Metal Wall',
+    SM10: 'Double Blaze', SM10a: 'GG End', SM10b: 'Sky Legend', SM11: 'Miracle Twin', SM11a: 'Remix Bout', SM11b: 'Dream League',
+    SM12: 'Alter Genesis', SM12a: 'Tag Team GX All Stars', S5R: 'Rapid Strike Master', S5I: 'Single Strike Master', S6K: 'Jet-Black Spirit',
+    S6H: 'Silver Lance', S7D: 'Skyscraping Perfection', S8: 'Fusion Arts', S8b: 'VMAX Climax', S9: 'Star Birth', S9a: 'Battle Region',
+    S10P: 'Space Juggler', S10D: 'Time Gazer', S10a: 'Dark Phantasma', S11: 'Lost Abyss', S11a: 'Incandescent Arcana', S12: 'Paradigm Trigger',
+    S12a: 'VSTAR Universe', SV1a: 'Triplet Beat', SV2P: 'Snow Hazard', SV2D: 'Clay Burst', SV3: 'Ruler of the Black Flame', SV3a: 'Raging Surf',
+    SV4K: 'Ancient Roar', SV4M: 'Future Flash', SV4a: 'Shiny Treasure ex', SV5K: 'Wild Force', SV5M: 'Cyber Judge', SV5a: 'Crimson Haze',
+    SV6: 'Mask of Change', SV6a: 'Night Wanderer', SV7: 'Stellar Miracle', SV7a: 'Paradise Dragona', SV8: 'Super Electric Breaker',
+    SV8a: 'Terastal Festival ex', SV9: 'Battle Partners', SV9a: 'Heat Wave Arena', SV10: 'Glory of Team Rocket', M1L: 'Mega Brave',
+    M1S: 'Mega Symphonia', M2: 'Inferno X', M2a: 'Mega Dream ex', M4: 'Ninja Spinner', M5: 'Abyss Eye' };
+  // nur zur Anzeige (zu allgemein oder gleichnamig mit einem englischen Set, würde die Erkennung stören)
+  const JP_SET_LABEL = { S1H: 'Shield', S1W: 'Sword', SM1S: 'Collection Sun', SM1M: 'Collection Moon', SM5S: 'Ultra Sun', SM5M: 'Ultra Moon',
+    SM5p: 'Ultra Force', SV1S: 'Scarlet ex', SV1V: 'Violet ex', SV2a: 'Pokemon Card 151', SV11W: 'White Flare', SV11B: 'Black Bolt',
+    'SV-P': 'Scarlet & Violet Promo', 'M-P': 'Mega Promo', M6a: '30th Celebration' };
   function preparePokemon(index) {
+    // japanische Promo-Reihen, die TCGdex gar nicht führt („227/S-P“, „SM-P 288“): leere Sets, Karte über emptySetMatch
+    for (const [id, en] of [['S-P', 'Sword & Shield Promo'], ['SM-P', 'Sun & Moon Promo'], ['XY-P', 'XY Promo'], ['BW-P', 'BW Promo']])
+      if (!index.sets.some(s => s.id === id)) index.sets.push({ id, g: 'j', en, ja: null, codes: [], o: 0, t: 0, r: null, k: [] });
     const db = { sets: index.sets, byCode: new Map(), byId: new Map(), byDen: new Map(), names: [] };
     for (const s of index.sets) {
+      if (s.g === 'j' && !s.en && JP_SET_EN[s.id]) s.en = JP_SET_EN[s.id];
+      if (s.g === 'j' && !s.label) s.label = s.en || JP_SET_LABEL[s.id] || null;
       s.cardMap = new Map(s.k.map(c => [normId(c[0]), c]));
       // Promo-Sets mit Präfix-Nummern (SM224, XY121, SWSH261) auch über die reine Zahl finden
       for (const c of s.k) { const m = /^([A-Z]+)(\d+)$/.exec(normId(c[0])); if (m && !s.cardMap.has(m[2])) s.cardMap.set(m[2], c); }
@@ -471,10 +527,17 @@
     for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
     const list = [...seen.values()].sort((a, b) => b.score - a.score);
     const best = list[0];
-    if (!best) return { ok: false, reason: 'keine Kartennummer/Set erkannt' };
+    if (!best) return emptySetMatch(p, db, codeHits, nameSets, okGroup) || { ok: false, reason: 'keine Kartennummer/Set erkannt' };
     // Japanische Trainerkarten haben keinen übersetzbaren Namen → nur Set + Nummer, dann als „unsicher“
     const trainerJa = best.ns === null && best.base >= 40 && !list.some(x => x !== best && x.ns >= 0.5);
     const accept = best.ns === null ? trainerJa : (best.score >= 70 && best.ns >= 0.5);
+    // Kürzel nennt ein japanisches Set ohne Kartenliste, der Treffer liegt aber woanders (oder ist unsicher) → dort suchen
+    // (14.12.: „Rayquaza VMAX 088/067 S7R“ landete über die 067 in S10P)
+    const emptyCode = codeHits.filter(h => (db.byCode.get(h.code) || []).some(s => s.g === 'j' && !s.k.length));
+    if (emptyCode.length && (!accept || !codeHits.some(h => h.sets.includes(best.s)))) {
+      const e = emptySetMatch(p, db, codeHits, nameSets, okGroup);
+      if (e) return e;
+    }
     const second = list.find(x => x !== best && x.c[1] !== best.c[1]);
     // Sets mit gleichnamiger Karte unter derselben Nummer (Pikachu #27 gibt es in 5 Sets): ihre Namen/Kürzel und das Jahr
     // helfen dem Verkaufsfilter, fremde Sets auszusortieren (Nutzer 14.12.: „Set-Prüfung bitte prüfen“)
@@ -486,7 +549,7 @@
       ok: accept,
       unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
       reason: accept ? null : 'Treffer zu unsicher',
-      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
+      set: { id: best.s.id, name: best.s.de || best.s.en || best.s.label || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
       mainDens: [...db.mainDens],
       card: { localId: best.c[0], name: best.s.g === 'i' ? (p.lang === 'de' && best.c[2] ? best.c[2] : best.c[1]) : (best.c[2] || best.c[1]), en: best.s.g === 'i' ? best.c[1] : best.c[2], de: best.s.g === 'i' ? best.c[2] : best.c[3], ja: best.s.g === 'j' ? best.c[1] : null },
       setTags: setTags(best.s, false), rivals: rivals.map(s => setTags(s, true)),
@@ -496,6 +559,75 @@
       score: Math.round(best.score), via: best.kind,
       alternatives: list.slice(1, 4).map(x => `${x.s.id}-${x.c[0]} ${x.c[1]} (${Math.round(x.score)})`),
     };
+  }
+
+  // Japanische Sets ohne Kartenliste (14.12.): Set über Kürzel („s6a“), Set-Namen („Eevee Heroes“) oder Nummer/Gesamt
+  // („095/069“), Karte über die Nummer und den Pokémon-Namen aus dem Titel. Kein Katalogeintrag → kein Cardmarket-Preis,
+  // nur eBay-Verkäufe; der Verkaufsfilter prüft dann Name + Nummer + Sprache wie sonst auch.
+  const RARITY_WORDS = new Set(['sar', 'sr', 'ar', 'chr', 'csr', 'ur', 'hr', 'ssr', 'rr', 'rrr', 'sa', 'alt', 'art', 'full', 'rare', 'secret', 'holo',
+    'promo', 'slab', 'graded', 'gem', 'mint', 'card', 'cards', 'karte', 'karten', 'tcg', 'pokemon', 'japanese', 'japanisch', 'japan', 'jap', 'jpn', 'jp',
+    'special', 'shiny', 'vintage', 'cert', 'pop', 'edition', 'neu', 'new', 'top', 'selten']);
+  function emptySetMatch(p, db, codeHits, nameSets, okGroup) {
+    const w = p.w, n = p.n;
+    const empty = s => s && s.g === 'j' && !s.k.length && okGroup(s);
+    const isNum = t => /^\d{1,3}$/.test(t);
+    const afterGrade = i => i > 0 && (GRADERS[w[i - 1]] || GRADE_FILL.has(w[i - 1]) || isGrade(w[i - 1]) && GRADERS[w[i - 2]]);
+    const pairs = [...n.matchAll(/(?:^|[^a-z0-9])(\d{1,3})\s*\/\s*(\d{2,3})(?![0-9])/g)].map(m => ({ local: m[1], den: m[2] }));
+    const dens = new Set(pairs.map(x => x.den));
+    const local = x => { const pr = pairs.find(q => q.den === x); return pr ? pr.local : x; }; // „095/069 S6a“: nicht die 069
+    const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1]);
+    const bare = w.filter((t, i) => isNum(t) && !afterGrade(i) && !(isGrade(t) && GRADERS[w[i + 1]]) && !dens.has(t)); // nicht die Note („PSA 10“, „10 PSA“)
+    const anyNum = (pairs[0] && pairs[0].local) || loose[0] || bare[0] || null;
+    const cand = new Map(); // Set → { num, how }
+    const add = (s, num, how) => { if (empty(s) && num && !cand.has(s)) cand.set(s, { num, how }); };
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(s|sm|xy|bw)\s?-\s?p\s?#?(\d{1,3})(?![0-9])/g)) add(db.byId.get(m[1].toUpperCase() + '-P'), m[2], 'promo');
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(\d{1,3})\s*\/\s*(s|sm|xy|bw)\s?-?\s?p(?![a-z0-9])/g)) add(db.byId.get(m[2].toUpperCase() + '-P'), m[1], 'promo');
+    for (const h of codeHits) for (const s of db.byCode.get(h.code) || []) add(s, h.adjNum ? local(h.adjNum) : anyNum, 'kürzel');
+    for (const s of nameSets) add(s, anyNum, 'setname');
+    for (const pr of pairs) for (const x of db.byDen.get(parseInt(pr.den, 10)) || []) if (x.official) add(x.s, pr.local, 'nummer/gesamt');
+    if (!cand.size) return null;
+    let list = [...cand];
+    const strong = list.filter(([, c]) => c.how !== 'nummer/gesamt');
+    if (strong.length) list = strong;
+    // Nummer/Gesamt allein passt oft auf mehrere Sets (69: BW4 und S6a): Ära aus dem Kartennamen (V/VMAX/VSTAR → S…)
+    if (list.length > 1) {
+      const era = /\b(vmax|vstar|v)\b/.test(n) ? /^S\d/ : /\bgx\b/.test(n) ? /^SM/ : null;
+      if (era) list = list.filter(([s]) => era.test(s.id));
+    }
+    if (list.length !== 1) return null;
+    const [s, { num, how }] = list[0];
+    // Kartenname: Pokémon aus dem Titel (+ ex/GX/V …), sonst (Trainer) das erste sinnvolle Wort → dann „unsicher“
+    const setWords = new Set([...s.nws.flat(), ...s.codeList]);
+    const sp = speciesOf(n, db);
+    let en = null, de = null, sure = false;
+    if (sp.length) {
+      const tok = sp[0][0], i = w.indexOf(tok), sx = w[i + 1] || '';
+      const suf = /^(gx|v|vmax|vstar)$/.test(sx) ? ' ' + sx.toUpperCase().replace('VMAX', 'VMAX').replace('VSTAR', 'VSTAR') : sx === 'ex' ? ' ex' : '';
+      const enW = enWords(db), names = sp[0];
+      const enName = names.find(x => enW.has(x)) || tok, deName = names.find(x => x !== enName) || null;
+      const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+      en = cap(enName) + suf; de = deName ? cap(deName) + suf : null; sure = true;
+    } else {
+      const t = w.find((x, i) => /^[a-z][a-z'-]{2,}$/.test(x) && !RARITY_WORDS.has(x) && !setWords.has(x) && !GRADERS[x] && !GRADE_FILL.has(x) && !GENERIC.has(x) && !NEG.has(x)
+        && !LANGS.some(([, re]) => re.test(x)) && !/^(psa|bgs|cgc|holo|reverse)$/.test(x));
+      if (!t) return null;
+      en = t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    const tags = setTags(s, false);
+    return {
+      ok: true, unsure: !sure, reason: null, noCatalog: true,
+      set: { id: s.id, name: s.en || s.ja, en: s.en || null, g: 'j', total: s.o, totalAll: s.t, released: s.r || null, classic: false },
+      mainDens: [...db.mainDens],
+      card: { localId: num, name: en, en, de, ja: null },
+      setTags: tags, rivals: [], jpOnly: true,
+      tcgdexId: null, tcgdexLang: 'ja', score: sure ? 60 : 45, via: how + ' (Set ohne Kartenliste)', alternatives: [],
+    };
+  }
+  function enWords(db) {
+    if (db.enWords) return db.enWords;
+    const set = new Set();
+    for (const s of db.sets) for (const c of s.k) for (const x of words((s.g === 'i' ? c[1] : c[2]) || '')) set.add(x);
+    return (db.enWords = set);
   }
 
   // Cardmarket-Preise aus der TCGdex-Antwort (pricing.cardmarket)
@@ -646,7 +778,7 @@
       qs.push(J([nm(match.card.en), num, gradeTxt]));
       if (den) qs.push(J([den, gradeTxt]));
       // Promos schreiben Verkäufer sehr unterschiedlich („SM211“, „SM 211“, „#211“) → breite Suche, Nummer prüft der Filter
-      if (Object.values(PROMO_SETS).includes(match.set.id) || match.set.id === 'SV-P') qs.push(J([nm(p.lang === 'de' ? match.card.de : match.card.en), 'promo', gradeTxt]));
+      if (Object.values(PROMO_SETS).includes(match.set.id) || /-P$/.test(match.set.id)) qs.push(J([nm(p.lang === 'de' ? match.card.de : match.card.en), 'promo', gradeTxt]));
       return [...new Set(qs)];
     }
     if (p.game === 'onepiece' && p.opCode) {
@@ -736,6 +868,9 @@
         const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
         if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
         if (setCheck && !setCheck(q)) return false;
+        // japanische Promo-Reihen: „227/S-P“ ≠ „227/SV-P“ (eigene Reihe muss es sein, wenn eine genannt ist)
+        const pm = /^(SV|SM|XY|BW|S|M)-P$/.exec(match.set.id);
+        if (pm) { const qp = [...q.n.matchAll(/(?:^|[^a-z0-9])(sv|sm|xy|bw|s|m)\s?-\s?p(?![a-z0-9])/g)].map(m => m[1].toUpperCase()); if (qp.length && !qp.includes(pm[1])) return false; }
       }
       // ohne Katalogtreffer: einer der Pokémon-Namen des Angebots (oder sein Gegenstück) muss im Verkauf stehen
       if (p.game === 'pokemon' && !(match && match.ok) && p.species && p.species.length) {
@@ -857,7 +992,7 @@
 
   return {
     parseOcr, ocrQuery,
-    norm, words, normId, parsePrice, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
+    norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
     soldQueries, soldFilter, pokemonNamed, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
@@ -869,7 +1004,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.7.2';
+  const VERSION = 'v0.7.3';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1331,8 +1466,27 @@
   setInterval(() => checkWaiting(false), 3000); // falls Safari beim Zurückkehren kein Ereignis meldet
 
   // ───────────── Bewertung eines Angebots ─────────────
+  // Wechselkurse der EZB (täglich, kostenlos), 12 Stunden gespeichert: 1 € = rates[cur]
+  const fxRates = () => cached('fx_ezb', 12 * H, async () => {
+    const x = await get('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', 'text');
+    const rates = {};
+    for (const m of String(x).matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) rates[m[1]] = parseFloat(m[2]);
+    if (!rates.USD) throw new Error('Kurse nicht lesbar');
+    return { date: (/time=['"](\d{4}-\d{2}-\d{2})['"]/.exec(x) || [])[1] || null, rates };
+  });
+  async function foreignOffer(text) {
+    const f = E.parseForeign(text);
+    if (!f) return null;
+    const fx = await fxRates().catch(() => null), rate = fx && fx.rates[f.cur];
+    if (!rate) return null;
+    const eur = Math.round(f.amount / rate * 100) / 100;
+    const day = fx.date ? fx.date.split('-').reverse().join('.') : '';
+    return { value: eur, max: eur, range: false, note: `Preis ${f.amount.toLocaleString('de-DE')} ${f.cur} ≈ ${fmt(eur)} (EZB-Kurs${day ? ' vom ' + day : ''}, ohne Gebühren für die Umrechnung)` };
+  }
+
   async function evaluate(L, ui) {
-    const offer = E.parsePrice(L.priceText);
+    let offer = E.parsePrice(L.priceText);
+    if (!offer && L.foreignText) offer = await foreignOffer(L.foreignText);
     const ship = E.parsePrice(L.shipText);
     const pre = E.parse(L.title, L.hint);
     const ctx = { hint: L.hint, override: L.override };
@@ -1349,6 +1503,7 @@
       L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
       L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null,
       L.note ? h('div', { class: 'kpc-note' }, L.note) : null,
+      offer && offer.note ? h('div', { class: 'kpc-note' }, offer.note) : null,
       p.langFromSet ? h('div', { class: 'kpc-note' }, 'Sprache nicht angegeben: Japanisch angenommen, weil es diese Karte nur auf Japanisch gibt.') : null];
     const buy = value => {
       if (!value) return null;
@@ -1387,7 +1542,7 @@
     const condLine = p.cond ? `${E.COND_LABEL[condKey]}${factor < 1 ? ` (−${Math.round((1 - factor) * 100)} %, geschätzt)` : ''}` : 'nicht angegeben → Near Mint angenommen';
 
     // RAW Pokémon → Cardmarket über TCGdex
-    if (r.kind === 'raw' && p.game === 'pokemon' && r.pokemon && r.pokemon.ok) {
+    if (r.kind === 'raw' && p.game === 'pokemon' && r.pokemon && r.pokemon.ok && !r.pokemon.noCatalog) {
       const m = r.pokemon;
       const card = await tcgdexCard(m.tcgdexId, m.tcgdexLang);
       const pr = E.pokemonPrice(card.cm, p);
@@ -1547,7 +1702,8 @@
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
             h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}${s.newest ? `, neuester Verkauf ${ago(s.newest)}` : ''}`), h('table', null, list),
             ...shipNote, b && b.panel,
-            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`) : null,
+            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
+              + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,
             links, stand, footer(`Suche „${s.query}“`)]);
         if (open) ui.open();
       };
@@ -1958,7 +2114,7 @@
       if (!title || !pEl) continue;
       const price = shopPrice(pEl.textContent), pv = E.parsePrice(price);
       const start = !!(pv && pv.value <= 1); // 1 € = Startpreis einer Live-Auktion
-      const L = { title, priceText: start ? '' : price, shipText: null, anchor: a.parentElement, mode: 'list', hint: wnHint(`${title} ${q}`), el: c, quiet: true, note: start ? WN_START : null };
+      const L = { title, priceText: start ? '' : price, foreignText: price ? null : pEl.textContent, shipText: null, anchor: a.parentElement, mode: 'list', hint: wnHint(`${title} ${q}`), el: c, quiet: true, note: start ? WN_START : null };
       c.__kpc = L; c.__kpcShown = false;
       if (io) io.observe(c); else run(L);
     }
@@ -1995,7 +2151,7 @@
     const ld = ldProduct(), desc = String((ld && ld.description) || '');
     const btns = [...document.querySelectorAll('main a, main button')].filter(b => !b.closest('[data-testid="listing-card"]')).map(b => b.textContent.trim());
     const start = !btns.some(t => /^(sofortkauf|jetzt kaufen|buy now)/i.test(t)) && btns.some(t => /vorabgebot|^bieten|gebot abgeben|pre-?bid|place bid/i.test(t));
-    run({ title: [title, ...extra].join(' '), priceText: start || !pEl ? '' : shopPrice(pEl.textContent), shipText: null,
+    run({ title: [title, ...extra].join(' '), priceText: start || !pEl ? '' : shopPrice(pEl.textContent), foreignText: !start && !pEl && pRow ? pRow.textContent : null, shipText: null,
       anchor: pRow ? priceBlock(pRow) : tEl, mode: 'item', hint: wnHint(`${title} ${desc} ${d.set || ''}`), quiet: true, note: start ? WN_START : null });
   }
 

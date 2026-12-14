@@ -466,8 +466,27 @@
   setInterval(() => checkWaiting(false), 3000); // falls Safari beim Zurückkehren kein Ereignis meldet
 
   // ───────────── Bewertung eines Angebots ─────────────
+  // Wechselkurse der EZB (täglich, kostenlos), 12 Stunden gespeichert: 1 € = rates[cur]
+  const fxRates = () => cached('fx_ezb', 12 * H, async () => {
+    const x = await get('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', 'text');
+    const rates = {};
+    for (const m of String(x).matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) rates[m[1]] = parseFloat(m[2]);
+    if (!rates.USD) throw new Error('Kurse nicht lesbar');
+    return { date: (/time=['"](\d{4}-\d{2}-\d{2})['"]/.exec(x) || [])[1] || null, rates };
+  });
+  async function foreignOffer(text) {
+    const f = E.parseForeign(text);
+    if (!f) return null;
+    const fx = await fxRates().catch(() => null), rate = fx && fx.rates[f.cur];
+    if (!rate) return null;
+    const eur = Math.round(f.amount / rate * 100) / 100;
+    const day = fx.date ? fx.date.split('-').reverse().join('.') : '';
+    return { value: eur, max: eur, range: false, note: `Preis ${f.amount.toLocaleString('de-DE')} ${f.cur} ≈ ${fmt(eur)} (EZB-Kurs${day ? ' vom ' + day : ''}, ohne Gebühren für die Umrechnung)` };
+  }
+
   async function evaluate(L, ui) {
-    const offer = E.parsePrice(L.priceText);
+    let offer = E.parsePrice(L.priceText);
+    if (!offer && L.foreignText) offer = await foreignOffer(L.foreignText);
     const ship = E.parsePrice(L.shipText);
     const pre = E.parse(L.title, L.hint);
     const ctx = { hint: L.hint, override: L.override };
@@ -484,6 +503,7 @@
       L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
       L.vb && offerVal == null ? h('div', { class: 'kpc-note' }, 'Ohne Preisangabe (nur „VB“): kein Vergleich, nur der Marktwert.') : null,
       L.note ? h('div', { class: 'kpc-note' }, L.note) : null,
+      offer && offer.note ? h('div', { class: 'kpc-note' }, offer.note) : null,
       p.langFromSet ? h('div', { class: 'kpc-note' }, 'Sprache nicht angegeben: Japanisch angenommen, weil es diese Karte nur auf Japanisch gibt.') : null];
     const buy = value => {
       if (!value) return null;
@@ -522,7 +542,7 @@
     const condLine = p.cond ? `${E.COND_LABEL[condKey]}${factor < 1 ? ` (−${Math.round((1 - factor) * 100)} %, geschätzt)` : ''}` : 'nicht angegeben → Near Mint angenommen';
 
     // RAW Pokémon → Cardmarket über TCGdex
-    if (r.kind === 'raw' && p.game === 'pokemon' && r.pokemon && r.pokemon.ok) {
+    if (r.kind === 'raw' && p.game === 'pokemon' && r.pokemon && r.pokemon.ok && !r.pokemon.noCatalog) {
       const m = r.pokemon;
       const card = await tcgdexCard(m.tcgdexId, m.tcgdexLang);
       const pr = E.pokemonPrice(card.cm, p);
@@ -682,7 +702,8 @@
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
             h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}${s.newest ? `, neuester Verkauf ${ago(s.newest)}` : ''}`), h('table', null, list),
             ...shipNote, b && b.panel,
-            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`) : null,
+            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
+              + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,
             links, stand, footer(`Suche „${s.query}“`)]);
         if (open) ui.open();
       };
@@ -1093,7 +1114,7 @@
       if (!title || !pEl) continue;
       const price = shopPrice(pEl.textContent), pv = E.parsePrice(price);
       const start = !!(pv && pv.value <= 1); // 1 € = Startpreis einer Live-Auktion
-      const L = { title, priceText: start ? '' : price, shipText: null, anchor: a.parentElement, mode: 'list', hint: wnHint(`${title} ${q}`), el: c, quiet: true, note: start ? WN_START : null };
+      const L = { title, priceText: start ? '' : price, foreignText: price ? null : pEl.textContent, shipText: null, anchor: a.parentElement, mode: 'list', hint: wnHint(`${title} ${q}`), el: c, quiet: true, note: start ? WN_START : null };
       c.__kpc = L; c.__kpcShown = false;
       if (io) io.observe(c); else run(L);
     }
@@ -1130,7 +1151,7 @@
     const ld = ldProduct(), desc = String((ld && ld.description) || '');
     const btns = [...document.querySelectorAll('main a, main button')].filter(b => !b.closest('[data-testid="listing-card"]')).map(b => b.textContent.trim());
     const start = !btns.some(t => /^(sofortkauf|jetzt kaufen|buy now)/i.test(t)) && btns.some(t => /vorabgebot|^bieten|gebot abgeben|pre-?bid|place bid/i.test(t));
-    run({ title: [title, ...extra].join(' '), priceText: start || !pEl ? '' : shopPrice(pEl.textContent), shipText: null,
+    run({ title: [title, ...extra].join(' '), priceText: start || !pEl ? '' : shopPrice(pEl.textContent), foreignText: !start && !pEl && pRow ? pRow.textContent : null, shipText: null,
       anchor: pRow ? priceBlock(pRow) : tEl, mode: 'item', hint: wnHint(`${title} ${desc} ${d.set || ''}`), quiet: true, note: start ? WN_START : null });
   }
 
