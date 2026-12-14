@@ -129,7 +129,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Shops „quiet“ (Sealed/Unbekanntes ohne Etikett, nicht zugeordnete RAW-Karten nur auf Antippen). Live geprüft
    (Skript in die echten Seiten geladen, ohne eBay-Abfragen): alle Shops außer TRADER (dort keine Pokémon-Einzelkarten
    gefunden). Dazu: Titel in der Verkaufsliste am Wortende gekürzt, Topps Value/Hobby/Blaster-Box = Sealed.
-   OFFEN: am iPhone bestätigen (Berechtigung für die Shop-Adressen in den Safari-Einstellungen nötig).
+   iPhone 14.12.: Yugimon klappt; die anderen Shops testet der Nutzer noch.
    Danach: Whatnot.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
