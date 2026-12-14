@@ -150,7 +150,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    verlor den Namen („sword shield vstar universe fa PSA 10“), gezählt Charizard/Riolu/Suicune → 89,36 €. v0.6.2: Suche
    ohne Katalogtreffer mit Pokémon-Name zuerst, ohne doppelte Wörter und Ära („Sword & Shield“); Filter verlangt dann
    den Namen oder sein DE/EN-Gegenstück (Electivire ↔ Elevoltek). test_verkauf 41/41.
-   v0.6.3 (Nutzer-Entscheid 14.12., Limit am iPhone erreicht): höchstens 50 statt 20 eBay-Abfragen pro Stunde;
+   v0.6.3 (Nutzer-Entscheid 14.12., Limit am iPhone erreicht): höchstens 50 statt 20 eBay-Abfragen pro Stunde (ab v0.8.4: 100, Nutzer-Entscheid 14.12. im Chrome-Testlauf, ohne Abweisung bei 50/h);
    8 s Abstand und die gestaffelte Pause nach einer Abweisung bleiben.
    v0.7.0 (Nutzer-Entscheide 14.12.): eBay-Werte 5 Tage speichern + „Neu laden“; Spanne und Alter des neuesten
    Verkaufs im Etikett; Set-Prüfung (Jahr ±1, fremdes Set mit gleicher Karte/Nummer; 1.162 Name+Nummer-Paare gibt es
@@ -191,6 +191,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    neu (alle 2 min), alte offene Seiten zeigen einen Hinweis.
    v0.8.3 (14.12.): nur Versionssprung als Test. Nach dem Hand-Neuladen auf 0.8.2 lokal gebaut, nach 2½ min lief im
    echten Chrome 0.8.3 (Etikett-Fußzeile auf eBay) → Selbst-Neuladen geprüft.
+   v0.8.4 (Nutzer 14.12.: Limit erhöhen, wenn unproblematisch): 100 eBay-Abfragen/h. v0.8.5 (Nutzer 14.12.: voller Testlauf
+   eBay, Fehler festhalten und optimieren): Korrekturen aus dem Chrome-Testlauf (siehe README „Seit v0.8.4/0.8.5“).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---

@@ -144,11 +144,11 @@
   // eBay „verkaufte Artikel“ (nur eingeloggt sichtbar → im eigenen Safari, gleiche Domain)
   // ───────────── eBay schonen ─────────────
   // eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Deshalb:
-  // nur eine Abfrage gleichzeitig, mindestens 8 s Abstand, höchstens 50 pro Stunde (über alle Tabs; bis v0.6.2 20, Nutzer-Entscheid 14.12.),
+  // nur eine Abfrage gleichzeitig, mindestens 8 s Abstand, höchstens 100 pro Stunde (über alle Tabs; bis v0.6.2 20, bis v0.8.3 50; Nutzer-Entscheide 14.12.),
   // und nach einer Abweisung eine gestaffelte Pause: 15 min, bei der zweiten binnen 24 h 1 h, danach 4 h.
   // Die Pause lässt sich im Etikett aufheben (dann genau eine Abfrage). Abweisungen von fremden Seiten (Kleinanzeigen)
   // pausieren eBay nicht, sie schalten nur die Abfragen von dort ab.
-  const EBAY_GAP = 8000, EBAY_PER_HOUR = 50, EBAY_PAUSES = [15 * 60e3, H, 4 * H];
+  const EBAY_GAP = 8000, EBAY_PER_HOUR = 100, EBAY_PAUSES = [15 * 60e3, H, 4 * H];
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
@@ -580,6 +580,10 @@
     let offer = E.parsePrice(L.priceText);
     if (!offer && L.foreignText) offer = await foreignOffer(L.foreignText);
     const ship = E.parsePrice(L.shipText);
+    // Auslandsangebote (Chrome-Test 14.12., UK): Einfuhrgebühren (Artikelseite, fest) und Einfuhrumsatzsteuer („+ EUR 5,69 MwSt.“ in der
+    // Suchliste, 19 % vom Preis; auf der Artikelseite nicht angezeigt → 19 % geschätzt)
+    const imp = E.parsePrice(L.importText), vatShown = E.parsePrice(L.vatText);
+    const impVal = imp && !imp.range ? imp.value : 0;
     const pre = E.parse(L.title, L.hint);
     const ctx = { hint: L.hint, override: L.override };
     if (pre.game === 'pokemon' || (!pre.game && L.hint && L.hint.game === 'pokemon')) ctx.pokemonDb = await pokemonDb();
@@ -587,10 +591,13 @@
     const r = E.analyze(L.title, ctx);
     const p = r.p;
     const offerVal = offer && !offer.range ? offer.value : null;
+    const vatRate = vatShown && !vatShown.range && offerVal ? vatShown.value / offerVal : L.importText ? 0.19 : 0;
+    const vatVal = offerVal != null ? Math.round(offerVal * vatRate * 100) / 100 : 0;
+    const importNote = impVal || vatVal ? h('div', { class: 'kpc-note' }, `Einfuhr: ${[vatVal ? `Einfuhrumsatzsteuer ${vatShown ? '' : 'ca. '}${fmt(vatVal)}${vatShown ? '' : ' (19 %, geschätzt)'}` : null, impVal ? `Einfuhrgebühren ${fmt(impVal)}` : null].filter(Boolean).join(' + ')}, im Gesamtpreis und im max. Gebot eingerechnet.${L.mode === 'list' && !impVal ? ' Dazu kommen oft feste Einfuhrgebühren (ca. 6 €, nur auf der Artikelseite).' : ''}`) : null;
     const tag = L.auction ? ' (Gebot)' : L.vb ? ' (VB)' : ''; // Auktion bzw. Kleinanzeigen-Verhandlungsbasis
     const fee = E.parsePrice(L.feeText);
     const freeShip = !ship && /kostenlos|gratis|free/i.test(L.shipText || '');
-    const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand ${fmt(offerVal + ship.value)}`) : null,
+    const shipNote = [ship && offerVal ? h('div', { class: 'kpc-note' }, `mit Versand${impVal || vatVal ? ' und Einfuhr' : ''} ${fmt(offerVal + vatVal + ship.value + impVal)}`) : null, importNote,
       fee && !fee.range && offerVal && fee.value > offerVal ? h('div', { class: 'kpc-note' }, `Verglichen wird der Artikelpreis. Mit Vinted-Gebühr (Käuferschutz) zahlst du ${fmt(fee.value)}, dazu kommt der Versand.`) : null,
       L.auction ? h('div', { class: 'kpc-note' }, 'Laufende Auktion: Verglichen wird das aktuelle Gebot, der Endpreis liegt meist höher.') : null,
       L.vb ? h('div', { class: 'kpc-note' }, 'VB (Verhandlungsbasis): Verglichen wird der angegebene Preis, oft geht noch etwas runter.') : null,
@@ -602,21 +609,22 @@
       if (!value) return null;
       const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
       const withFee = fee && !fee.range && offerVal != null && fee.value > offerVal; // Vinted: Preis mit Käuferschutz
-      const shipVal = ship && !ship.range ? ship.value : freeShip ? 0 : null;
-      const total = offerVal == null ? null : (withFee ? fee.value : offerVal) + (shipVal || 0);
+      const shipVal = ship && !ship.range ? ship.value + impVal : freeShip ? impVal : null; // Versand + Einfuhrgebühren
+      const total = offerVal == null ? null : (withFee ? fee.value : offerVal) * (1 + vatRate) + (shipVal || 0);
       const ok = total != null && total <= hi;
-      const what = (withFee ? 'Preis mit Käuferschutz' : L.auction ? 'Aktuelles Gebot' : 'Angebot') + (shipVal != null ? ' + Versand' : ' (Versand nicht bekannt)');
+      const what = (withFee ? 'Preis mit Käuferschutz' : L.auction ? 'Aktuelles Gebot' : 'Angebot') + (shipVal != null ? ' + Versand' : ' (Versand nicht bekannt)') + (impVal || vatRate ? ' + Einfuhr' : '');
       // Höchstgebot bzw. Höchstpreis (Nutzer 14.12.): so viel darf man höchstens bieten/zahlen, damit Preis + Versand
       // (Vinted: + Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze bleibt
       const vinted = withFee && Math.abs(offerVal * 1.05 + 0.7 - fee.value) < 0.1;
-      const net = limit => { const v = limit - (shipVal || 0); return Math.max(0, withFee ? (vinted ? (v - 0.7) / 1.05 : v * offerVal / fee.value) : v); };
+      const net = limit => { const v = limit - (shipVal || 0); return Math.max(0, withFee ? (vinted ? (v - 0.7) / 1.05 : v * offerVal / fee.value) : v / (1 + vatRate)); };
       const maxHi = net(hi), maxLo = net(lo);
       const word = L.auction ? 'Gebot' : 'Preis';
       const showMax = L.auction || shipVal != null || withFee;
       const maxSub = showMax ? `max.\u00a0${word}\u00a0${Math.floor(maxHi + 0.005).toLocaleString('de-DE')}\u00a0€${shipVal == null ? ' abzgl.\u00a0Versand' : ''}` : null;
-      const extra = [shipVal ? `${fmt(shipVal)} Versand` : shipVal === 0 ? 'kostenlosem Versand' : null, withFee ? 'Käuferschutz' : null].filter(Boolean);
+      const extra = [shipVal ? `${fmt(shipVal)} Versand${impVal ? ' inkl. Einfuhrgebühren' : ''}` : shipVal === 0 ? 'kostenlosem Versand' : null, withFee ? 'Käuferschutz' : null, vatRate ? `${Math.round(vatRate * 100)} % Einfuhrumsatzsteuer` : null].filter(Boolean);
       const over = L.auction && offerVal != null && offerVal > maxHi;
       return {
+        total, ok, value,
         sub: [`Ankauf bis ${Math.floor(lo + 0.005).toLocaleString('de-DE')}–\u2060${Math.floor(hi + 0.005).toLocaleString('de-DE')}\u00a0€`, maxSub].filter(Boolean).join(' · '), // kein Umbruch in der Spanne
         mark: ok ? [' · ', h('span', { class: 'kpc-ok' }, '✓ lohnt')] : null,
         panel: [h('div', { class: 'kpc-buy' }, h('b', null, 'Ankauf: '), `bis ${fmt(lo)} – ${fmt(hi)} (${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert)`),
@@ -628,6 +636,8 @@
       };
     };
     const sub = parts => { parts = parts.filter(Boolean); return parts.length ? h('span', { class: 'kpc-sub' }, parts.join(' · ')) : null; };
+    // Farbe (Chrome-Test 14.12.: grün trotz „über der Ankauf-Grenze“ wegen Versand): ist der Versand bekannt, gilt grün nur mit „✓ lohnt“
+    const paint = (v, b) => (!v ? null : v.color === 'green' && b && b.total != null && !b.ok ? 'yellow' : v.color);
 
     if (r.kind === 'sealed' || r.kind === 'multi') {
       if (L.mode === 'item' && !L.quiet) {
@@ -640,8 +650,9 @@
       }
       return ui.remove();
     }
-    if (!p.game) {
-      if (L.mode === 'item' && !L.quiet) return ui.set('wait', 'Karte nicht erkannt', footer());
+    if (!p.game || p.game === 'panini') { // Panini mit „Topps“ nur als Suchwort (Chrome-Test 14.12.): nicht als Topps bewerten
+      if (L.mode === 'item' && !L.quiet) return ui.set('wait', p.game === 'panini' ? 'Panini-Karte · nicht unterstützt' : 'Karte nicht erkannt',
+        p.game === 'panini' ? [h('div', null, 'Laut Titel eine Panini-Karte („Topps“ steht nur als Suchwort darin). Bewertet werden Pokémon, One Piece und Topps.'), footer()] : footer());
       return ui.remove();
     }
     const condKey = p.cond || 'NM';
@@ -660,7 +671,7 @@
       const vintage = !p.cond && m.set.released && m.set.released < '2004'; // WOTC-Ära: selten Near Mint
       const b = buy(value);
       const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', v ? ` · ${pctTxt(v)}${tag}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : '', b && b.mark, sub([b && b.sub])];
-      return ui.set(v ? v.color : 'wait', pill, [
+      return ui.set(paint(v, b) || 'wait', pill, [
         h('div', { class: 'kpc-h' }, cardTxt),
         h('table', null,
           h('tr', null, h('td', null, `Trend${pr.variant ? ' (' + pr.variant + ')' : ''}`), h('td', null, fmt(pr.trend))),
@@ -699,7 +710,7 @@
         const value = m.chosen.trend != null ? m.chosen.trend * factor : null;
         const v = E.verdict(offerVal, value);
         const b = buy(value);
-        return ui.set(v && !m.unsure ? v.color : (v ? v.color : 'wait'),
+        return ui.set(paint(v, b) || 'wait',
           [h('b', null, `CM ${fmt(value)}`), ` ${m.chosen.label.split(' ')[0]}`, v ? ` · ${pctTxt(v)}${tag}` : '', m.unsure ? ' ?' : '', b && b.mark, sub([b && b.sub])],
           [head, versions, m.unsure === 'version' ? h('div', { class: 'kpc-note' }, 'Version nicht eindeutig: steht „Alt Art“, „Parallel“ oder „Manga“ nicht im Titel, nehme ich die normale Version.') : null, ...extra.slice(0, -2), b && b.panel, ...extra.slice(-2)]);
       }
@@ -811,7 +822,7 @@
           const u = s.us, v = E.verdict(offerVal, u.value), few = u.n < 3, b = buy(u.value);
           const day = u.fx ? u.fx.split('-').reverse().join('.') : '';
           const range = u.n > 1 && eur(u.min) !== eur(u.max) ? `${eur(u.min)}–\u2060${eur(u.max)}\u00a0€` : null;
-          return openSet(v && !few ? v.color : 'wait',
+          return openSet(v && !few ? (u.mixed && paint(v, b) === 'green' ? 'yellow' : paint(v, b)) : 'wait',
             [`${label} · `, h('b', null, `eBay USA ${fmt(u.value)}`), ` (${u.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : '', b && b.mark,
               sub([range, u.mixed ? 'Nr. unklar' : null, u.newest ? `neuester ${ago(u.newest)}` : null, b && b.sub])],
             [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · Durchschnitt der letzten ${u.n} Verkäufe auf eBay.com (USA)${few ? ' (wenig Daten)' : ''}`),
@@ -848,7 +859,7 @@
         const b = buy(s.value);
         // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
         const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
-        ui.set(v && !few ? v.color : 'wait',
+        ui.set(v && !few ? (s.mixed && paint(v, b) === 'green' ? 'yellow' : paint(v, b)) : 'wait', // „Nr. unklar“: höchstens gelb
           [`${label} · `, h('b', null, `eBay ${fmt(s.value)}`), ` (${s.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : '', b && b.mark,
             sub([range, s.mixed ? 'Nr. unklar' : null, s.newest ? `neuester ${ago(s.newest)}` : null, b && b.sub])],
           [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
@@ -879,6 +890,14 @@
       return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
     }
 
+    // Slab ohne bekannten Grader bzw. mit Note nur eines Fremd-Graders („GG 10 - NO PSA/BGS“, Chrome-Test 14.12.)
+    if (r.kind === 'graded' && !(p.grading.firm && p.grading.grade)) {
+      if (L.quiet && L.mode !== 'item') return ui.remove();
+      return ui.set('wait', `${p.grading.note === 'anderer Grader' ? 'anderer Grader' : 'Grader/Note unklar'} · kein Vergleich`, [
+        h('div', null, p.grading.note === 'anderer Grader'
+          ? 'Im Titel steht „kein PSA/BGS“ o. ä.: ein Slab einer anderen Firma. Dafür gibt es keine vergleichbaren Verkäufe, deshalb kein Wert.'
+          : 'Grader oder Note lassen sich aus dem Titel nicht sicher lesen, deshalb kein Vergleich.'), footer()]);
+    }
     // Zugeordnet, aber nicht bewertbar
     const why = (r.pokemon && r.pokemon.reason) || (r.onepiece && r.onepiece.reason) || 'nicht erkannt';
     if ((L.mode !== 'item' || L.quiet) && /nicht erkannt|keine Kartennummer|kein Kartencode/.test(why)) return ui.remove();
@@ -938,10 +957,11 @@
       box.setAttribute('data-kpc', '1');
       const leafs = [...box.querySelectorAll('span, div, p')].filter(e => !e.children.length).map(e => e.textContent.trim());
       const ship = leafs.find(x => /(Lieferung|Versand)/i.test(x) && (/(EUR|€)\s?\d|\d\s?€/.test(x) || /kostenlos/i.test(x)) && x.length < 60);
+      const vat = leafs.find(x => /^\s*\+\s?(EUR|€)\s?\d.*MwSt/.test(x) && x.length < 40); // „+ EUR 5,69 MwSt.“ (Einfuhrumsatzsteuer)
       const auction = /\b\d+\s*Gebote?\b|\bGebote?:\s*\d/.test(box.textContent);
       const inLink = pEl.closest('a');
       const anchor = inLink && box.contains(inLink) ? inLink : priceBlock(pEl, box);
-      const L = { title: cleanTitle, priceText: pEl.textContent, shipText: ship || null, anchor, mode: 'list', hint, auction };
+      const L = { title: cleanTitle, priceText: pEl.textContent, shipText: ship || null, vatText: vat || null, anchor, mode: 'list', hint, auction };
       if (io) { box.__kpc = L; io.observe(box); } else run(L);
     }
   }
@@ -957,9 +977,13 @@
       const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
       if (!title || /Shop on eBay/i.test(title)) continue;
       const ship = [...li.querySelectorAll('span')].map(s => s.textContent).find(x => /(Lieferung|Versand)/.test(x) && (/(EUR|€)\s?\d/.test(x) || /kostenlos/i.test(x)));
+      const vat = [...li.querySelectorAll('span')].map(s => s.textContent).find(x => /^\s*\+\s?EUR\s?\d.*MwSt/.test(x) && x.length < 40);
+      // „+EUR 6,19 · 2-3 Tage Lieferung“ / „Gratis 2-3 Tage Lieferung“ steht in getrennten Teilen (Chrome-Test 14.12.: „Versand nicht bekannt“)
+      const shipRow = !ship && /\+\s?EUR\s?(\d[\d.]*,\d{2})\s?(?:·[^\n]*?)?(?:Lieferung|Versand)|(Gratis|Kostenlos)[^\n]*?(?:Lieferung|Versand)/i.exec(li.innerText || '');
       const anchor = pr.closest('.su-item-card__price-container, .s-item__details, .s-card__attribute-row') || pr;
       const auction = /\b\d+\s*Gebote?\b/.test(li.textContent);
-      const L = { title, priceText: pr.textContent, shipText: ship || null, anchor, mode: 'list', hint, auction };
+      const shipText = ship || (shipRow ? (shipRow[1] ? `${shipRow[1]} € Versand` : 'Versand kostenlos') : null);
+      const L = { title, priceText: pr.textContent, shipText, vatText: vat || null, anchor, mode: 'list', hint, auction };
       if (io) { li.__kpc = L; io.observe(li); } else run(L);
     }
   }
@@ -997,7 +1021,11 @@
     const cond = find(/(kartenzustand|card condition|zustand der karte)/i);
     if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }
     const zustand = find(/^(artikel)?zustand$/i);
-    if (zustand && /ungrad|nicht bewertet/i.test(zustand)) override.ungraded = true;
+    if (zustand && /ungrad|nicht bewertet/i.test(zustand)) {
+      override.ungraded = true;
+      const c = E.conditionFromEbay(zustand.split(':')[0]); // Chrome-Test 14.12.: Zustand stand nur hier, das Skript nahm Near Mint an
+      if (c && !override.cond) override.cond = c;
+    }
     else if (zustand && /bewertet|graded|gecategoriseerd|grad[ée]/i.test(zustand) && !override.grading) {
       const g = E.parseGrading(E.words(zustand), E.norm(zustand));
       if (g && g.firm && g.grade) override.grading = { firm: g.firm, grade: g.grade, unsure: false };
@@ -1028,10 +1056,25 @@
     const auction = [...document.querySelectorAll('a, button')].some(b => /^\s*Bieten\s*$/.test(b.textContent)) || /\b\d+\s*Gebote?\b/.test((anchor.parentElement || anchor).textContent);
     // Versandzeile: auch „ux-labels-values-with-hints“ und „Versand: Gratis“ (Chrome-Test 14.12.: Gratis-Versand galt als „nicht bekannt“)
     const shipEl = [...document.querySelectorAll('[class*="ux-labels-values"], [data-testid="ux-labels-values"]')].find(x => { const t = x.textContent;
-      return /Versand|Lieferung/.test(t) && (/(EUR|€)\s?\d/.test(t) || (/^\s*Versand/.test(t) && /gratis|kostenlos|free/i.test(t))); });
+      return !/importCharges/.test(x.className) && !/Einfuhr/.test(t) && /Versand|Lieferung/.test(t) && (/(EUR|€)\s?\d/.test(t) || (/^\s*Versand/.test(t) && /gratis|kostenlos|free/i.test(t))); });
+    // Auslandsangebot (Chrome-Test 14.12.: „£102,00“ galt als 102 €): eBays Euro-Betrag „Ca. EUR 122,21“ nehmen, sonst EZB-Kurs
+    const eurIn = t => { const m = /EUR\s?(\d[\d.]*,\d{2})/.exec(t || ''); return m ? `${m[1]} €` : null; };
+    const foreignCur = t => /£|\$|CHF|¥|GBP|USD/.test(t || '') && !/^\s*(EUR|€)/.test((t || '').trim());
+    let priceText = priceEl.textContent, foreignText = null, note = null;
+    if (foreignCur(priceText)) {
+      const ap = document.querySelector('.x-price-approx__price, .x-price-approx');
+      const e = ap && eurIn(ap.textContent);
+      if (e) note = `Preis ${priceText.replace(/\s+/g, ' ').trim()} ≈ ${e} (Umrechnung von eBay)`;
+      else foreignText = priceText;
+      priceText = e || '';
+    }
+    let shipText = shipEl ? shipEl.textContent : null;
+    if (shipText && foreignCur(shipText.split(/Weitere|Standort/)[0])) shipText = eurIn(shipText) ? `${eurIn(shipText)} Versand` : null;
+    const impEl = document.querySelector('.ux-labels-values--importCharges');
+    const importText = impEl ? eurIn(impEl.textContent) : null;
     const sp = specificsHints(readSpecifics());
     const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');
-    run({ title: fullTitle, priceText: priceEl.textContent, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', auction, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override });
+    run({ title: fullTitle, priceText, foreignText, shipText, importText, note, anchor, mode: 'item', auction, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override });
   }
 
   // ───────────── Angebot aus der eBay-App (Kurzbefehl: Bildschirmfoto → Texterkennung → Safari) ─────────────

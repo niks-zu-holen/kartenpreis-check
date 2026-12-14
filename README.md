@@ -61,6 +61,26 @@ Seit v0.8.2 (14.12., Nutzer: kein Klick in chrome://extensions mehr, Claude kann
   aktualisiert“, Antippen lädt die Seite neu. Test: `__kpcAbhaengen()` in `test/chrome_api.js`.
 - v0.8.3: reiner Versionssprung; damit im echten Chrome geprüft, dass sich die Erweiterung selbst neu lädt (nach ≤ 2½ min).
 
+Seit v0.8.4/0.8.5 (14.12., Chrome-Testlauf „wie der Nutzer“: je 3 Pokémon/One Piece/Topps RAW + Slabs mit grünem Etikett
+auf die Beobachtungsliste, alle Werte von Hand nachgeprüft; Befunde A–NN):
+- Stundenlimit 100 statt 50 (bei 100/h keine Abweisung von eBay.de).
+- Farbe: bei bekanntem Versand grün nur mit „✓ lohnt“ (`paint`), bei „Nr. unklar“ höchstens gelb.
+- Ausland: Einfuhrumsatzsteuer aus der Suchliste („+ EUR x MwSt.“, `vatText`) und Einfuhrgebühren der Artikelseite
+  (`.ux-labels-values--importCharges`, `importText`; Steuer dort geschätzt 19 %) im Gesamtpreis und max. Gebot.
+  Artikelseite mit £/$: Preis aus `.x-price-approx__price`, Versand aus „(ca. EUR x)“.
+- Suchliste: Versand „+EUR 6,19 · 2-3 Tage Lieferung“ / „Gratis 2-3 Tage Lieferung“ erkannt.
+- Zustand aus „Artikelzustand: Nicht bewertet – … (Exzellent)“; „nm/ex“ = Excellent.
+- Grader ACE, Rubin, PG; verneinter Haupt-Grader + Note („GG 10 – NO PSA“) → „anderer Grader · kein Vergleich“.
+  Grader-Wörter, die auch Namen sind (Portgas D. **Ace**, Tag), bleiben ohne Note dahinter in der Suche.
+- Verkaufsfilter: cracked slab, zweiter Haupt-Grader; Pokémon „PSA 10 - 226/217“ kein Nummernbereich; drei verschiedene
+  Pokémon ohne „&“ = Sammelangebot (außer Tag-Team-Kartenname).
+- Topps: „…RC“ angeklebt, BULI, SCC, Nummer ohne „#“ (`soft`), Topps Now mit Nr. braucht Nr. im Verkauf, Insert-Liste
+  + Insert-Codes müssen passen, „#3/10“ und „Red 7/10“ = Auflage (nur „PSA 9/10“ o. ä. ist eine Note).
+  Panini vor „Topps“ im Titel → Spiel `panini`, nicht bewertet.
+- One Piece: Name muss zum Code passen (auch volle Codes), getrennter Code „OP05 … 016“, 2-stellige Nummer „OP08-23“,
+  Jahr ±1, Promo-Wörter streng/locker, Alt Art ohne Parallel-Version → alle Drucke statt Normal.
+- Tests: `tools/test_verkauf.js` 242 Fälle (lädt jetzt auch den One-Piece-Katalog aus `cache/`).
+
 Seit v0.7.8 (15.12.):
 - **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
   `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),
@@ -137,7 +157,7 @@ baut neben `kartenpreis.user.js` auch `chrome-erweiterung/` (Manifest V3) und `k
 ## eBay schonen
 
 eBay sperrt bei zu vielen Abfragen vorübergehend („Something went wrong on our end“). Das Skript fragt eBay deshalb
-höchstens einmal gleichzeitig, mit 8 s Abstand und höchstens 50-mal pro Stunde. Weist eBay trotzdem eine Abfrage ab,
+höchstens einmal gleichzeitig, mit 8 s Abstand und höchstens 100-mal pro Stunde. Weist eBay trotzdem eine Abfrage ab,
 pausiert es gestaffelt: **15 Minuten**, bei der zweiten Abweisung binnen 24 Stunden **1 Stunde**, danach **4 Stunden**.
 Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und jetzt fragen“** schickt genau eine Abfrage
 (nur nutzen, wenn eBay in Safari normal läuft – weist eBay wieder ab, greift die nächste Stufe).

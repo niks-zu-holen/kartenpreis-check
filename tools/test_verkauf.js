@@ -5,6 +5,11 @@ const fs = require('fs');
 const path = require('path');
 const E = require('../src/engine.js');
 const db = E.preparePokemon(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'pokemon_index.json'), 'utf8')));
+// One-Piece-Katalog aus dem Zwischenspeicher von test_titel.js (fehlt er: erst „node tools/test_titel.js“ laufen lassen)
+const CACHE = path.join(__dirname, '..', 'cache');
+const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSync(path.join(CACHE, 'op_prices.json'))
+  ? E.prepareOnePiece(JSON.parse(fs.readFileSync(path.join(CACHE, 'op_products.json'), 'utf8')).products,
+    JSON.parse(fs.readFileSync(path.join(CACHE, 'op_prices.json'), 'utf8')).priceGuides) : null;
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
@@ -288,6 +293,72 @@ const FAELLE = [
     ['2020-21 Topps Finest Bundesliga Jude Bellingham Die Cut Rookie PSA 10', true],
     ['2020-21 Topps Finest Bundesliga Jobe Bellingham Die-Cut PSA 10', false],
   ]],
+
+  // ── Chrome-Testlauf 14.12. (v0.8.3/0.8.4) ──
+  // B/D: „RC“ angeklebt, „BULI“, Nummer ohne „#“
+  ['JUDE BELLINGHAMRC REFRACTOR 32 TOPPS FINEST BULI 2020-21 EN PSA 10', 'topps', [
+    ['2020-21 Topps Finest Bundesliga Jude Bellingham #32 Refractor RC PSA 10', true],
+    ['Topps Finest UCL 2020-21 Jude Bellingham #6 REFRACTOR PSA 10', false],
+  ]],
+  ['2021 ToppsNow Bundesliga #44 Erling Haaland PSA 10', 'topps', [
+    ['2021 Topps Now Bundesliga #44 Erling Haaland PSA 10', true],
+    ['ERLING HAALAND TOPPS NOW BUNDESLIGA 2021 83 PSA 10', false],
+    ['erling haaland psa 10 topps now card', false], // C: Topps Now mit Nummer → Verkauf ohne Nummer zählt nicht
+  ]],
+  // C: Topps Now – „#148“ darf nicht „#2“ / „#008“ zählen, „099“ = „#99“ ≠ „#9“
+  ['Topps Now UCL 2024-25 Lamine Yamal #148 FC Barcelona PSA 10', 'topps', [
+    ['2024-25 Topps Now UEFA Champions League #148 Lamine Yamal PSA 10', true],
+    ['2025 Topps Now Lamine Yamal Messi Legacy Lives On #2 PSA 10 Barcelona', false],
+    ['2025 Topps Now UEFA Nations League #008 Cristiano Ronaldo, Lamine Yamal PSA 10', false],
+  ]],
+  ['LAMINE YAMAL TOPPS NOW UCL ROOKIE CARD FC BARCELONA 099 2023 PSA 10', 'topps', [
+    ['2023-24 Topps Now UEFA Champions League #099 Lamine Yamal PSA 10', true],
+    ['2023 TOPPS NOW CHAMPIONS LEAGUE #99 LAMINE YAMAL PSA 10', true],
+    ['2023 TOPPS NOW CHAMPIONS LEAGUE #9 LAMINE YAMAL PSA 10', false],
+    ['Lamine Yamal Travis Scott 2024 Topps NOW FC Barcelona #1 PSA 10', false],
+  ]],
+  // AA: Insert-Verkäufe bei Base-Angebot und umgekehrt
+  ['Lennart Karl 2025-26 Topps Chrome Bundesliga #82 RC', 'topps', [
+    ['Lennart Karl 2025-26 Topps Chrome Bundesliga Rookie #82', true],
+    ['Lennart Karl Topps Chrome Bundesliga Wonderkids Holo WK-8', false],
+  ]],
+  ['Lennart Karl Topps Chrome Bundesliga Wonderkids Gold /50', 'topps', [
+    ['Lennart Karl Wonderkids Gold Refractor /50 Topps Chrome Bundesliga', true],
+    ['Lennart Karl Youthquake Gold /50 Topps Chrome YQ-8', false],
+  ]],
+  // FF: „#3/10“ ist die Auflage, nicht Note 3/10; Insert „Progression“
+  ['Giovanni Reyna Topps Chrome Progression Red #3/10 PSA 10', 'topps', [
+    ['Giovanni Reyna Topps Chrome Progression Red Refractor 7/10 PSA 10', true],
+    ['Giovanni Reyna Topps Chrome Sapphire Red 5/5 PSA 10', false],
+  ]],
+  // DD: Insert-Name „Blue Moon Ballers“ ist kein Spielername
+  ['BLUE MOON BALLERS 322/399 TOPPS UEFA CC HAALAND DE BRUYNE IAF 86 2022 PSA 10', 'topps', [
+    ['2022 Topps UEFA Club Competitions Moon Ballers Haaland De Bruyne Blue /399 PSA 10', true],
+    ['2022 Topps UEFA Club Competitions Erling Haaland Blue /399 PSA 10', false],
+  ]],
+  // J/K: Verkauf mit gesprungenem Slab bzw. zweitem Grader
+  ['Bea 180/185 Farbenschock Full Art PSA 10', 'pokemon', [
+    ['Pokemon Bea 180/185 Vivid Voltage Full Art PSA 10', true],
+    ['Pokemon Bea 180/185 Vivid Voltage Full Art PSA 10 Cracked Slab', false],
+  ]],
+  ['Arceus V 165/172 Brilliant Stars PSA 10', 'pokemon', [
+    ['Arceus V 165/172 Brilliant Stars Alt Art PSA 10', true],
+    ['Arceus V 165/172 Brilliant Stars PSA 10 CGC', false],
+  ]],
+  // H: „PSA 10 - 226/217“ ist kein Nummernbereich
+  ['Psyduck PSA 10 - 226/217 - Illustration Rare - Ascended Heroes', 'pokemon', [
+    ['Psyduck 226/217 Ascended Heroes Illustration Rare PSA 10', true],
+  ]],
+  // T: One-Piece-Promo (Winner) ≠ Storage-Box-Druck, anderes Jahr
+  ['NAMI ONE PIECE STANDARD BATTLE WINNER ST01-007 JAPANESE 2022 PSA 10', 'onepiece', [
+    ['2022 One Piece Nami ST01-007 Standard Battle Winner Promo Japanese PSA 10', true],
+    ['NAMI ONE PIECE PB STORAGE BOX SET ST01-007 JAPANESE 2024 PSA 10', false],
+  ]],
+  ['Ms. All Sunday OP06-064 Special Alt Art 2024 PSA 10', 'onepiece', [
+    ['2024 One Piece Ms. All Sunday OP06-064 Special Alt Art PSA 10', true],
+    ['2026 One Piece Ms. All Sunday OP06-064 SP PSA 10', false],
+    ['One Piece Ms. All Sunday OP14-084 SP PSA 10', false],
+  ]],
 ];
 
 // Ersatzwert (14.12.): ohne Verkäufe mit dieser Note zählen Verkäufe derselben Karte vom selben Grader mit anderer Note
@@ -353,7 +424,7 @@ for (const [titel, spiel, verkaeufe] of MEHRHEIT) {
   });
 }
 for (const [titel, spiel, verkaeufe] of FAELLE) {
-  const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });
+  const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db, opDb });
   const m = r.pokemon && r.pokemon.ok ? ` → ${r.pokemon.card.en} ${r.pokemon.set.id} #${r.pokemon.card.localId}` : '';
   console.log(`\n${titel}${m}  [${(r.queries || []).join(' | ')}]`);
   const f = E.soldFilter(r.p, r.pokemon);
@@ -386,6 +457,32 @@ for (const [titel, verkaeufe, soll] of [
   const ist = m ? m.join(', ') : null;
   if (ist === soll) ok++; else bad++;
   console.log(`\nNummern gemischt: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// Erkennung (Chrome-Test 14.12.): [Titel, Spiel-Hinweis, erwartet „Spiel · Art · Grader Note“]
+for (const [titel, spiel, soll] of [
+  ['SQUENT. Glurak Turtok Bisaflor 3 Set. PSA 10', 'pokemon', 'pokemon · multi · PSA 10'],
+  ['Charizard Blastoise Venusaur PSA 10 Set', 'pokemon', 'pokemon · multi · PSA 10'],
+  ['Pokémon Karte Lavados Zapdos Arktos-GX 69/68 Verborgenes Schicksal Deutsch NM', 'pokemon', 'pokemon · raw'], // Tag-Team-Karte
+  ['ACE 10 Sandy Shocks ex 108/162 Temporal Forces (NOT PSA)', 'pokemon', 'pokemon · graded · ACE 10'],
+  ['Mega Charizard X ex 125/094 PSA 10 ACE/ BGS', 'pokemon', 'pokemon · graded · PSA 10'],
+  ['Lionel Messi 2021-22 Topps NOW UCL Signs for PSG #012 GG 10-NO PSA/BGS', 'topps', 'topps · graded · null 10'],
+  ['Glurak Rubin 9.5 NO PSA', 'pokemon', 'pokemon · graded · RUBIN 9.5'],
+  ['ONE PIECE Card Game Portgas D. Ace Special Foil Vol.5 #005 2026 EN PSA 10', 'onepiece', 'onepiece · graded · PSA 10'],
+  ['2023 Panini Select Jude Bellingham Silver Prizm Topps Chrome PSA 10', 'topps', 'panini · graded · PSA 10'],
+  ['Pokemon Karte Pikachu 25/102 nm/ex', 'pokemon', 'pokemon · raw · EX'],
+]) {
+  const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db, opDb });
+  const g = r.p.grading;
+  const ist = [r.p.game, r.kind, g ? `${g.firm} ${g.grade}` : /nm\/ex/.test(titel) ? r.p.cond : null].filter(Boolean).join(' · ');
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nErkennung: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// Portgas D. Ace: „Ace“ bleibt in der Suche
+{
+  const r = E.analyze('ONE PIECE Card Game Portgas D. Ace Special Foil Vol.5 #005 2026 EN PSA 10', { hint: { game: 'onepiece' }, opDb });
+  const q = (r.queries || []).join(' | '), gut = /\bace\b/.test(q);
+  if (gut) ok++; else bad++;
+  console.log(`\nSuche mit „Ace“: ${q}${gut ? '' : ' FALSCH (Ace fehlt)'}`);
 }
 console.log(`\n${ok} richtig, ${bad} falsch`);
 process.exitCode = bad ? 1 : 0;

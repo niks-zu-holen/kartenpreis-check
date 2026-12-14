@@ -124,7 +124,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 
   <h3>Die Farben</h3>
   <div class="card legend">
-    <span class="kp green">grün</span><span>Angebot liegt mehr als 10 % unter dem Marktwert</span>
+    <span class="kp green">grün</span><span>Angebot liegt mehr als 10 % unter dem Marktwert. Ist der Versand bekannt, nur wenn es mit Versand (und Einfuhrkosten) auch „✓ lohnt“, sonst gelb. Bei „Nr. unklar“ höchstens gelb</span>
     <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber</span>
     <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
     <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, wenig Daten, Startpreis einer Auktion)</span>
@@ -137,6 +137,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Prozent</b>: Abstand des Angebots zum Marktwert. „(Gebot)“ markiert laufende Auktionen, „(VB)“ Verhandlungsbasis.</li>
     <li><b>Zweite Zeile</b>: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs und die Ankauf-Grenze.</li>
     <li><b>Ankauf bis …</b>: 75–80 % des Marktwerts, also der Preis, bis zu dem sich ein Kauf zum Weiterverkaufen noch lohnt. <b>✓ lohnt</b> erscheint, wenn Angebot plus Versand darunter liegen. Ist der Versand nicht bekannt, zählt nur der Preis (steht dann in den Details). „Versand: Gratis“ auf der Artikelseite zählt als 0 €.</li>
+    <li><b>Angebote aus dem Ausland</b> (z. B. Großbritannien): Einfuhrumsatzsteuer („+ EUR 5,69 MwSt.“ in der Suchliste) und Einfuhrgebühren („Einfuhrgebühren: Ca. EUR 5,94“ auf der Artikelseite) rechnet das Skript zum Preis dazu, für ✓ lohnt und für das max. Gebot. Auf der Artikelseite steht die Steuer nicht, dort schätzt das Skript 19 % (steht in den Details). Preis und Versand in Pfund oder Dollar nimmt es auf der Artikelseite mit eBays eigenem Euro-Betrag („Ca. EUR …“), das max. Gebot ist dann in Euro: in der Pfund-Auktion entsprechend weniger bieten.</li>
     <li><b>max. Gebot</b> (Auktionen) bzw. <b>max. Preis</b> (Sofortkauf, Preisvorschlag, Vinted): so viel darfst du höchstens bieten oder zahlen, damit es mit Versand (bei Vinted plus Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze von 80 % bleibt. Die Details nennen auch den Wert für 75 %. Ist der Versand nicht bekannt, steht „abzgl. Versand“ dabei.</li>
     <li><b>?</b> am Ende: Die Karte wurde nicht ganz sicher erkannt, in den Details stehen die anderen Kandidaten.</li>
     <li><b>Preise in Yen, Dollar, Pfund oder Franken</b> (z. B. japanische Verkäufer auf Whatnot) rechnet das Skript mit dem Tageskurs der Europäischen Zentralbank in Euro um und vergleicht dann. Die Details nennen Kurs und Datum, Gebühren für die Umrechnung sind nicht drin.</li>
@@ -204,7 +205,9 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <p class="small muted">Erkannt wird die Karte über Name, Nummer und Set im Titel, mit dem Kartenkatalog von TCGdex (Pokémon) und Cardmarket (One Piece). Für etwa 80 ältere oder besondere japanische Sets (z. B. Eevee Heroes, Shiny Star V, Blue Sky Stream, 25th Anniversary, japanische Promos „S-P“ und „SM-P“) hat TCGdex keine Kartenliste. Dort erkennt das Skript die Karte am Set-Kürzel oder Set-Namen, der Nummer und dem Pokémon-Namen im Titel und holt den Wert aus eBay-Verkäufen. Einen Cardmarket-Preis gibt es für diese Karten nicht. One-Piece-Codes dürfen auch getrennt stehen („OP07 · #109“ = OP07-109). Japanische Sets heißen in den Details mit ihrem englischen Namen (z. B. „Shiny Treasure ex (SV4a)“), und auch diese Namen erkennt das Skript im Titel.</p>
 
   <h3>Zustand bei RAW-Karten</h3>
-  <p>Steht der Zustand im Titel, gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %. Ohne Angabe wird Near Mint angenommen. Bei alten Karten (vor 2004) steht dann „NM?“, weil die selten wirklich Near Mint sind.</p>
+  <p>Steht der Zustand im Titel, gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %. Ohne Angabe wird Near Mint angenommen. Bei alten Karten (vor 2004) steht dann „NM?“, weil die selten wirklich Near Mint sind. „NM/EX“ zählt als Excellent. Auf der eBay-Artikelseite nimmt das Skript auch den Zustand aus den Artikelangaben („Artikelzustand: Nicht bewertet – Leicht bespielt (Exzellent)“), wenn im Titel keiner steht.</p>
+  <h3>Slabs anderer Firmen</h3>
+  <p>PSA, BGS, CGC, SGC, TAG, AOG, PGS und viele kleinere Grader (z. B. GSG, ACE, Rubin, PG) erkennt das Skript. Steht im Titel „NO PSA/BGS“ oder ähnlich bei einem unbekannten Grader („GG 10 – NO PSA“), zeigt das Etikett <b>„anderer Grader · kein Vergleich“</b>, weil es dafür keine vergleichbaren Verkäufe gibt. Panini-Karten, die nur als Suchwort „Topps“ im Titel tragen, bewertet es nicht als Topps.</p>
 
   <h3>Welche eBay-Verkäufe zählen</h3>
   <div class="card">
@@ -214,14 +217,16 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
       <li>gleiches Set: Nennt ein Verkauf eine andere Gesamtzahl („4/130“ statt „4/102“), ein anderes Jahr (laut Slab-Etikett) oder ein anderes Set mit derselben Karte, zählt er nicht</li>
       <li>gleiche Variante: 1. Edition (auch „1 Edition“, „1. Auflage“, „Erstauflage“), Shadowless, Reverse Holo, gestempelt (Stamp), Prerelease, Staff, Box-Topper/Jumbo und Fehldruck, bei One Piece Manga, Alt Art, SP</li>
       <li>ohne Katalogtreffer: Nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein („011/020“ ≠ „025/020“)</li>
-      <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname, Jobe ≠ Jude Bellingham), gleiche Produktlinie (Stadium Club Chrome ≠ Chrome ≠ Topps Now ≠ Living ≠ Joga Bonito …), gleiche Kartennummer („#54“), gleicher Jahrgang („2020-21“, „20/21“), gleiche Liga (UCL ≠ Bundesliga), gleiche Parallele (Refractor, Farbe, Wave …), gleiche Nummerierung („/50“, „12/50“, „#/50“, „1/1“) und Autogramm/Patch. Nennt der Verkauf keine Produktlinie, zählt er nur mit derselben Kartennummer. Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“) erkennt das Skript genauso. Insert-Namen wie „Die-Cut“, „Helix“, „Radiating Rookies“, „60 Jahre“ hält es nicht für den Spielernamen, Doppelnamen mit Bindestrich („Son Heung-Min“) findet es auch ohne Bindestrich. Farb-Parallelen: „Green Auto“ zählt auch als „Green Refractor Auto“. Nennt das Angebot eine Farbe, aber keine Nummerierung, zählen Verkäufe derselben Farbe auch mit Nummerierung, aber nur die, die die meisten Verkäufe nennen (z. B. /99, nicht /25)</li>
+      <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname, Jobe ≠ Jude Bellingham), gleiche Produktlinie (Stadium Club Chrome ≠ Chrome ≠ Topps Now ≠ Living ≠ Joga Bonito …), gleiche Kartennummer („#54“), gleicher Jahrgang („2020-21“, „20/21“), gleiche Liga (UCL ≠ Bundesliga), gleiche Parallele (Refractor, Farbe, Wave …), gleiche Nummerierung („/50“, „12/50“, „#/50“, „1/1“) und Autogramm/Patch. Nennt der Verkauf keine Produktlinie, zählt er nur mit derselben Kartennummer. Die Nummer darf auch ohne „#“ dastehen („BULI 2021 83“, „099“ = #99). Bei Topps Now (jede Nummer ein anderes Ereignis) zählt ein Verkauf ohne Nummer nicht, wenn das Angebot eine hat. Inserts (Wonderkids, Youthquake, Cup Hunters, Say Cheese, That UCL Feeling, Beast Mode, Future Stars, Progression, Moon Ballers, Members Only …) und Insert-Codes (WK-8, YQ-8) müssen übereinstimmen, außer die Kartennummer ist gleich. Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“) erkennt das Skript genauso. Insert-Namen wie „Die-Cut“, „Helix“, „Radiating Rookies“, „60 Jahre“ hält es nicht für den Spielernamen, Doppelnamen mit Bindestrich („Son Heung-Min“) findet es auch ohne Bindestrich. Farb-Parallelen: „Green Auto“ zählt auch als „Green Refractor Auto“. Nennt das Angebot eine Farbe, aber keine Nummerierung, zählen Verkäufe derselben Farbe auch mit Nummerierung, aber nur die, die die meisten Verkäufe nennen (z. B. /99, nicht /25)</li>
       <li>gleiche Sprache: Deutsch und Japanisch nur bei ausdrücklicher Angabe. Steht beim Angebot keine Sprache, gibt es die Karte aber nur auf Japanisch (z. B. Promos „SV-P“, „S-P“, Sets nur aus Japan), nimmt das Skript Japanisch an und sagt das in den Details</li>
       <li>gleiche Sonderstufe: CGC, SGC und TAG „Pristine 10“, CGC „Perfect 10“ und BGS „Black Label“ zählen nur unter sich, nicht zusammen mit der normalen 10 (BGS „Pristine 10“ ist die normale BGS 10)</li>
     </ul>
     <p><b>Nicht gezählt</b> werden:</p>
     <ul>
       <li>Verkäufe per Preisvorschlag: eBay zeigt dort nur den alten Angebotspreis, nicht den gezahlten</li>
-      <li>Sammelverkäufe mit mehreren Karten</li>
+      <li>Sammelverkäufe mit mehreren Karten (auch „3 Set“, „Sequential“, drei verschiedene Pokémon im Titel ohne „&amp;“)</li>
+      <li>Slabs mit Sprung („cracked slab“) und Verkäufe mit zwei Haupt-Gradern im Titel („PSA 10 CGC“)</li>
+      <li><b>One Piece:</b> Verkäufe mit einem Jahr mehr als 1 Jahr neben dem Angebot (Neudrucke), andere Promo-Art (Winner, Judge, Championship, Finalist, One Piece Day, Treasure Cup bzw. Pre-Release, Storage Box, Standard Battle, Flagship), anderer voller Code. Steht im Angebot nur „OP05 … 016“ (PSA-Etikett-Stil), muss der Verkauf den Figurennamen und dieselbe Nummer nennen. „Alt Art“ ohne passende Parallel-Version im Katalog nimmt nicht mehr den Normal-Preis, sondern zeigt alle Drucke</li>
       <li>„PSA 10 Kandidat“, „PSA ready“, „PSA-10-Qualität“ und Ähnliches: keine echte Note</li>
       <li>andere Ausgabe derselben Karte: Fehlt im Angebot Jahrgang, Kartennummer oder Produktlinie, gilt, was die meisten Verkäufe nennen. Verkäufe mit anderem Jahrgang oder anderer Nummer zählen dann nicht. Gibt es keine klare Mehrheit (z. B. Topps Now Haaland #144 und #173 gleich oft), steht im Etikett <b>„Nr. unklar“</b> und in den Details, welche Nummern gezählt wurden. Dann die Nummer auf den Bildern prüfen</li>
       <li>Ausreißer: mehr als das 1,8-Fache oder weniger als die Hälfte des Mittelwerts (Median) der letzten 10 Verkäufe, ab 4 Verkäufen. Bei 3 Verkäufen nur grobe Ausreißer (mehr als das 2,5-Fache oder weniger als 40 %)</li>
@@ -244,10 +249,10 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <div class="card">
     <ul>
       <li>höchstens eine eBay-Abfrage gleichzeitig, mindestens 8 Sekunden Abstand</li>
-      <li>höchstens 50 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist</li>
+      <li>höchstens 100 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist</li>
       <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte</li>
       <li>geladene eBay-Werte bleiben <b>5 Tage</b> gespeichert und kosten danach keine Abfrage. <b>„Neu laden“</b> in den Details holt frische Werte</li>
-      <li>Status 403 ist oft nur eine kurze Störung: Dann fragt das Skript nach etwa 8 Sekunden genau einmal nach. Klappt das, merkst du nichts davon. Die Wiederholung zählt zu den 50 Abfragen pro Stunde</li>
+      <li>Status 403 ist oft nur eine kurze Störung: Dann fragt das Skript nach etwa 8 Sekunden genau einmal nach. Klappt das, merkst du nichts davon. Die Wiederholung zählt zu den 100 Abfragen pro Stunde</li>
       <li>weist eBay auch die Wiederholung ab, oder kommt eine Prüfseite (Captcha), Status 429 oder eine Sperrseite, macht das Skript sofort eine Pause: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden</li>
       <li>auf der Artikelseite fragt das Skript erst 2–3 Sekunden nach dem vollständigen Laden der Seite. Direkt beim Seitenaufbau weist eBay eher ab</li>
     </ul>
@@ -278,7 +283,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <details><summary>„bei eBay einloggen“</summary>
     <p>In Safari bei eBay.de anmelden und die Seite neu laden. Verkaufte Artikel zeigt eBay nur angemeldet.</p></details>
   <details><summary>„eBay-Abfragen pausiert bis …“</summary>
-    <p>Entweder ist das Stundenlimit erreicht (50 Abfragen) oder eBay hat abgewiesen, bei Status 403 auch die Wiederholung („auch beim 2. Versuch“). Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
+    <p>Entweder ist das Stundenlimit erreicht (100 Abfragen) oder eBay hat abgewiesen, bei Status 403 auch die Wiederholung („auch beim 2. Versuch“). Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
   <details><summary>Der Wert ist falsch</summary>
     <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Den Titel des Angebots und die falschen Verkäufe am besten als Bildschirmfoto melden, dann wird die Erkennung angepasst.</p>
     <p>Bei unsicheren Treffern prüft das Skript, ob der Name im Titel zur gefundenen Karte passt (z. B. „Pikachu 190/SV-P“ ist keine Energie-Karte). Passt er nicht, sucht es mit den Wörtern aus dem Titel. Bei One Piece gilt das auch, wenn Set und Nummer getrennt stehen („Ms. All Sunday OP06 #064“): Passt der Name nicht zum Code, nimmt das Skript den Code nicht.</p></details>
