@@ -83,6 +83,12 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.9–0.9.10 (15.12., Nutzer: was gilt, wenn SportsCardsPro und 130point übernommen sind?):
+- Beide bleiben getrennt gespeichert (`man:` / `p130:`). 130point = Hauptwert, SportsCardsPro als Vergleich im 130point-Zweig
+  (`scpBox`). Kein gemeinsamer Durchschnitt (meist dieselben eBay.com-Verkäufe). Abstand ≤ 25 % (max/min ≤ 1,25) = „✓“;
+  dann entfällt „wenig Daten“ bei 1–2 130point-Verkäufen nur, wenn SportsCardsPro selbst ≥ 3 Verkäufe/Monat hat (`scpThin`,
+  sonst vermutlich dieselben Verkäufe). Abstand > 25 % = „⚠ SCP x € (±y %)“, Bewertung/max. Gebot mit dem niedrigeren Wert.
+
 Seit v0.8.6–0.8.11 (14.12., Nutzer-Entscheide zu den Verbesserungsideen 1–5 + zweiter, gezielter Chrome-Testlauf über
 Pokémon Reverse/1st Edition/Vintage, One Piece Alt Art/SP/Manga, Topps Chrome-Parallels/Autos/Serien):
 - max. Gebot bzw. max. Preis immer fett in der ersten Zeile; unter 1 € „lohnt nicht“ / „lohnt nicht (Versand zu hoch)“.

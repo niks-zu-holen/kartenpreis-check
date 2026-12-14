@@ -604,6 +604,8 @@
     const rec = await shared.get(manKey(r.queries[0]));
     return rec && rec.v && Date.now() - rec.t < SOLD_TTL ? { ...rec.v, at: rec.t } : null;
   }
+  // wenig Handel auf SportsCardsPro: weniger als 3 Verkäufe im Monat
+  const scpThin = m => !(/per\s*(day|week)/i.test(m.vol || '') || /([3-9]|\d{2,})\s*sales?\s*per\s*month/i.test(m.vol || ''));
   // Spalte der SportsCardsPro-Preisliste zur Note des Angebots („Grade 9“ = alle Grader zusammen)
   function scpColumn(g) {
     if (!g) return { col: 'Ungraded' };
@@ -1141,24 +1143,40 @@
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand: ${new Date(s.at).toLocaleDateString('de-DE')} ${clock(s.at)} (gespeichert für 5 Tage)` : 'Gespeicherter Wert', budget, ' ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
         if (!s.n && s.p130 && s.p130.n) { // Verkäufe von 130point, vom Nutzer übernommen (Nutzer 15.12.): echte Preise, auch bei Preisvorschlägen
-          const u = s.p130, v = E.verdict(offerVal, u.value), few = u.n < 3, b = buy(few ? Math.min(u.value, u.min) : u.value);
+          // Ist auch ein SportsCardsPro-Wert übernommen (Nutzer-Entscheid 15.12.): 130point bleibt der Hauptwert (einzelne Verkäufe,
+          // eigene Regeln), SportsCardsPro steht als Vergleich daneben. Kein gemeinsamer Durchschnitt: Beide rechnen meist mit
+          // denselben eBay.com-Verkäufen. Bis 25 % Abstand stimmen sie überein (bestätigt wenige 130point-Verkäufe, wenn
+          // SportsCardsPro selbst genug Handel hat), darüber Warnung und max. Gebot/Farbe mit dem niedrigeren Wert.
+          const u = s.p130, m = s.man && s.man.eur ? s.man : null;
+          const agree = !!m && Math.max(m.eur, u.value) <= Math.min(m.eur, u.value) * 1.25, apart = !!m && !agree;
+          const dPct = m ? Math.round((m.eur / u.value - 1) * 100) : 0, dTxt = `${dPct > 0 ? '+' : dPct < 0 ? '−' : '±'}${Math.abs(dPct)} %`;
+          const confirmed = agree && u.n < 3 && !scpThin(m), few = u.n < 3 && !confirmed;
+          const base = apart ? Math.min(u.value, m.eur) : u.value;
+          const v = E.verdict(offerVal, base), b = buy(few ? Math.min(base, u.min) : base);
           const day = u.fx ? u.fx.split('-').reverse().join('.') : '';
           const range = u.n > 1 && eur(u.min) !== eur(u.max) ? `${eur(u.min)}–\u2060${eur(u.max)}\u00a0€` : null;
           const del = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(p130Key(r.queries[0]), null); s.p130 = null; show(s, true); } } }, 'Übernommene Verkäufe löschen');
+          const scpBox = m ? h('div', null,
+            h('div', { class: 'kpc-h' }, `Vergleich SportsCardsPro: ${fmt(m.eur)} (${dTxt} zu 130point)`),
+            agree ? h('div', null, `✓ Stimmt mit 130point überein (Abstand bis 25 %).${confirmed ? ' Bestätigt die wenigen Verkäufe, daher nicht „wenig Daten“.' : u.n < 3 ? ' SportsCardsPro hat selbst wenig Handel (vermutlich dieselben Verkäufe), daher bleibt „wenig Daten“.' : ''}`)
+              : h('div', { class: 'kpc-warn' }, `⚠ Die Werte liegen mehr als 25 % auseinander. Max. Gebot und Farbe sind vorsichtig mit dem niedrigeren Wert gerechnet (${base < u.value ? 'SportsCardsPro' : '130point'}, ${fmt(base)}). Mögliche Gründe: wenige Verkäufe, verschiedene Zeiträume, eigene Formel bei SportsCardsPro, bei Noten unter 10 fasst SportsCardsPro alle Grader zusammen.`),
+            h('div', null, `„${m.col}“: ${m.usd.toLocaleString('de-DE')} $, übernommen am ${new Date(m.at).toLocaleDateString('de-DE')} um ${clock(m.at)}${m.vol ? ` · Handel dort: ${m.vol}` : ''}${scpThin(m) ? ' (wenig)' : ''}`),
+            m.note ? h('div', { class: 'kpc-note' }, m.note) : null,
+            h('div', { class: 'kpc-links' }, h('a', { href: m.url, target: '_blank', rel: 'noopener' }, 'Karte auf SportsCardsPro')),
+            h('div', { class: 'kpc-note' }, h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(manKey(r.queries[0]), null); delete s.man; show(s, true); } } }, 'SportsCardsPro-Wert löschen'))) : null;
           return openSet(colorFor(v, b, few, u.mixed),
-            [`${label} · `, h('b', null, `130point ${fmt(u.value)}`), ` (${u.n})`, u.forced ? ' · von Hand' : '', few ? ' · wenig Daten' : '', u.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
-              sub([sellerTxt, range, u.mixed ? 'Nr. unklar' : null, u.newest ? `neuester ${ago(u.newest)}` : null, pctSub(v), b && b.sub])],
+            [`${label} · `, h('b', null, `130point ${fmt(u.value)}`), ` (${u.n})`, agree ? ` · SCP ${fmt(m.eur)} ✓` : apart ? ` · ⚠ SCP ${fmt(m.eur)} (${dTxt})` : '', u.forced ? ' · von Hand' : '', few ? ' · wenig Daten' : '', u.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+              sub([sellerTxt, range, base < u.value ? `gerechnet mit ${fmt(base)}` : null, u.mixed ? 'Nr. unklar' : null, u.newest ? `neuester ${ago(u.newest)}` : null, pctSub(v), b && b.sub])],
             [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · Durchschnitt der letzten ${u.n} Verkäufe laut 130point${few ? ' (wenig Daten)' : ''}, übernommen am ${new Date(u.at).toLocaleDateString('de-DE')} um ${clock(u.at)}`),
               h('div', { class: 'kpc-note' }, `Echte Verkaufspreise, auch bei angenommenen Preisvorschlägen, meist von eBay.com (USA). Dollar umgerechnet mit dem EZB-Kurs${day ? ' vom ' + day : ''}${u.usd ? ` (1 € = ${String(u.usd).replace('.', ',')} $)` : ''}, ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer.`),
               h('div', { class: 'kpc-note' }, `Suche dort: „${u.words}“, ${u.read} Verkäufe gelesen${u.forced ? ', alle von dir übernommen (nicht vom Skript geprüft)' : ''}${u.total > u.n ? `, ${u.total} ${u.forced ? 'gezählt' : 'passende'}, gezählt die ${u.n} neuesten` : ''}.`),
               h('div', null, `Spanne ${fmt(u.min)} – ${fmt(u.max)}${u.newest ? `, neuester Verkauf ${ago(u.newest)}` : ''}`), mixedNote(u.mixed), u.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${u.drop.n} ältere Verkäufe lagen bei ${fmt(u.drop.min)} – ${fmt(u.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null, h('table', null, rows(u.items)),
-              ...shipNote, b && b.panel,
+              scpBox, ...shipNote, b && b.panel,
               h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'Suche auf eBay.de')),
               usNote, extLinks(), h('div', { class: 'kpc-note' }, del), stand, footer(`Suche „${s.query}“`)]);
         }
         if (!s.n && s.man) { // Preis von SportsCardsPro, vom Nutzer übernommen (Nutzer 14.12.): wie ein eBay-Wert, deutlich als US-Quelle markiert
-          const m = s.man, v = E.verdict(offerVal, m.eur);
-          const few = !(/per\s*(day|week)/i.test(m.vol || '') || /([3-9]|\d{2,})\s*sales?\s*per\s*month/i.test(m.vol || ''));
+          const m = s.man, v = E.verdict(offerVal, m.eur), few = scpThin(m);
           const b = buy(m.eur), day = m.fx ? m.fx.split('-').reverse().join('.') : '';
           const del = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(manKey(r.queries[0]), null); delete s.man; show(s, true); } } }, 'Übernommenen Wert löschen');
           return openSet(colorFor(v, b, few, false),

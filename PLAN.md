@@ -199,6 +199,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    „Seit v0.9.0“.
    v0.9.5–0.9.8 (Nutzer 15.12.: 130point genauso übernehmen, Prüfung hat der Nutzer selbst bestätigt): siehe README
    „Seit v0.9.5–0.9.8“.
+   v0.9.9–0.9.10 (Nutzer 15.12.: beide Quellen übernommen → 130point Hauptwert, SportsCardsPro als Vergleich, ab 25 % Abstand
+   Warnung und niedrigerer Wert): siehe README „Seit v0.9.9–0.9.10“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---
