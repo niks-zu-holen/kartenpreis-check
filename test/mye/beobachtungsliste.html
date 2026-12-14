@@ -28,6 +28,12 @@
   <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/999999999992"><img alt=""></a></div>
     <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/999999999992"><span>Topps Now 2024 Lamine Yamal #12 PSA 10</span></a></div>
       <div class="item-price"><span>EUR 45,00</span></div></div></div>
+  <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/999999999993"><img alt=""></a></div>
+    <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/999999999993"><span>MANUEL NEUER TOPPS UCC SIMPLICIDAD AUTO 1/5 INFRA. RED ENG 2025 PSA 10</span></a></div>
+      <div class="item-price"><span>EUR 33,50</span></div><div class="item-shipping"><span>+EUR 6,99 Versand</span></div></div></div>
+  <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/999999999994"><img alt=""></a></div>
+    <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/999999999994"><span>JOSHUA KIMMICH AUTO-GREEN TOPPS CHROME FC BAYERN MUNCHEN AUTOS 2022 JK PSA 10</span></a></div>
+      <div class="item-price"><span>EUR 45,50</span></div><div class="item-shipping"><span>+EUR 6,99 Versand</span></div></div></div>
 </div>
 <ul class="cards">
   <li class="card"><a href="/itm/glurak-ex-199-165/222222222222?hash=item1"><div class="img"></div>
@@ -68,6 +74,7 @@
   // eBay.com (USA) nachgebaut: Dollar-Preise, englisches Datum, Preisvorschlag durchgestrichen
   window.KPC_TEST_FETCH_US = url => {
     const q = decodeURIComponent((/_nkw=([^&]*)/.exec(url) || [])[1] || '');
+    if (/kimmich|neuer/i.test(q)) return Promise.resolve({ status: 403, ok: false, url, text: async () => '<html><body>Access Denied</body></html>' }); // wie am iPhone 15.12.
     const rows = /musiala/i.test(q) ? [
       ['Jamal Musiala 2023-24 Topps Chrome UCC Gold Refractor /50 PSA 10', '$250.00', 'Dec 10, 2026'],
       ['2023 Topps Chrome UEFA Club Competitions Jamal Musiala Gold Refractor 22/50 PSA 10 GEM MINT', '$219.99', 'Nov 28, 2026'],
@@ -78,7 +85,7 @@
     const html = '<html><body><ul class="srp-results">' + rows.map(([t, p, d], i) => `<li class="s-card"><div class="s-card__caption">Sold  ${d}</div><a href="https://www.ebay.com/itm/90${i}?hash=x"><div class="s-card__title">${t}</div></a><div class="s-card__price">${p}</div></li>`).join('') + '</ul></body></html>';
     return Promise.resolve({ status: 200, ok: true, url, text: async () => html });
   };
-  window.KPC_TEST_SOLD = q => /musiala|yamal/i.test(q) ? { items: [] } : /bellingham|bulbasaur|133\/132/i.test(q) ? { items: KPC_SOLD_15[/bellingham/i.test(q) ? 'bellingham' : 'bulbasaur']
+  window.KPC_TEST_SOLD = q => /musiala|yamal|neuer|kimmich/i.test(q) ? { items: [] } : /bellingham|bulbasaur|133\/132/i.test(q) ? { items: KPC_SOLD_15[/bellingham/i.test(q) ? 'bellingham' : 'bulbasaur']
     .map(([date, title, price, offer], i) => ({ title, price, date, offer: !!offer, url: 'https://www.ebay.de/itm/' + (500 + i) })) } : ({ items: [
       ['Pokemon Celebi 009/185 Vivid Voltage Amazing Rare PSA 9', 70], ['Celebi Amazing Rare 009/185 Farbenschock PSA 9 Mint', 64],
       ['Pokémon Celebi 009/185 Vivid Voltage PSA 9', 58]]

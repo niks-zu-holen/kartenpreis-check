@@ -23,6 +23,15 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.9 (15.12., iPhone-Bilder Neuer/Kimmich):
+- Topps-Titel ganz in Großbuchstaben: Kürzel-Regel nur noch für 2–3 Buchstaben (vorher waren MANUEL, NEUER, JOSHUA „Kürzel“
+  und SIMPLICIDAD bzw. „KIMMICH AUTO-GREEN“ der Spieler); Bindestrich-Wörter mit Fachbegriff („AUTO-GREEN“) sind kein Name.
+  Produkte Simplicidad, Gilt, Transcendent, Luminaries. `NO_NAME` (team, set, eng …) nur für die Namenserkennung.
+- Filter: Farbe ohne „Refractor“ = mit (außer Stadium Club Papier); Angebot mit Farbe ohne Auflage → Verkäufe derselben Farbe
+  mit Auflage zählen, Mehrheitsprüfung „andere Auflage“.
+- Links: Jahr, Produkt, Verein (`toppsTeam`, nur ohne Liga), ganzer Name, #Nummer, Farbe …; Link „Verkäufe auf eBay.com (USA)“;
+  Abweisung von eBay.com mit Zeitpunkt und Grund (`us_off`).
+
 Seit v0.7.8 (15.12.):
 - **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
   `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),

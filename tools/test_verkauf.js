@@ -249,6 +249,22 @@ const FAELLE = [
     ['MELOETTA EX 011/020 SHINY COLLECTION POKEMON JAPANESE PSA 10', false],
   ]],
   // „Parallel“ ohne Farbe: irgendeine Parallele zählt, die Basiskarte nicht
+  // iPhone 15.12. 11:33: Titel in Großbuchstaben, Spieler wurde „SIMPLICIDAD“ bzw. „KIMMICH AUTO-GREEN“
+  ['MANUEL NEUER TOPPS UCC SIMPLICIDAD AUTO 1/5 INFRA. RED ENG 2025 PSA 10', 'topps', [
+    ['2025-26 Topps Simplicidad Manuel Neuer Infranqueables Auto Red /5 PSA 10', true],
+    ['MANUEL NEUER TOPPS SIMPLICIDAD AUTO RED 3/5 PSA 10 UCC 2025', true],
+    ['2025-26 Topps Simplicidad Manuel Neuer Auto Blue /10 PSA 10', false],
+    ['2025-26 Topps Chrome Manuel Neuer Auto Red /5 PSA 10', false],
+    ['2025-26 Topps Simplicidad Thomas Muller Auto Red /5 PSA 10', false],
+    ['2025-26 Topps Simplicidad Manuel Neuer Auto Red /5 PSA 9', false],
+  ]],
+  ['JOSHUA KIMMICH AUTO-GREEN TOPPS CHROME FC BAYERN MUNCHEN AUTOS 2022 JK PSA 10', 'topps', [
+    ['2022-23 Topps Chrome Bayern Joshua Kimmich Green Refractor Auto PSA 10', true],
+    ['JOSHUA KIMMICH TOPPS CHROME FC BAYERN AUTO GREEN /99 2022 PSA 10', true],
+    ['2022-23 Topps Chrome Bayern Joshua Kimmich Auto Gold /50 PSA 10', false],
+    ['2022-23 Topps Chrome Bayern Joshua Kimmich Green Auto PSA 9', false],
+    ['2022-23 Topps Chrome Bayern Joshua Zirkzee Green Auto PSA 10', false],
+  ]],
   ['Topps Chrome Jamal Musiala #81 FC Bayern München Bundesliga 2023 Parallel', 'topps', [
     ['Topps Chrome Bundesliga 2023 Jamal Musiala #81 Refractor', true],
     ['Topps Chrome Bundesliga 2022-23 Jamal Musiala #81 Aqua Refractor', true],
@@ -279,6 +295,13 @@ const ERSATZ = [
 // Mehrheitsprüfung (15.12.): fehlt im Angebot Jahrgang/Nummer, zählen Verkäufe einer anderen Ausgabe nicht
 // [Angebot, Spiel, [[Verkaufstitel, erwarteter Grund oder null], …]]
 const MEHRHEIT = [
+  // Angebot mit Farbe, ohne Auflage (iPhone 15.12. Kimmich): die meisten Verkäufe sagen /99 → /25 ist eine andere Parallele
+  ['JOSHUA KIMMICH AUTO-GREEN TOPPS CHROME FC BAYERN MUNCHEN AUTOS 2022 JK PSA 10', 'topps', [
+    ['2022-23 Topps Chrome Bayern Joshua Kimmich Green Auto /99 PSA 10', null],
+    ['JOSHUA KIMMICH TOPPS CHROME BAYERN GREEN REFRACTOR AUTO 45/99 PSA 10', null],
+    ['2022-23 Topps Chrome Bayern Joshua Kimmich Green Auto PSA 10', null],
+    ['2022-23 Topps Chrome Bayern Joshua Kimmich Green Wave Auto /25 PSA 10', 'andere Auflage'],
+  ]],
   ['Jude Bellingham RC PSA 10 Topps Stadium Club Chrome', 'topps', [
     ['Topps Stadium Club Chrome UCL Jude Bellingham RC 2020/21 PSA 10', null],
     ['Topps Chrome Stadium Club CL Dortmund 2020/21 Jude Bellingham Rookie PSA 10', null],

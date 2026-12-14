@@ -177,6 +177,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.7.8 (Nutzer 15.12.: weitere kostenlose Preisquellen für Topps; 130point geprüft: ganze Seite hinter Cloudflare,
    nur US, kein Abruf → „Option 2“): eBay.com-Ersatz + Links SportsCardsPro/130point/PSA. Echte eBay.com-Abfrage
    am iPhone noch ungetestet (Anmeldung, Seitenaufbau, Dollar-Anzeige).
+   v0.7.9 (iPhone 15.12. Neuer Simplicidad /5, Kimmich Chrome Bayern Green Auto): Namen aus Großbuchstaben-Titeln, bessere
+   Such-Links, eBay.com-Link + Abweisungsgrund. eBay.com wies am iPhone gleich die 1. Abfrage ab (vermutlich 403 wie eBay.de
+   von fremden Seiten am 13.12.) → Vorschlag an Nutzer: USA-Wert über einen eBay.com-Tab holen (wie „eBay-Wert holen“).
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

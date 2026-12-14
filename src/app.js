@@ -359,7 +359,7 @@
     const markOther = arr => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
     markOther(hits);
     // Topps ohne gezählten eBay.de-Verkauf (Nutzer 15.12.): eine Suche auf eBay.com (USA), Dollar mit EZB-Kurs umgerechnet
-    let usHits = [], usInfo = null, usNote = null;
+    let usHits = [], usInfo = null, usNote = null, usOff = null;
     if (r.p.game === 'topps' && !hits.some(h => !h.offer && !h.other) && (r.queries || []).length) {
       const q = r.queries[0];
       try {
@@ -369,6 +369,7 @@
         usInfo = { query: q, fx: res.fx, usd: res.usd, at: res.at };
       } catch (e) {
         usNote = e instanceof NoCache && /^us-(login|off|nogm|fx)$/.test(e.message) ? e.message.slice(3) : cacheOnly ? 'missing' : 'error';
+        if (usNote === 'off') usOff = await shared.get('us_off').catch(() => null); // Zeitpunkt und Grund anzeigen
       }
     }
     // Ersatzwert (Nutzer-Entscheid 14.12.): keine Verkäufe mit dieser Note → eine Suche ohne Note (nur Grader); zählen dann
@@ -414,7 +415,7 @@
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
     }
     const us = usInfo ? { ...stats(usHits), ...usInfo } : null;
-    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, usTried: !!usInfo, usNote, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
+    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -758,20 +759,24 @@
         // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
         const extLinks = () => {
           if (p.game !== 'topps') return null;
+          // Jahr, Produkt, ganzer Spielername, Parallele (iPhone 15.12.: ohne Jahr/Set/Namen zu viele Treffer bei SportsCardsPro)
           const t = E.toppsParts(p);
-          const words = [t.year ? t.year.slice(0, 4) : null, 'Topps', t.product, t.player, t.number, ...t.colors, t.refractor ? 'refractor' : null,
-            ...t.textures, t.serial ? '/' + t.serial : null, t.auto ? 'auto' : null].filter(Boolean).join(' ');
+          const cap = x => x.replace(/\b[a-z]/g, c => c.toUpperCase());
+          const words = [t.year ? t.year.slice(0, 4) : null, 'Topps', t.product ? cap(t.product) : null, t.league ? null : E.toppsTeam(p.n), t.player,
+            t.number ? '#' + t.number.toUpperCase() : null, ...t.colors, t.refractor ? 'refractor' : null, ...t.textures, t.serial ? '/' + t.serial : null,
+            t.auto ? 'auto' : null].filter(Boolean).join(' ');
           const enc = encodeURIComponent(words);
           const copy = () => { try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ } };
           return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“:`),
             h('div', { class: 'kpc-links' },
+              s.us ? null : h('a', { href: usSoldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay.com (USA)'),
               h('a', { href: `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`, target: '_blank', rel: 'noopener' }, 'SportsCardsPro'),
               h('a', { href: 'https://130point.com/sales/', target: '_blank', rel: 'noopener', on: { click: copy } }, '130point (Suchwörter kopiert)'),
               p.grading && p.grading.firm === 'PSA' ? h('a', { href: `https://www.psacard.com/auctionprices/search?q=${enc}`, target: '_blank', rel: 'noopener' }, 'PSA-Auktionspreise (mit PSA-Konto)') : null)];
         };
         const US_TXT = {
           login: 'USA-Verkäufe als Ersatz: Dafür in Safari auch bei ebay.com anmelden (gleiches eBay-Konto). Das Skript fragt dort in 6 Stunden wieder.',
-          off: 'eBay.com hat eine Abfrage abgewiesen. USA-Abfragen ruhen deshalb 24 Stunden (eBay.de läuft normal weiter).',
+          off: `eBay.com hat eine Abfrage${s.usOff && s.usOff.t ? ` am ${new Date(s.usOff.t).toLocaleDateString('de-DE')} um ${clock(s.usOff.t)}` : ''} abgewiesen${s.usOff && s.usOff.reason ? ` (${s.usOff.reason})` : ''}. USA-Abfragen ruhen deshalb 24 Stunden (eBay.de läuft normal weiter). Die USA-Verkäufe kannst du über den Link unten selbst ansehen.`,
           nogm: 'USA-Verkäufe gehen hier nicht (die Userscripts-App erlaubt den Abruf nicht).',
           fx: 'Wechselkurs der EZB nicht ladbar, USA-Verkäufe übersprungen.',
           error: 'USA-Verkäufe (eBay.com) ließen sich gerade nicht laden. Später „Neu laden“ antippen.',

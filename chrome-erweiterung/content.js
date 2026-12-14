@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 0.7.8 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.9 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -26,7 +26,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.7.8
+// @version      0.7.9
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -74,7 +74,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.7.8 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.9 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -776,7 +776,9 @@ const GM = (() => {
     'holo insert short print sp ssp ex image foil chrome-refractor gem mint pristine now living joga bonito base cosmic inception deco tier ' +
     'eccellenza knockout heritage lost rookies update bowman debut first edition cl uel euro em mls liga serie patch relic jersey ' +
     'xfractor x-fractor superfractor shimmer prism atomic pulsar sparkle ice geometric negative foilboard magenta teal bronze nr no ' +
-    'ref var psa cgc bgs sgc beckett tag').split(' '));
+    'ref var psa cgc bgs sgc beckett tag simplicidad infranqueables infra gilt transcendent luminaries').split(' '));
+  // nur für die Namenserkennung bei Topps (in der Pokémon-Suche bleiben „Team Magma“ & Co. erhalten)
+  const NO_NAME = new Set('team set autos eng english mint authentic dna cert gem'.split(' '));
   const TEAM = new Set(('fc vfl vfb sc sv tsg rb bvb bayern munchen borussia dortmund wolfsburg leverkusen bayer union berlin freiburg stuttgart chelsea arsenal ' +
     'barcelona barca madrid real atletico inter milan ac juventus psg paris city united manchester man liverpool tottenham spurs mainz koln hoffenheim frankfurt ' +
     'eintracht bremen werder augsburg gladbach monchengladbach bochum heidenheim kiel st pauli hsv hamburg schalke hertha napoli roma lazio benfica porto ' +
@@ -817,22 +819,38 @@ const GM = (() => {
     ['cosmic chrome', /\bcosmic\b/], ['finest', /\bfinest\b/], ['merlin', /\bmerlin\b/], ['museum', /\bmuseum\b/], ['dynasty', /\bdynasty\b/],
     ['inception', /\binception\b/], ['deco', /\bdeco\b/], ['joga bonito', /\bjoga\b|\bbonito\b/], ['match attax', /\bmatch\s*attax\b/],
     ['tier one', /\btier\s*(one|1)\b/], ['eccellenza', /\beccellenza\b/], ['knockout', /\bknockout\b/], ['heritage', /\bheritage\b/],
-    ['lost rookies', /\blost\s*rookies\b/], ['chrome', /\bchrome\b/]];
+    ['lost rookies', /\blost\s*rookies\b/], ['simplicidad', /\bsimplicidad\b/], ['gilt', /\bgilt\b/], ['transcendent', /\btranscendent\b/],
+    ['luminaries', /\bluminaries\b/], ['chrome', /\bchrome\b/]];
   const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b/],
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
     ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
   const COLOR_DE = { rot: 'red', grun: 'green', gruen: 'green', blau: 'blue', lila: 'purple', violett: 'purple', schwarz: 'black', silber: 'silver', gelb: 'yellow' };
   const TEXTURES = ['wave', 'raywave', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+  // Vereins-Sets („Topps Chrome FC Bayern München“): Verein für die Such-Links zu anderen Preisquellen (nur ohne Liga im Titel)
+  const TOPPS_TEAMS = [['Bayern', /\bbayern\b|\bfcb\b/], ['Dortmund', /\bdortmund\b|\bbvb\b/], ['Real Madrid', /\breal\s*madrid\b/],
+    ['Barcelona', /\bbarcelona\b|\bbarca\b/], ['Manchester City', /\bman(chester)?\s*city\b/], ['Manchester United', /\bman(chester)?\s*(united|utd)\b/],
+    ['Liverpool', /\bliverpool\b/], ['Arsenal', /\barsenal\b/], ['Chelsea', /\bchelsea\b/], ['PSG', /\bpsg\b|\bparis\s*saint/],
+    ['Juventus', /\bjuventus\b/], ['AC Milan', /\bac\s*milan\b/], ['Inter', /\binter\s*(milan|mailand)?\b/], ['Tottenham', /\btottenham\b|\bspurs\b/]];
+  const toppsTeam = n => { const m = TOPPS_TEAMS.find(([, re]) => re.test(n)); return m ? m[0] : null; };
+  // Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“, iPhone 15.12.): Kürzel-Regel (UCC, RC) gilt dann nur für 2–3 Buchstaben
+  const allCaps = s => { const L = s.replace(/[^A-Za-zÀ-ÿ]/g, ''); return L.length >= 8 && L.replace(/[^A-ZÀ-Þ]/g, '').length / L.length > 0.8; };
+  const nameCase = w => w.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
   function toppsParts(p) {
     const player = [];
     let started = false;
+    const caps = allCaps(String(p.title));
     for (const raw of String(p.title).split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
       const t = norm(raw).replace(/[.'’-]/g, '');
-      const isName = raw.length >= 2 && /^[A-ZÀ-Þ]/.test(raw) && !/^[A-Z0-9]{2,6}$/.test(raw.replace(/[-.]/g, '')) && !TOPPS_VOCAB.has(t) && !TEAM.has(t) && !GRADERS[t];
+      const bare = raw.replace(/[-.]/g, '');
+      // „AUTO-GREEN“: Bindestrich-Wort mit Fachbegriff ist kein Name („Alexander-Arnold“ schon)
+      const vocabPart = /-/.test(raw) && norm(raw).split('-').some(x => TOPPS_VOCAB.has(x.replace(/[.'’]/g, '')) || GRADERS[x]);
+      const abbr = caps ? bare.length <= 3 && !started : /^[A-Z0-9]{2,6}$/.test(bare);
+      const isName = raw.length >= 2 && /^[A-ZÀ-Þ]/.test(raw) && !abbr && !vocabPart && !TOPPS_VOCAB.has(t) && !NO_NAME.has(t) && !TEAM.has(t) && !GRADERS[t];
       if (isName) { player.push(raw.replace(/[.'’]$/, '')); started = true; if (player.length === 3) break; }
       else if (started) break;
     }
+    if (caps) player.forEach((w, i) => { player[i] = nameCase(w); });
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
     const pn = p.n.replace(/\bx-fractor\b/g, 'xfractor');
@@ -1008,11 +1026,15 @@ const GM = (() => {
           if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
         }
         const qt = toppsParts(q);
-        if ((tp.serial || null) !== qt.serial || tp.auto !== qt.auto) return false;
+        // Auflage: muss gleich sein. Nennt das Angebot eine Farbe, aber keine Auflage („AUTO-GREEN“, iPhone 15.12.), zählt dieselbe
+        // Farbe auch mit Auflage (Gold ist meist /50); die Mehrheitsprüfung wirft abweichende Auflagen dann heraus
+        if (tp.serial ? tp.serial !== qt.serial : qt.serial && !tp.colors.size) return false;
+        if (tp.auto !== qt.auto) return false;
         if (tp.variation !== qt.variation || tp.relic !== qt.relic) return false;
         if (tp.parallelWord && !tp.refractor && !tp.colors.size && !tp.textures.size) { // nur „Parallel“: irgendeine Parallele
           if (!(qt.refractor || qt.colors.size || qt.textures.size || qt.parallelWord)) return false;
-        } else if (tp.refractor !== qt.refractor || !sameSet(tp.colors, qt.colors) || !sameSet(tp.textures, qt.textures)) return false;
+        } else if ((tp.refractor !== qt.refractor && !(tp.colors.size && tp.product !== 'stadium club')) || !sameSet(tp.colors, qt.colors) || !sameSet(tp.textures, qt.textures)) return false;
+        // („Green Auto“ = „Green Refractor Auto“: Farb-Parallelen bei Chrome & Co. sind Refractor, das Wort fehlt oft)
         if (tp.number && qt.number && tp.number !== qt.number) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
@@ -1046,6 +1068,7 @@ const GM = (() => {
       if (!tp.product) pick(qs.map(q => (q.product ? new Set([q.product]) : null)), 'andere Produktlinie');
       if (!tp.number) pick(qs.map(q => (q.number ? new Set([q.number]) : null)), 'andere Kartennummer');
       if (!tp.seasons.size) pick(qs.map(q => (q.seasons.size ? q.seasons : null)), 'anderer Jahrgang');
+      if (!tp.serial) pick(qs.map(q => (q.serial ? new Set([q.serial]) : null)), 'andere Auflage');
     }
     if (p.game === 'pokemon' && !(match && match.ok) && !cardNums(p.n).size)
       pick(titles.map(t => { const s = cardNums(norm(t)); return s.size ? s : null; }), 'andere Kartennummer');
@@ -1153,7 +1176,7 @@ const GM = (() => {
   return {
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
-    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
+    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts, toppsTeam,
     soldQueries, soldFilter, consensus, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });
@@ -1164,7 +1187,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.7.8';
+  const VERSION = 'v0.7.9';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1519,7 +1542,7 @@ const GM = (() => {
     const markOther = arr => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
     markOther(hits);
     // Topps ohne gezählten eBay.de-Verkauf (Nutzer 15.12.): eine Suche auf eBay.com (USA), Dollar mit EZB-Kurs umgerechnet
-    let usHits = [], usInfo = null, usNote = null;
+    let usHits = [], usInfo = null, usNote = null, usOff = null;
     if (r.p.game === 'topps' && !hits.some(h => !h.offer && !h.other) && (r.queries || []).length) {
       const q = r.queries[0];
       try {
@@ -1529,6 +1552,7 @@ const GM = (() => {
         usInfo = { query: q, fx: res.fx, usd: res.usd, at: res.at };
       } catch (e) {
         usNote = e instanceof NoCache && /^us-(login|off|nogm|fx)$/.test(e.message) ? e.message.slice(3) : cacheOnly ? 'missing' : 'error';
+        if (usNote === 'off') usOff = await shared.get('us_off').catch(() => null); // Zeitpunkt und Grund anzeigen
       }
     }
     // Ersatzwert (Nutzer-Entscheid 14.12.): keine Verkäufe mit dieser Note → eine Suche ohne Note (nur Grader); zählen dann
@@ -1574,7 +1598,7 @@ const GM = (() => {
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
     }
     const us = usInfo ? { ...stats(usHits), ...usInfo } : null;
-    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, usTried: !!usInfo, usNote, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
+    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -1918,20 +1942,24 @@ const GM = (() => {
         // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
         const extLinks = () => {
           if (p.game !== 'topps') return null;
+          // Jahr, Produkt, ganzer Spielername, Parallele (iPhone 15.12.: ohne Jahr/Set/Namen zu viele Treffer bei SportsCardsPro)
           const t = E.toppsParts(p);
-          const words = [t.year ? t.year.slice(0, 4) : null, 'Topps', t.product, t.player, t.number, ...t.colors, t.refractor ? 'refractor' : null,
-            ...t.textures, t.serial ? '/' + t.serial : null, t.auto ? 'auto' : null].filter(Boolean).join(' ');
+          const cap = x => x.replace(/\b[a-z]/g, c => c.toUpperCase());
+          const words = [t.year ? t.year.slice(0, 4) : null, 'Topps', t.product ? cap(t.product) : null, t.league ? null : E.toppsTeam(p.n), t.player,
+            t.number ? '#' + t.number.toUpperCase() : null, ...t.colors, t.refractor ? 'refractor' : null, ...t.textures, t.serial ? '/' + t.serial : null,
+            t.auto ? 'auto' : null].filter(Boolean).join(' ');
           const enc = encodeURIComponent(words);
           const copy = () => { try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ } };
           return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“:`),
             h('div', { class: 'kpc-links' },
+              s.us ? null : h('a', { href: usSoldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay.com (USA)'),
               h('a', { href: `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`, target: '_blank', rel: 'noopener' }, 'SportsCardsPro'),
               h('a', { href: 'https://130point.com/sales/', target: '_blank', rel: 'noopener', on: { click: copy } }, '130point (Suchwörter kopiert)'),
               p.grading && p.grading.firm === 'PSA' ? h('a', { href: `https://www.psacard.com/auctionprices/search?q=${enc}`, target: '_blank', rel: 'noopener' }, 'PSA-Auktionspreise (mit PSA-Konto)') : null)];
         };
         const US_TXT = {
           login: 'USA-Verkäufe als Ersatz: Dafür in Safari auch bei ebay.com anmelden (gleiches eBay-Konto). Das Skript fragt dort in 6 Stunden wieder.',
-          off: 'eBay.com hat eine Abfrage abgewiesen. USA-Abfragen ruhen deshalb 24 Stunden (eBay.de läuft normal weiter).',
+          off: `eBay.com hat eine Abfrage${s.usOff && s.usOff.t ? ` am ${new Date(s.usOff.t).toLocaleDateString('de-DE')} um ${clock(s.usOff.t)}` : ''} abgewiesen${s.usOff && s.usOff.reason ? ` (${s.usOff.reason})` : ''}. USA-Abfragen ruhen deshalb 24 Stunden (eBay.de läuft normal weiter). Die USA-Verkäufe kannst du über den Link unten selbst ansehen.`,
           nogm: 'USA-Verkäufe gehen hier nicht (die Userscripts-App erlaubt den Abruf nicht).',
           fx: 'Wechselkurs der EZB nicht ladbar, USA-Verkäufe übersprungen.',
           error: 'USA-Verkäufe (eBay.com) ließen sich gerade nicht laden. Später „Neu laden“ antippen.',

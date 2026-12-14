@@ -699,7 +699,9 @@
     'holo insert short print sp ssp ex image foil chrome-refractor gem mint pristine now living joga bonito base cosmic inception deco tier ' +
     'eccellenza knockout heritage lost rookies update bowman debut first edition cl uel euro em mls liga serie patch relic jersey ' +
     'xfractor x-fractor superfractor shimmer prism atomic pulsar sparkle ice geometric negative foilboard magenta teal bronze nr no ' +
-    'ref var psa cgc bgs sgc beckett tag').split(' '));
+    'ref var psa cgc bgs sgc beckett tag simplicidad infranqueables infra gilt transcendent luminaries').split(' '));
+  // nur für die Namenserkennung bei Topps (in der Pokémon-Suche bleiben „Team Magma“ & Co. erhalten)
+  const NO_NAME = new Set('team set autos eng english mint authentic dna cert gem'.split(' '));
   const TEAM = new Set(('fc vfl vfb sc sv tsg rb bvb bayern munchen borussia dortmund wolfsburg leverkusen bayer union berlin freiburg stuttgart chelsea arsenal ' +
     'barcelona barca madrid real atletico inter milan ac juventus psg paris city united manchester man liverpool tottenham spurs mainz koln hoffenheim frankfurt ' +
     'eintracht bremen werder augsburg gladbach monchengladbach bochum heidenheim kiel st pauli hsv hamburg schalke hertha napoli roma lazio benfica porto ' +
@@ -740,22 +742,38 @@
     ['cosmic chrome', /\bcosmic\b/], ['finest', /\bfinest\b/], ['merlin', /\bmerlin\b/], ['museum', /\bmuseum\b/], ['dynasty', /\bdynasty\b/],
     ['inception', /\binception\b/], ['deco', /\bdeco\b/], ['joga bonito', /\bjoga\b|\bbonito\b/], ['match attax', /\bmatch\s*attax\b/],
     ['tier one', /\btier\s*(one|1)\b/], ['eccellenza', /\beccellenza\b/], ['knockout', /\bknockout\b/], ['heritage', /\bheritage\b/],
-    ['lost rookies', /\blost\s*rookies\b/], ['chrome', /\bchrome\b/]];
+    ['lost rookies', /\blost\s*rookies\b/], ['simplicidad', /\bsimplicidad\b/], ['gilt', /\bgilt\b/], ['transcendent', /\btranscendent\b/],
+    ['luminaries', /\bluminaries\b/], ['chrome', /\bchrome\b/]];
   const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b/],
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
     ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
   const COLOR_DE = { rot: 'red', grun: 'green', gruen: 'green', blau: 'blue', lila: 'purple', violett: 'purple', schwarz: 'black', silber: 'silver', gelb: 'yellow' };
   const TEXTURES = ['wave', 'raywave', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+  // Vereins-Sets („Topps Chrome FC Bayern München“): Verein für die Such-Links zu anderen Preisquellen (nur ohne Liga im Titel)
+  const TOPPS_TEAMS = [['Bayern', /\bbayern\b|\bfcb\b/], ['Dortmund', /\bdortmund\b|\bbvb\b/], ['Real Madrid', /\breal\s*madrid\b/],
+    ['Barcelona', /\bbarcelona\b|\bbarca\b/], ['Manchester City', /\bman(chester)?\s*city\b/], ['Manchester United', /\bman(chester)?\s*(united|utd)\b/],
+    ['Liverpool', /\bliverpool\b/], ['Arsenal', /\barsenal\b/], ['Chelsea', /\bchelsea\b/], ['PSG', /\bpsg\b|\bparis\s*saint/],
+    ['Juventus', /\bjuventus\b/], ['AC Milan', /\bac\s*milan\b/], ['Inter', /\binter\s*(milan|mailand)?\b/], ['Tottenham', /\btottenham\b|\bspurs\b/]];
+  const toppsTeam = n => { const m = TOPPS_TEAMS.find(([, re]) => re.test(n)); return m ? m[0] : null; };
+  // Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“, iPhone 15.12.): Kürzel-Regel (UCC, RC) gilt dann nur für 2–3 Buchstaben
+  const allCaps = s => { const L = s.replace(/[^A-Za-zÀ-ÿ]/g, ''); return L.length >= 8 && L.replace(/[^A-ZÀ-Þ]/g, '').length / L.length > 0.8; };
+  const nameCase = w => w.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
   function toppsParts(p) {
     const player = [];
     let started = false;
+    const caps = allCaps(String(p.title));
     for (const raw of String(p.title).split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
       const t = norm(raw).replace(/[.'’-]/g, '');
-      const isName = raw.length >= 2 && /^[A-ZÀ-Þ]/.test(raw) && !/^[A-Z0-9]{2,6}$/.test(raw.replace(/[-.]/g, '')) && !TOPPS_VOCAB.has(t) && !TEAM.has(t) && !GRADERS[t];
+      const bare = raw.replace(/[-.]/g, '');
+      // „AUTO-GREEN“: Bindestrich-Wort mit Fachbegriff ist kein Name („Alexander-Arnold“ schon)
+      const vocabPart = /-/.test(raw) && norm(raw).split('-').some(x => TOPPS_VOCAB.has(x.replace(/[.'’]/g, '')) || GRADERS[x]);
+      const abbr = caps ? bare.length <= 3 && !started : /^[A-Z0-9]{2,6}$/.test(bare);
+      const isName = raw.length >= 2 && /^[A-ZÀ-Þ]/.test(raw) && !abbr && !vocabPart && !TOPPS_VOCAB.has(t) && !NO_NAME.has(t) && !TEAM.has(t) && !GRADERS[t];
       if (isName) { player.push(raw.replace(/[.'’]$/, '')); started = true; if (player.length === 3) break; }
       else if (started) break;
     }
+    if (caps) player.forEach((w, i) => { player[i] = nameCase(w); });
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
     const pn = p.n.replace(/\bx-fractor\b/g, 'xfractor');
@@ -931,11 +949,15 @@
           if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
         }
         const qt = toppsParts(q);
-        if ((tp.serial || null) !== qt.serial || tp.auto !== qt.auto) return false;
+        // Auflage: muss gleich sein. Nennt das Angebot eine Farbe, aber keine Auflage („AUTO-GREEN“, iPhone 15.12.), zählt dieselbe
+        // Farbe auch mit Auflage (Gold ist meist /50); die Mehrheitsprüfung wirft abweichende Auflagen dann heraus
+        if (tp.serial ? tp.serial !== qt.serial : qt.serial && !tp.colors.size) return false;
+        if (tp.auto !== qt.auto) return false;
         if (tp.variation !== qt.variation || tp.relic !== qt.relic) return false;
         if (tp.parallelWord && !tp.refractor && !tp.colors.size && !tp.textures.size) { // nur „Parallel“: irgendeine Parallele
           if (!(qt.refractor || qt.colors.size || qt.textures.size || qt.parallelWord)) return false;
-        } else if (tp.refractor !== qt.refractor || !sameSet(tp.colors, qt.colors) || !sameSet(tp.textures, qt.textures)) return false;
+        } else if ((tp.refractor !== qt.refractor && !(tp.colors.size && tp.product !== 'stadium club')) || !sameSet(tp.colors, qt.colors) || !sameSet(tp.textures, qt.textures)) return false;
+        // („Green Auto“ = „Green Refractor Auto“: Farb-Parallelen bei Chrome & Co. sind Refractor, das Wort fehlt oft)
         if (tp.number && qt.number && tp.number !== qt.number) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
@@ -969,6 +991,7 @@
       if (!tp.product) pick(qs.map(q => (q.product ? new Set([q.product]) : null)), 'andere Produktlinie');
       if (!tp.number) pick(qs.map(q => (q.number ? new Set([q.number]) : null)), 'andere Kartennummer');
       if (!tp.seasons.size) pick(qs.map(q => (q.seasons.size ? q.seasons : null)), 'anderer Jahrgang');
+      if (!tp.serial) pick(qs.map(q => (q.serial ? new Set([q.serial]) : null)), 'andere Auflage');
     }
     if (p.game === 'pokemon' && !(match && match.ok) && !cardNums(p.n).size)
       pick(titles.map(t => { const s = cardNums(norm(t)); return s.size ? s : null; }), 'andere Kartennummer');
@@ -1076,7 +1099,7 @@
   return {
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, parseCondition, conditionFromEbay,
-    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts,
+    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts, toppsTeam,
     soldQueries, soldFilter, consensus, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });
