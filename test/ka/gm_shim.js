@@ -17,7 +17,17 @@ if (!window.KPC_TEST_HOLEN && !window.KPC_TEST_VINTED && !window.KPC_TEST_SHOP) 
   const soldRows = rows => `<html><body><ul class="srp-results">${rows.map(([d, t, p, offer], i) =>
     `<li class="s-card"><div class="s-card__title"><span>${t}</span></div><span class="s-card__price">${offer ? '<s>' : ''}EUR ${p.toFixed(2).replace('.', ',')}${offer ? '</s>' : ''}</span>` +
     `<span>Verkauft am ${d}</span><a href="/itm/${600 + i}">x</a></li>`).join('')}</ul></body></html>`;
+  // ?verkauft=pika → Verkäufe wie am iPhone (14.12., Hiroshima's Pikachu 261/SV-P PSA 10 auf KaraCardz) + Sammel-Slab + Ausreißer
+  const PIKA = [['10. Dez. 2026', "PSA 10 Hiroshima's Pikachu 261/SV-P Special Box Promo Pokemon Card Japanese", 179.90],
+    ['8. Dez. 2026', "Hiroshima's Pikachu 261/Sv-p Promotional Cards Holo (Japanese) PSA 10", 218.39, true],
+    ['7. Dez. 2026', "Hiroshima's Pikachu #261 Japanese Special Box Pokémon Center PSA 10", 220],
+    ['6. Dez. 2026', "Pokémon TCG Hiroshima's Pikachu SV-P Promo 261/SV-P JP Holo PSA 10", 178.98],
+    ['5. Dez. 2026', 'PSA 10 Tohoku Hiroshima Fukuoka Pikachu 260 261 289/SV-P Special Box Japanese', 471.23],
+    ['5. Dez. 2026', "PSA 10 Hiroshima's Pikachu 261/SV-P Special Box Promo Pokemon Card Japanese", 195.73],
+    ['3. Dez. 2026', "Hiroshima's Pikachu 261/SV-P Japanese PSA 10", 59],
+    ['1. Dez. 2026', 'Hiroshima Pikachu 261/SV-P Japanese PSA 10', 189]];
   const soldHtml = q => {
+    if (qs.get('verkauft') === 'pika') return soldRows(PIKA);
     if (qs.get('verkauft') === 'mew') return soldRows(MEW);
     if (qs.get('verkauft') === 'mew7') return soldRows(MEW.concat(MEW_ALT));
     const rows = [['Deutsch', 300], ['Deutsch', 320], ['Deutsch', 340], ['Englisch', 410], ['Japanisch', 150]].map(([lang, p], i) =>

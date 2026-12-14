@@ -130,6 +130,10 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    (Skript in die echten Seiten geladen, ohne eBay-Abfragen): alle Shops außer TRADER (dort keine Pokémon-Einzelkarten
    gefunden). Dazu: Titel in der Verkaufsliste am Wortende gekürzt, Topps Value/Hobby/Blaster-Box = Sealed.
    iPhone 14.12.: Yugimon klappt; die anderen Shops testet der Nutzer noch.
+   v0.5.1 (iPhone 14.12., KaraCardz Hiroshima's Pikachu 261/SV-P PSA 10 für 210 €: Wert 249,17 € statt ~190 €, weil ein
+   Sammelverkauf „Tohoku Hiroshima Fukuoka Pikachu 260 261 289“ für 471 € mitzählte): Verkäufe mit 3+ Kartennummern
+   im Titel zählen nicht, dazu Ausreißer (> 1,8× bzw. < 0,5× Median der neuesten 10, ab 4 Verkäufen) markiert und
+   übersprungen. Testfall ?verkauft=pika: 192,72 € (5) · +9 %.
    Danach: Whatnot.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog

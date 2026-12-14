@@ -555,6 +555,13 @@
   }
 
   // Filter für verkaufte Treffer: gleicher Grader + gleiche Note (bzw. ungegradet), gleiche Karte, passende Sprache
+  // Sammel-Slabs im Verkauf („Tohoku Hiroshima Fukuoka Pikachu 260 261 289/SV-P“): drei oder mehr verschiedene
+  // Kartennummern im Titel (ohne Noten bis 10, Gesamtzahlen hinter „/“, Jahreszahlen, „Pop 123“)
+  function lotNumbers(n) {
+    const set = new Set();
+    for (const m of n.replace(/\bpop\s*\d+/g, ' ').matchAll(/(^|[^a-z0-9.,\/#])#?(\d{2,3})(?![0-9a-z.,])/g)) if (+m[2] > 10) set.add(+m[2]);
+    return set.size;
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -563,6 +570,7 @@
     return function (title) {
       const q = parse(title, { game: p.game });
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed) return false;
+      if (lotNumbers(q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.grade !== g.grade || q.grading.unsure) return false;
       } else if (q.grading) return false;
