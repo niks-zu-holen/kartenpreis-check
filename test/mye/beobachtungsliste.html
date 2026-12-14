@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test: eBay-Beobachtungsliste (Nachbau)</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px}.m-item,.card{border-bottom:1px solid #ddd;padding:10px 0;list-style:none}a{color:#191919;text-decoration:none}.card-price,.item-price{font-weight:700;font-size:18px}</style></head>
+<body>
+<!-- Nachbau, Aufbau geschätzt (14.12.: Nutzer meldet „Beobachtungsliste bekommt kein Label“; echte Seite nur angemeldet):
+     A = Desktop-Art (Bild-Link + Titel-Link, Preis/Versand/Gebote daneben), B = Handy-Art (ein Link um die ganze Karte),
+     dazu ein Block „Das könnte Sie auch interessieren“ mit mehreren Angeboten in einem Rahmen. -->
+<h1>Beobachtungsliste</h1>
+<div class="m-items">
+  <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/111111111111"><img alt=""></a></div>
+    <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/111111111111"><span>Pokémon TCG Celebi 009/185 Vivid Voltage Amazing Rare Holo Englisch PSA 9</span></a></div>
+      <div class="item-price"><span>EUR 40,00</span></div><div class="item-shipping"><span>+EUR 6,19 Versand</span></div>
+      <div class="item-bids"><span>3 Gebote</span> · <span>1T 4Std</span></div></div>
+    <div class="actions"><button>Gebot abgeben</button></div></div>
+  <div class="m-item"><div class="m-image"><a href="https://www.ebay.de/itm/333333333333?var=0"><img alt=""></a></div>
+    <div class="m-info"><div class="item-title"><a href="https://www.ebay.de/itm/333333333333?var=0"><span>One Piece Card Game Character Roronoa Zoro OP01-025 Alt Art JPN PSA 10</span></a></div>
+      <div class="item-price"><span>EUR 100,00</span></div><div><span>oder Preisvorschlag</span></div><div class="item-shipping"><span>+EUR 6,19 Versand</span></div></div></div>
+</div>
+<ul class="cards">
+  <li class="card"><a href="/itm/glurak-ex-199-165/222222222222?hash=item1"><div class="img"></div>
+    <div class="card-title">Pokémon Glurak ex 199/165 151 SIR Deutsch Near Mint</div>
+    <div class="card-price"><span>EUR 250,00</span></div><div><span>Kostenlose Lieferung</span></div></a>
+    <div class="more"><button>⋮</button></div></li>
+  <li class="card"><a href="/itm/444444444444"><div class="card-title">Lego Star Wars Millennium Falcon 75192 neu OVP</div>
+    <div class="card-price"><span>EUR 699,00</span></div></a></li>
+</ul>
+<h2>Das könnte Sie auch interessieren</h2>
+<div class="carousel"><a href="/itm/555555555555"><span>Pokémon Mew ex 151/165 PSA 10</span><span>EUR 80,00</span></a>
+  <a href="/itm/666666666666"><span>Pokémon Pikachu 025/165 PSA 10</span><span>EUR 60,00</span></a></div>
+<script>
+  window.KPC_TEST_MYE = true;
+  window.GM = { xmlHttpRequest(o) {
+    const local = o.url.includes('products_singles_18') ? '../cache/op_products.json' : o.url.includes('price_guide_18') ? '../cache/op_prices.json' : o.url;
+    fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
+  } };
+  if (location.search.includes('ohne-io')) delete window.IntersectionObserver;
+  window.KPC_TEST_SOLD = q => ({ items: [
+      ['Pokemon Celebi 009/185 Vivid Voltage Amazing Rare PSA 9', 70], ['Celebi Amazing Rare 009/185 Farbenschock PSA 9 Mint', 64],
+      ['Pokémon Celebi 009/185 Vivid Voltage PSA 9', 58]]
+    .map(([title, price], i) => ({ title, price, date: '10. Dez. 2026', offer: false, url: 'https://www.ebay.de/itm/' + (900 + i) })) });
+</script>
+<script src="/test/lade_skript.js"></script>
+</body></html>

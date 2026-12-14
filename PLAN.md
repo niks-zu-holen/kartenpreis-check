@@ -169,6 +169,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    gedruckte Nummer in der Suche. test_verkauf 111/111.
    v0.7.5 (Nutzer 14.12.: „Maximal-Gebotsangabe, dass wir noch in unserer Range sind“): max. Gebot/Preis =
    80 % Marktwert − Versand (Vinted: − Käuferschutz), in Zeile 2 und den Details (dort auch 75 %).
+   v0.7.6 (Nutzer 14.12.: Beobachtungsliste ohne Etiketten): ebayCards() für /mye/-Seiten über /itm/-Links;
+   Aufbau der echten Seite nur geschätzt (Testseite test/mye/beobachtungsliste.html), Rückmeldung abwarten.
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

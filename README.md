@@ -23,6 +23,10 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.6 (14.12.):
+- **Mein eBay** (Beobachtungsliste, zuletzt angesehen): Etiketten auch dort. Erkennung ohne feste eBay-Klassen über die
+  Artikel-Links (`/itm/<Nummer>`): Rahmen = größter Block mit nur diesem Angebot, Titel = längster Text ohne Preis.
+
 Seit v0.7.5 (14.12.):
 - **max. Gebot** (Auktion) bzw. **max. Preis** im Etikett: höchstens so viel bieten/zahlen, dass Preis + Versand
   (Vinted: + Käuferschutz 5 % + 0,70 €) noch ≤ 80 % des Marktwerts; Details mit dem Wert für 75 %. Kostenloser

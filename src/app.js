@@ -765,11 +765,53 @@
     for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); const L = en.target.__kpc; if (L) run(L); }
   }, { rootMargin: '600px 0px' }) : null;
 
+  // Mein eBay (Beobachtungsliste, zuletzt angesehen …): eBay ändert dort die Bausteine oft, deshalb ohne feste Klassen
+  // über die Artikel-Links (/itm/123…): Rahmen = größter Block, der nur dieses eine Angebot enthält (Nutzer 14.12.:
+  // „Karten in meiner Beobachtungsliste bekommen kein Label“)
+  const itmId = a => { const m = /\/itm\/(?:[^?#]*\/)?(\d{9,})/.exec(a.getAttribute('href') || ''); return m ? m[1] : null; };
+  function ebayCards() {
+    if (!/^\/(mye|myb|myebay)\b/i.test(location.pathname) && typeof KPC_TEST_MYE === 'undefined') return;
+    const hint = searchHint();
+    const seen = new Set();
+    for (const a of document.querySelectorAll('a[href*="/itm/"]')) {
+      const id = itmId(a);
+      if (!id || seen.has(id) || a.closest('.kpc, [data-kpc]')) continue;
+      const links = [...document.querySelectorAll(`a[href*="${id}"]`)].filter(x => !x.closest('.kpc'));
+      const tLink = links.sort((x, y) => y.textContent.trim().length - x.textContent.trim().length)[0];
+      let box = tLink;
+      while (box.parentElement && box.parentElement !== document.body) {
+        const ids = new Set([...box.parentElement.querySelectorAll('a[href*="/itm/"]')].map(itmId).filter(Boolean));
+        if (ids.size > 1) break;
+        box = box.parentElement;
+      }
+      if (box.hasAttribute('data-kpc') || box.querySelector('[data-kpc]')) continue;
+      // Titel: längster Text ohne Preis aus Link, Überschrift oder „…title…“-Block (umfasst der Link die ganze Karte,
+      // stehen Preis und Versand mit darin)
+      const txt = e => e.textContent.replace(/\s+/g, ' ').trim();
+      const best = els => els.map(txt).filter(t => t.length >= 12 && !PRICE_RE.test(t)).sort((x, y) => y.length - x.length)[0];
+      const title = best([tLink, ...box.querySelectorAll('[role=heading], h2, h3, h4, [class*="title" i]')])
+        || best([...tLink.querySelectorAll('span, div, p')].filter(e => !e.children.length)); // Link um die ganze Karte
+      if (!title) continue; // Titel noch nicht geladen
+      seen.add(id);
+      const cleanTitle = title.replace(/^(Neues Angebot|Neu eingestellt)\s*/i, '');
+      const pEl = priceEls(box).find(e => !tLink.contains(e) || e.textContent.trim().length < 30);
+      if (!pEl) continue;
+      box.setAttribute('data-kpc', '1');
+      const leafs = [...box.querySelectorAll('span, div, p')].filter(e => !e.children.length).map(e => e.textContent.trim());
+      const ship = leafs.find(x => /(Lieferung|Versand)/i.test(x) && (/(EUR|€)\s?\d|\d\s?€/.test(x) || /kostenlos/i.test(x)) && x.length < 60);
+      const auction = /\b\d+\s*Gebote?\b|\bGebote?:\s*\d/.test(box.textContent);
+      const inLink = pEl.closest('a');
+      const anchor = inLink && box.contains(inLink) ? inLink : priceBlock(pEl, box);
+      const L = { title: cleanTitle, priceText: pEl.textContent, shipText: ship || null, anchor, mode: 'list', hint, auction };
+      if (io) { box.__kpc = L; io.observe(box); } else run(L);
+    }
+  }
   function scanResults() {
+    ebayCards();
     const hint = searchHint();
     for (const li of document.querySelectorAll('li.su-item-card:not([data-kpc]), li.s-item:not([data-kpc]), li.s-card:not([data-kpc])')) {
       li.setAttribute('data-kpc', '1');
-      if (li.closest('.kpc')) continue;
+      if (li.closest('.kpc') || (li.parentElement && li.parentElement.closest('[data-kpc]')) || li.querySelector('[data-kpc]')) continue; // schon über ebayCards
       const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
       const pr = li.querySelector('.su-item-card__price, .s-item__price, .s-card__price');
       if (!t || !pr) continue;
