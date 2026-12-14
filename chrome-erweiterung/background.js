@@ -1,6 +1,6 @@
 // Kartenpreis-Check als Chrome-Erweiterung (Hintergrund): Netzabrufe für die Etiketten (eBay-Verkäufe mit deiner
 // eBay-Anmeldung, Cardmarket-/TCGdex-Preise, Kartenkatalog) und einmal am Tag der Blick, ob es eine neue Version gibt.
-const ERLAUBT = ['www.ebay.de', 'api.tcgdex.net', 'downloads.s3.cardmarket.com', 'raw.githubusercontent.com', 'www.ecb.europa.eu'];
+const ERLAUBT = ['www.ebay.de', 'www.ebay.com', 'api.tcgdex.net', 'downloads.s3.cardmarket.com', 'raw.githubusercontent.com', 'www.ecb.europa.eu'];
 const SKRIPT = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js';
 const ANLEITUNG = 'https://niks-zu-holen.github.io/kartenpreis-check/#pc';
 

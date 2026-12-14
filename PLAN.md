@@ -174,6 +174,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.7.7 (Nutzer 15.12.: „dass wirklich nur die richtige Karte zugeordnet wird, bei Topps aufs Jahr und die Nummerierung
    achten“): strenger Topps-Filter, Pokémon-Varianten (Stamp …), Pseudo-Noten, Mehrheitsprüfung, Ausreißer ab 3.
    test_verkauf 175/175.
+   v0.7.8 (Nutzer 15.12.: weitere kostenlose Preisquellen für Topps; 130point geprüft: ganze Seite hinter Cloudflare,
+   nur US, kein Abruf → „Option 2“): eBay.com-Ersatz + Links SportsCardsPro/130point/PSA. Echte eBay.com-Abfrage
+   am iPhone noch ungetestet (Anmeldung, Seitenaufbau, Dollar-Anzeige).
    Entscheid 13.12.: Suchlisten laden neue eBay-Werte weiterhin nur per Antippen (kein Auto-Laden)
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

@@ -23,6 +23,13 @@ Seit v0.7.0 (14.12.):
   Karte unter derselben Nummer hat, zählen nicht.
 - eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
 
+Seit v0.7.8 (15.12.):
+- **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
+  `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),
+  abgewiesen → 24 h (`us_off`), eBay.de wird nicht pausiert. Vor dem Ersatzwert (andere Note).
+- **Links** SportsCardsPro (`/search-products?q=…&type=prices`, Format ungeprüft: Cloudflare), 130point (Suchwörter in die
+  Zwischenablage) und PSA-Auktionspreise (`/auctionprices/search?q=`, Anmeldung nötig). Kein automatischer Abruf dort.
+
 Seit v0.7.7 (15.12., iPhone-Bilder Bellingham/Bisasam/Meloetta):
 - **Topps** nur noch dieselbe Karte: Produktlinie (Now/Living/Joga Bonito/Chrome/Stadium Club Chrome/Sapphire …),
   Kartennummer, Jahrgang/Saison, Liga, Parallele (Refractor/Farbe/Textur), Nummerierung (/50, 12/50, #/50, 1/1), Auto,

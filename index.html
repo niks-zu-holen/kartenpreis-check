@@ -173,6 +173,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Einstellungen → Apps → Safari → Erweiterungen → Userscripts</b> einschalten. Unter „Berechtigungen“ <b>„Andere Websites: Erlauben“</b> wählen. Alternativ einzeln für eBay, Kleinanzeigen, Vinted, Whatnot und die Shops.</li>
     <li>In Safari diese Adresse öffnen (oder einfach <a href="https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js">hier tippen</a>):<br><code>https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js</code><br>Dann das Erweiterungen-Symbol in der Adressleiste antippen → <b>Userscripts</b> → <b>Installieren</b>.</li>
     <li>In Safari bei <b>eBay.de anmelden</b>. eBay zeigt verkaufte Artikel nur angemeldet an, ohne Anmeldung gibt es keine Slab-Werte.</li>
+    <li>Für Topps zusätzlich bei <b>ebay.com</b> anmelden (gleiches eBay-Konto). Nur nötig für USA-Verkäufe als Ersatz, wenn es auf eBay.de keine gibt.</li>
     <li>Fertig. <b>Updates kommen automatisch</b> über dieselbe Adresse.</li>
   </ol>
 </section>
@@ -184,7 +185,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><a href="https://github.com/niks-zu-holen/kartenpreis-check/raw/main/kartenpreis-check-chrome.zip">kartenpreis-check-chrome.zip</a> herunterladen und entpacken. Darin liegt der Ordner <b>kartenpreis-check-chrome</b>.</li>
     <li>In Chrome <code>chrome://extensions</code> öffnen und oben rechts den <b>Entwicklermodus</b> einschalten.</li>
     <li><b>„Entpackte Erweiterung laden“</b> und den Ordner <b>kartenpreis-check-chrome</b> auswählen. Den Ordner danach nicht löschen, Chrome lädt die Erweiterung von dort.</li>
-    <li>In Chrome bei <b>eBay.de anmelden</b>, wie am iPhone.</li>
+    <li>In Chrome bei <b>eBay.de anmelden</b>, wie am iPhone (für Topps auch bei ebay.com).</li>
   </ol>
   <div class="card small">
     <b>Updates:</b> Die Erweiterung aktualisiert sich nicht selbst. Gibt es eine neue Version, steht am Symbol der Erweiterung <b>„neu“</b>. Dann die ZIP-Datei neu laden, den Ordner ersetzen und in <code>chrome://extensions</code> bei Kartenpreis-Check auf den Pfeil zum Neuladen tippen.
@@ -198,7 +199,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <tr><th>Karte</th><th>Quelle</th><th>Wert</th></tr>
     <tr><td><b>Pokémon RAW</b></td><td>Cardmarket-Preise über die offene Schnittstelle TCGdex</td><td>Trend (Details: Ø 30 Tage, Ø 7 Tage, ab-Preis)</td></tr>
     <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste</td><td>Trend der passenden Version</td></tr>
-    <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
+    <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de (Topps ersatzweise eBay.com, USA)</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
   </table>
   <p class="small muted">Erkannt wird die Karte über Name, Nummer und Set im Titel, mit dem Kartenkatalog von TCGdex (Pokémon) und Cardmarket (One Piece). Für etwa 80 ältere oder besondere japanische Sets (z. B. Eevee Heroes, Shiny Star V, Blue Sky Stream, 25th Anniversary, japanische Promos „S-P“ und „SM-P“) hat TCGdex keine Kartenliste. Dort erkennt das Skript die Karte am Set-Kürzel oder Set-Namen, der Nummer und dem Pokémon-Namen im Titel und holt den Wert aus eBay-Verkäufen. Einen Cardmarket-Preis gibt es für diese Karten nicht. One-Piece-Codes dürfen auch getrennt stehen („OP07 · #109“ = OP07-109). Japanische Sets heißen in den Details mit ihrem englischen Namen (z. B. „Shiny Treasure ex (SV4a)“), und auch diese Namen erkennt das Skript im Titel.</p>
 
@@ -231,7 +232,9 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h3>Wenn es keine passenden Verkäufe gibt</h3>
   <ul>
     <li><b>Andere Sprache:</b> Gibt es die Karte nur in anderen Sprachen verkauft, steht dieser Wert grau als Hinweis da, ohne Vergleich.</li>
-    <li><b>Ersatzwert:</b> Gibt es keine Verkäufe mit genau dieser Note, sucht das Skript einmal ohne Note und nimmt die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10). Das Etikett ist dann gestrichelt orange mit ⚠, ohne Vergleich und ohne Ankauf-Grenze. Eine bessere Note ist meist deutlich mehr wert, eine schlechtere deutlich weniger.</li>
+    <li><b>Topps: USA-Verkäufe.</b> Findet das Skript auf eBay.de keinen passenden Verkauf, sucht es einmal auf eBay.com mit denselben strengen Regeln. Dollar-Preise rechnet es mit dem EZB-Kurs in Euro um. Das Etikett zeigt dann <b>„eBay USA …“</b>, die Details nennen Kurs und Originalpreise. US-Preise enthalten keinen Versand nach Europa, keinen Zoll und keine Einfuhrumsatzsteuer, der europäische Markt kann deutlich abweichen. Klappt nur, wenn du auch bei ebay.com angemeldet bist. Sonst steht ein Hinweis da, und das Skript versucht es erst nach 6 Stunden wieder. Weist eBay.com ab, ruhen nur die USA-Abfragen 24 Stunden.</li>
+    <li><b>Ersatzwert:</b> Gibt es keine Verkäufe mit genau dieser Note, sucht das Skript einmal ohne Note und nimmt die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10). Das Etikett ist dann gestrichelt orange mit ⚠, ohne Vergleich und ohne Ankauf-Grenze. Eine bessere Note ist meist deutlich mehr wert, eine schlechtere deutlich weniger. Bei Topps kommt der Ersatzwert erst, wenn auch eBay.com nichts hat.</li>
+    <li><b>Weitere Preisquellen (Topps):</b> Ohne eBay.de-Wert stehen in den Details Links zu <b>SportsCardsPro</b>, <b>130point</b> (zeigt auch die echten Preise bei Preisvorschlägen; die Suchwörter werden beim Antippen kopiert, dort einfügen) und bei PSA-Slabs zu den <b>PSA-Auktionspreisen</b> (kostenloses PSA-Konto nötig). Diese Seiten fragt das Skript nicht selbst ab, sie sperren Skripte. Die Werte dort stammen meist aus US-Verkäufen in Dollar.</li>
   </ul>
 </section>
 
@@ -261,7 +264,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <ul>
     <li>Das Skript sammelt <b>keine Daten</b> und schickt nichts an eigene Server. Es gibt keine.</li>
     <li>Gespeichert wird nur auf deinem Gerät: geladene Preise, der Kartenkatalog und die Abfrage-Pausen.</li>
-    <li>Abrufe gehen nur an: eBay.de (Verkäufe), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste), GitHub (Kartenkatalog und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei Preisen in fremder Währung).</li>
+    <li>Abrufe gehen nur an: eBay.de (Verkäufe), eBay.com (nur Topps, wenn eBay.de nichts hat), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste), GitHub (Kartenkatalog und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei Preisen in fremder Währung).</li>
     <li>Der Quelltext ist offen: <a href="https://github.com/niks-zu-holen/kartenpreis-check">github.com/niks-zu-holen/kartenpreis-check</a>.</li>
   </ul>
 </section>

@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 0.7.7 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.8 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -26,7 +26,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.7.7
+// @version      0.7.8
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -65,6 +65,7 @@ const GM = (() => {
 // @connect      downloads.s3.cardmarket.com
 // @connect      raw.githubusercontent.com
 // @connect      www.ebay.de
+// @connect      www.ebay.com
 // @connect      www.ecb.europa.eu
 // @run-at       document-end
 // @inject-into  content
@@ -73,7 +74,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.7.7 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.7.8 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1163,7 +1164,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.7.7';
+  const VERSION = 'v0.7.8';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1357,8 +1358,15 @@ const GM = (() => {
     if (!p) throw new NoCache('nur auf ebay.de');
     return p.then(x => ({ status: x.status, ok: x.status >= 200 && x.status < 300, url: x.url, text: async () => x.text }));
   }
+  // eBay.com (USA) als Ersatzquelle für Topps (Nutzer 15.12.): fremde Adresse, deshalb über die Userscripts-App
+  function usRequest(url) {
+    if (typeof KPC_TEST_FETCH_US === 'function') return KPC_TEST_FETCH_US(url);
+    const p = gmRaw(url);
+    if (!p) throw new NoCache('us-nogm');
+    return p.then(x => ({ status: x.status, ok: x.status >= 200 && x.status < 300, url: x.url, text: async () => x.text }));
+  }
   let ebayChain = Promise.resolve();
-  function ebayFetch(url) {
+  function ebayFetch(url, us) {
     const job = ebayChain.then(async () => {
       const st = await ebayState();
       let now = Date.now();
@@ -1370,13 +1378,14 @@ const GM = (() => {
       st.times.push(Date.now());
       await shared.set('ebay_state', st);
       let r;
-      try { r = await ebayRequest(url); } catch (e) { throw (e instanceof NoCache ? e : new NoCache('netz')); }
-      if (/signin|\/login/.test(r.url || '')) throw new NoCache('login');
+      try { r = await (us ? usRequest(url) : ebayRequest(url)); } catch (e) { throw (e instanceof NoCache ? e : new NoCache('netz')); }
+      if (/signin|\/login/.test(r.url || '')) throw new NoCache(us ? 'us-login' : 'login');
       const text = await r.text();
       // Sperre: Prüfseite (Captcha), Status 403/429/5xx oder Sperrtext ohne Suchergebnisse (der Text allein könnte in Vorlagen stecken)
       const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
         : (r.status === 403 || r.status === 429 || r.status >= 500) ? `Status ${r.status}`
         : (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text)) ? 'Sperrseite' : null;
+      if (reason && us) { await shared.set('us_off', { t: Date.now(), reason }); throw new NoCache('us-off'); } // eBay.com: nur USA abschalten
       if (reason && !EBAY_LIKE) { await setOffsiteOff(reason); throw new NoCache('offsite'); } // fremde Seite: nur hier abschalten, eBay nicht pausieren
       if (reason) throw new NoCache('pause:' + await ebayPause(reason));
       if (!r.ok) throw new NoCache(`eBay-Fehler ${r.status}`); // anderer Fehler: nicht pausieren, nicht speichern
@@ -1414,9 +1423,42 @@ const GM = (() => {
       return { items: soldItems(doc), at: Date.now() };
     }, shared); // gemeinsam für eBay und Kleinanzeigen
   }
+  // eBay.com-Verkäufe: Dollar-Preise mit dem EZB-Kurs in Euro umgerechnet. Abgewiesen → 24 h keine USA-Abfragen,
+  // nicht angemeldet → 6 h nicht erneut (eBay.de läuft normal weiter)
+  const US_OFF = 24 * H, US_LOGIN = 6 * H;
+  async function usBlocked() {
+    const off = await shared.get('us_off'), lg = await shared.get('us_login');
+    if (off && Date.now() - off.t < US_OFF) return 'off';
+    if (lg && Date.now() - lg.t < US_LOGIN) return 'login';
+    return null;
+  }
+  async function ebaySoldUSCached(query) {
+    const v = await peek(`sold:us:${query}`, SOLD_TTL, shared);
+    if (v === undefined) throw new NoCache('nicht gespeichert');
+    return v;
+  }
+  function ebaySoldUS(query, fresh) {
+    return cached(`sold:us:${query}`, fresh ? 0 : SOLD_TTL, async () => {
+      const b = await usBlocked();
+      if (b) throw new NoCache('us-' + b);
+      const fx = await fxRates().catch(() => null);
+      if (!fx || !fx.rates.USD) throw new NoCache('us-fx');
+      const url = `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
+      let html;
+      try { html = await ebayFetch(url, true); } catch (e) {
+        if (e instanceof NoCache && e.message === 'us-login') await shared.set('us_login', { t: Date.now() });
+        throw e;
+      }
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      if (isSignin(doc)) { await shared.set('us_login', { t: Date.now() }); throw new NoCache('us-login'); }
+      return { items: soldItems(doc, fx.rates), at: Date.now(), fx: fx.date, usd: fx.rates.USD };
+    }, shared);
+  }
+  const usSoldUrl = q => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13`;
+  const EN_MON = { jan: 'Jan', feb: 'Feb', mar: 'Mär', apr: 'Apr', may: 'Mai', jun: 'Jun', jul: 'Jul', aug: 'Aug', sep: 'Sep', oct: 'Okt', nov: 'Nov', dec: 'Dez' };
   const isSignin = doc => !!doc.querySelector('form[action*="signin"], #signin-form, input#userid');
   // verkaufte Angebote aus einer eBay-Suchergebnisseite lesen (abgefragt oder die gerade offene Seite)
-  function soldItems(doc) {
+  function soldItems(doc, rates) { // rates: eBay.com (Preise in Dollar, englisches Datum)
     const items = [];
     for (const li of doc.querySelectorAll('li.su-item-card, li.s-item, li.s-card')) {
       const t = li.querySelector('.su-item-card__title [role=heading], .su-item-card__title, .s-item__title, .s-card__title');
@@ -1424,12 +1466,22 @@ const GM = (() => {
       if (!t || !pr) continue;
       const title = t.textContent.replace(/^Neues Angebot\s*/i, '').trim();
       if (!title || /Shop on eBay/i.test(title)) continue;
-      const price = E.parsePrice(pr.textContent);
-      if (!price || price.range) continue;
       const all = li.textContent || '';
+      let price = null, orig = null;
+      if (rates) {
+        if (/\bto\b|\bbis\b/i.test(pr.textContent)) continue; // Preisspanne (Varianten)
+        const f = E.parseForeign(pr.textContent);
+        if (f && rates[f.cur]) { price = { value: Math.round(f.amount / rates[f.cur] * 100) / 100 }; orig = `${f.amount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${f.cur}`; }
+        else if (/€|EUR/.test(pr.textContent)) price = E.parsePrice(pr.textContent);
+      } else price = E.parsePrice(pr.textContent);
+      if (!price || price.range) continue;
+      let date = null;
       const d = /Verkauft\s+(?:am\s+)?(\d{1,2}\.?\s*[A-Za-zäöü]+\.?\s*\d{4})/.exec(all);
+      if (d) date = d[1];
+      else { const u = /Sold\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(all); if (u && EN_MON[u[1].toLowerCase()]) date = `${+u[2]}. ${EN_MON[u[1].toLowerCase()]} ${u[3]}`; }
       const a = li.querySelector('a[href*="/itm/"]');
-      items.push({ title, price: price.value, date: d ? d[1] : null, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough'), url: a ? new URL(a.getAttribute('href'), 'https://www.ebay.de').href.split('?')[0] : null }); // Links gelten auch auf Kleinanzeigen
+      items.push({ title, price: price.value, orig, date, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough') || /best offer accepted/i.test(all),
+        url: a ? new URL(a.getAttribute('href'), rates ? 'https://www.ebay.com' : 'https://www.ebay.de').href.split('?')[0] : null }); // Links gelten auch auf Kleinanzeigen
     }
     return items;
   }
@@ -1463,11 +1515,27 @@ const GM = (() => {
       for (const it of res.items) { if (filter(it.title)) add(hits, it); else if (loose(it.title)) add(alt, it); }
       if (hits.length >= 5) { used = q; break; }
     }
+    // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
+    const markOther = arr => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
+    markOther(hits);
+    // Topps ohne gezählten eBay.de-Verkauf (Nutzer 15.12.): eine Suche auf eBay.com (USA), Dollar mit EZB-Kurs umgerechnet
+    let usHits = [], usInfo = null, usNote = null;
+    if (r.p.game === 'topps' && !hits.some(h => !h.offer && !h.other) && (r.queries || []).length) {
+      const q = r.queries[0];
+      try {
+        const res = await (cacheOnly ? ebaySoldUSCached(q) : ebaySoldUS(q, fresh));
+        for (const it of res.items) if (filter(it.title)) add(usHits, it);
+        markOther(usHits);
+        usInfo = { query: q, fx: res.fx, usd: res.usd, at: res.at };
+      } catch (e) {
+        usNote = e instanceof NoCache && /^us-(login|off|nogm|fx)$/.test(e.message) ? e.message.slice(3) : cacheOnly ? 'missing' : 'error';
+      }
+    }
     // Ersatzwert (Nutzer-Entscheid 14.12.): keine Verkäufe mit dieser Note → eine Suche ohne Note (nur Grader); zählen dann
     // Verkäufe derselben Karte mit der nächstliegenden Note. Nur in diesem Fall eine 3. Suche.
     const byGrade = new Map();
     let ersatzMissing = false, ersatzTried = false;
-    if (!hits.length && !alt.length && r.ersatzQuery) {
+    if (!hits.length && !alt.length && r.ersatzQuery && !usHits.some(h => !h.offer && !h.other)) {
       let res = null;
       try { res = await get(r.ersatzQuery); } catch (e) { ersatzMissing = true; }
       if (res) {
@@ -1482,9 +1550,6 @@ const GM = (() => {
         if (hits.length || alt.length) used = r.ersatzQuery;
       }
     }
-    // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
-    const cons = E.consensus(r.p, r.pokemon, hits.map(h => h.title));
-    hits.forEach((h, i) => { if (cons[i]) h.other = cons[i]; });
     const stats = arr => {
       arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => ({ ...x[0] })); // neueste zuerst
       // Ausreißer (falsch zugeordnet, beschädigt, Sammelverkauf): mehr als 1,8-mal bzw. weniger als die Hälfte des Medians
@@ -1508,7 +1573,8 @@ const GM = (() => {
         .sort((a, b) => (Math.abs(a.grade - want) - Math.abs(b.grade - want)) || (a.grade - b.grade)); // nächste Note, bei Gleichstand die schlechtere
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
     }
-    return { ...stats(hits), alt: stats(alt), ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
+    const us = usInfo ? { ...stats(usHits), ...usInfo } : null;
+    return { ...stats(hits), alt: stats(alt), us: us && us.n ? us : null, usTried: !!usInfo, usNote, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -1847,7 +1913,31 @@ const GM = (() => {
       const show = (s, open) => {
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
-        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : ''), h('td', null, fmt(it.price))));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : ''), h('td', null, fmt(it.price), it.orig ? h('div', { class: 'kpc-note' }, it.orig) : null)));
+        // Topps ohne eBay.de-Wert: weitere Preisquellen zum Antippen (Nutzer 15.12.; automatisch abfragen geht dort nicht,
+        // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
+        const extLinks = () => {
+          if (p.game !== 'topps') return null;
+          const t = E.toppsParts(p);
+          const words = [t.year ? t.year.slice(0, 4) : null, 'Topps', t.product, t.player, t.number, ...t.colors, t.refractor ? 'refractor' : null,
+            ...t.textures, t.serial ? '/' + t.serial : null, t.auto ? 'auto' : null].filter(Boolean).join(' ');
+          const enc = encodeURIComponent(words);
+          const copy = () => { try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ } };
+          return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“:`),
+            h('div', { class: 'kpc-links' },
+              h('a', { href: `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`, target: '_blank', rel: 'noopener' }, 'SportsCardsPro'),
+              h('a', { href: 'https://130point.com/sales/', target: '_blank', rel: 'noopener', on: { click: copy } }, '130point (Suchwörter kopiert)'),
+              p.grading && p.grading.firm === 'PSA' ? h('a', { href: `https://www.psacard.com/auctionprices/search?q=${enc}`, target: '_blank', rel: 'noopener' }, 'PSA-Auktionspreise (mit PSA-Konto)') : null)];
+        };
+        const US_TXT = {
+          login: 'USA-Verkäufe als Ersatz: Dafür in Safari auch bei ebay.com anmelden (gleiches eBay-Konto). Das Skript fragt dort in 6 Stunden wieder.',
+          off: 'eBay.com hat eine Abfrage abgewiesen. USA-Abfragen ruhen deshalb 24 Stunden (eBay.de läuft normal weiter).',
+          nogm: 'USA-Verkäufe gehen hier nicht (die Userscripts-App erlaubt den Abruf nicht).',
+          fx: 'Wechselkurs der EZB nicht ladbar, USA-Verkäufe übersprungen.',
+          error: 'USA-Verkäufe (eBay.com) ließen sich gerade nicht laden. Später „Neu laden“ antippen.',
+          missing: 'USA-Verkäufe (eBay.com) noch nicht geladen. „Neu laden“ antippen.' };
+        const usNote = s.usNote && US_TXT[s.usNote] ? h('div', { class: 'kpc-note' }, US_TXT[s.usNote])
+          : s.usTried && !s.us ? h('div', { class: 'kpc-note' }, 'Auch auf eBay.com (USA) keine passenden Verkäufe.') : null;
         const list = rows(s.items);
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
@@ -1855,6 +1945,22 @@ const GM = (() => {
         // Stand der gespeicherten Werte + frisch laden (Werte bleiben 5 Tage gespeichert)
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand: ${new Date(s.at).toLocaleDateString('de-DE')} ${clock(s.at)} (gespeichert für 5 Tage) ` : 'Gespeicherter Wert ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
+        if (!s.n && s.us) { // Topps: keine eBay.de-Verkäufe → Verkäufe auf eBay.com (USA), umgerechnet, deutlich als USA markiert
+          const u = s.us, v = E.verdict(offerVal, u.value), few = u.n < 3, b = buy(u.value);
+          const day = u.fx ? u.fx.split('-').reverse().join('.') : '';
+          const range = u.n > 1 && eur(u.min) !== eur(u.max) ? `${eur(u.min)}–\u2060${eur(u.max)}\u00a0€` : null;
+          return openSet(v && !few ? v.color : 'wait',
+            [`${label} · `, h('b', null, `eBay USA ${fmt(u.value)}`), ` (${u.n})`, v ? ` · ${pctTxt(v)}${tag}` : '', few ? ' · wenig Daten' : '', b && b.mark,
+              sub([range, u.newest ? `neuester ${ago(u.newest)}` : null, b && b.sub])],
+            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · Durchschnitt der letzten ${u.n} Verkäufe auf eBay.com (USA)${few ? ' (wenig Daten)' : ''}`),
+              h('div', { class: 'kpc-note' }, `Dollar-Preise umgerechnet mit dem EZB-Kurs${day ? ' vom ' + day : ''} (1 € = ${String(u.usd).replace('.', ',')} $). US-Preise ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer. Der europäische Markt kann deutlich abweichen.`),
+              u.total > u.n ? h('div', { class: 'kpc-note' }, `${u.total} passende Verkäufe gefunden, gezählt die ${u.n} neuesten.`) : null,
+              h('div', null, `Spanne ${fmt(u.min)} – ${fmt(u.max)}${u.newest ? `, neuester Verkauf ${ago(u.newest)}` : ''}`), h('table', null, rows(u.items)),
+              ...shipNote, b && b.panel,
+              h('div', { class: 'kpc-links' }, h('a', { href: usSoldUrl(u.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay.com'),
+                h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'Suche auf eBay.de')),
+              extLinks(), stand, footer(`Suche „${u.query}“`)]);
+        }
         if (!s.n && !s.alt.n && s.ersatz) { // Ersatzwert mit anderer Note: deutlich markiert, ohne Vergleich und Ankauf
           const e = s.ersatz, gl = E.gradeName(e.firm, e.grade), want = E.gradeKey(p.grading);
           return openSet('ersatz',
@@ -1864,7 +1970,7 @@ const GM = (() => {
               e.others.length > 1 ? h('table', null, e.others.map(x => h('tr', null, h('td', null, `${E.gradeName(e.firm, x.grade)} (${x.n} ${x.n === 1 ? 'Verkauf' : 'Verkäufe'})`), h('td', null, fmt(x.value))))) : null,
               h('table', null, rows(e.items)), ...shipNote,
               h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(e.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay')),
-              stand, footer(`Suche „${e.query}“`)]);
+              usNote, extLinks(), stand, footer(`Suche „${e.query}“`)]);
         }
         if (!s.n && s.alt.n) return openSet('wait',
           [`${label} · `, h('b', null, `eBay ${fmt(s.alt.value)}`), ` (${s.alt.n}) · andere Sprache`],
@@ -1874,7 +1980,7 @@ const GM = (() => {
         if (!s.n) return openSet('wait', `${label} · keine passenden Verkäufe`, [h('div', null, `Suche: „${s.query}“. Keine vergleichbaren verkauften Angebote gefunden.`),
           s.ersatzTried ? h('div', { class: 'kpc-note' }, `Auch mit anderer ${p.grading ? p.grading.firm + '-' : ''}Note keine Verkäufe dieser Karte gefunden.`) : null,
           s.ersatzMissing ? h('div', { class: 'kpc-note' }, 'Der Ersatzwert mit anderer Note ließ sich gerade nicht laden (eBay-Pause oder Stundenlimit). Später „Neu laden“ antippen.') : null,
-          list.length ? h('table', null, list) : null, links, stand, footer()]);
+          usNote, list.length ? h('table', null, list) : null, links, extLinks(), stand, footer()]);
         const v = E.verdict(offerVal, s.value);
         const few = s.n < 3;
         const b = buy(s.value);
@@ -1896,7 +2002,7 @@ const GM = (() => {
       const saved = await soldValue(r, true).catch(() => null);
       const off = !EBAY_LIKE && DIRECT_SITE ? await offsiteOff() : null;
       const canAsk = EBAY_LIKE || (DIRECT_SITE && !off);
-      if (saved && (!saved.ersatzMissing || !canAsk)) return show(saved, false);
+      if (saved && ((!saved.ersatzMissing && !saved.usMissing) || !canAsk)) return show(saved, false);
       // fremde Seite ohne Direktabfrage (Kleinanzeigen) bzw. Direktabfrage abgewiesen: Wert über einen eBay-Tab holen
       if (!canAsk) return showHolen(off, false);
       // Artikelseite (eBay, Vinted): automatisch laden (gedrosselt); Suchlisten: nur per Antippen
@@ -2428,6 +2534,7 @@ const GM = (() => {
     const v = s && s.n && offer && !offer.range ? E.verdict(offer.value, s.value) : null;
     const txt = !s ? `${label} · keine Verkäufe gelesen`
       : s.n ? `${label} · eBay ${fmt(s.value)} (${s.n})${v ? ` · ${pctTxt(v)} zum Angebot (${fmt(offer.value)})` : ''}`
+      : s.us ? `${label} · eBay USA ${fmt(s.us.value)} (${s.us.n}), umgerechnet`
       : s.alt.n ? `${label} · eBay ${fmt(s.alt.value)} (${s.alt.n}) · andere Sprache`
       : s.ersatz ? `${label} · keine Verkäufe · ⚠ Ersatz ${E.gradeName(s.ersatz.firm, s.ersatz.grade)}: ${fmt(s.ersatz.value)} (${s.ersatz.n})` : `${label} · keine passenden Verkäufe`;
     // Safari lässt den Tab nicht per Skript schließen (am iPhone 14.12.); Zurückwischen schließt ihn und springt zum Angebot
