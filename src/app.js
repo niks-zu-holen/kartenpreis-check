@@ -19,6 +19,8 @@
   const SHOP = SHOPS.find(([re]) => re.test(location.hostname)) || (typeof KPC_TEST_SHOP !== 'undefined' ? [null, 'Testshop', null] : null); // Testseite
   const IS_SHOP = !!SHOP;
   const IS_WN = /(^|\.)whatnot\.com$/.test(location.hostname) || typeof KPC_TEST_WN !== 'undefined'; // Testseite
+  // SportsCardsPro: nur zum Übernehmen eines Preises, den der Nutzer dort selbst aufruft (keine Etiketten, keine Abfragen)
+  const IS_SCP = /(^|\.)sportscardspro\.com$/.test(location.hostname) || typeof KPC_TEST_SCP !== 'undefined'; // Testseite
 
   // ───────────── Speicher: IndexedDB der Seite (groß genug für die Kataloge) ─────────────
   const idb = (() => {
@@ -152,7 +154,7 @@
   const BLOCK_RE = /Something went wrong on our end|Please go back and try again|errors\.edgesuite\.net|Pardon Our Interruption/i;
   const clock = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   // Zustand im gemeinsamen Speicher (gilt für eBay und Kleinanzeigen); Stand älterer Versionen aus der eBay-IndexedDB übernehmen
-  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && !IS_WN && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
+  const EBAY_LIKE = IS_EBAY || (!IS_KA && !IS_VINTED && !IS_SHOP && !IS_WN && !IS_SCP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // (Testseiten simulieren eBay)
   const SITE = EBAY_LIKE ? 'eBay' : IS_KA ? 'Kleinanzeigen' : IS_VINTED ? 'Vinted' : IS_SHOP ? SHOP[1] : IS_WN ? 'Whatnot' : location.hostname;
   // Fremde Seiten, auf denen das Skript eBay direkt fragt (über die Userscripts-App), wie auf eBay selbst. Nutzer-Entscheid
   // 14.12. für Vinted (klappt am iPhone), danach auch Kleinanzeigen (am iPhone bestätigt) und die Online-Shops. Weist eBay ab,
@@ -578,6 +580,128 @@
   window.addEventListener('focus', () => checkWaiting(true));
   setInterval(() => checkWaiting(false), 3000); // falls Safari beim Zurückkehren kein Ereignis meldet
 
+  // ───────────── Preis von SportsCardsPro übernehmen (Nutzer 14.12.) ─────────────
+  // Topps ohne eBay-Wert: Der Link öffnet SportsCardsPro im selben Tab. Dort wählt das Skript die passende Karte (eindeutig →
+  // automatisch, sonst tippt der Nutzer sie an), liest auf der Kartenseite den Preis der passenden Note, speichert ihn 5 Tage
+  // und springt im Verlauf zurück zum Angebot. Zurückspringen statt Adresse öffnen: am iPhone öffnet eine Weiterleitung zu
+  // ebay.de sonst die eBay-App. Keine eigenen Abfragen bei SportsCardsPro, nur die Seite, die der Nutzer selbst öffnet.
+  const EXT_JOB = 'ext_job', EXT_BACK = 'ext_back';
+  const manKey = q => 'man:' + normQ(q);
+  async function manGet(r) {
+    if (!r || !r.queries || !r.queries.length) return null;
+    const rec = await shared.get(manKey(r.queries[0]));
+    return rec && rec.v && Date.now() - rec.t < SOLD_TTL ? { ...rec.v, at: rec.t } : null;
+  }
+  // Spalte der SportsCardsPro-Preisliste zur Note des Angebots („Grade 9“ = alle Grader zusammen)
+  function scpColumn(g) {
+    if (!g) return { col: 'Ungraded' };
+    if (!g.firm || g.grade == null) return null;
+    if (g.grade !== 10) return { col: `Grade ${String(g.grade)}`, note: `„Grade ${String(g.grade).replace('.', ',')}“ fasst bei SportsCardsPro alle Grader zusammen (meist PSA), nicht nur ${g.firm}.` };
+    const tier = (g.firm === 'CGC' && g.perfect) || (g.firm === 'TAG' && g.pristine) || (g.firm === 'SGC' && g.pristine);
+    const col = g.firm === 'BGS' ? (g.blackLabel ? 'BGS 10 Black' : 'BGS 10') : g.firm === 'CGC' && (g.pristine || g.perfect) ? 'CGC 10 Pristine'
+      : ['PSA', 'SGC', 'TAG', 'ACE', 'CGC'].includes(g.firm) ? `${g.firm} 10` : null;
+    if (!col) return null;
+    return { col, note: tier ? `SportsCardsPro hat keine eigene Spalte für ${E.gradeName(g.firm, E.gradeKey(g))}: Wert von „${col}“, die echte Karte ist meist teurer.` : null };
+  }
+  // „$1,234.56“ → 1234.56
+  const usd = t => { const m = /\$\s*([\d,]+(?:\.\d+)?)/.exec(t || ''); return m ? parseFloat(m[1].replace(/,/g, '')) : null; };
+
+  function extBox(title) {
+    injectCss();
+    const body = h('div');
+    const box = h('div', { class: 'kpc-ocr' }, h('div', { class: 'kpc-ocr-h' }, title), body);
+    (document.querySelector('#content, main') || document.body).prepend(box);
+    window.scrollTo(0, 0);
+    return (...kids) => body.replaceChildren(...kids.flat().filter(x => x != null && x !== false).map(x => x.nodeType ? x : h('div', null, x)));
+  }
+  // Zurück zum Angebot: im Verlauf so viele Schritte, wie das Skript seit dem Angebot auf SportsCardsPro gezählt hat;
+  // landet der Sprung noch auf SportsCardsPro (z. B. Sicherheitsprüfung dazwischen), geht die nächste Seite weiter zurück
+  async function extBack(job) {
+    await shared.set(EXT_BACK, Date.now());
+    if (job.newTab || !job.base) return false;
+    const d = job.base - history.length;
+    if (d >= 0 || d < -20) return false;
+    history.go(d);
+    return true;
+  }
+  async function scpStart() {
+    const back = await shared.get(EXT_BACK);
+    if (back && Date.now() - back < 20e3) { history.back(); return; } // auf dem Rückweg hier gelandet
+    let job = await shared.get(EXT_JOB);
+    if (!job || job.src !== 'scp' || Date.now() - job.at > 30 * 60e3) return; // nicht über das Etikett gekommen: nichts tun
+    if (/just a moment|nur einen moment/i.test(document.title)) return; // Sicherheitsprüfung: erledigt der Nutzer, danach lädt die Seite neu
+    if (!job.base) { // erste Seite von SportsCardsPro: Ausgangspunkt für den Rücksprung merken
+      job = { ...job, base: history.length - 1, newTab: history.length === 1 };
+      await shared.set(EXT_JOB, job);
+    }
+    const say = extBox('Kartenpreis-Check · Preis übernehmen');
+    const want = scpColumn(job.g);
+    // „SSP“/„Case Hit“ schreibt SportsCardsPro nicht in den Namen (Chrome-Test 14.12.: Kane Black Refractor /10 SSP)
+    const r = E.analyze(job.t.replace(/\b(ssp|case\s*hit)\b/gi, ' '), { hint: { game: 'topps' } });
+    const fits = E.soldFilter({ ...r.p, grading: null }, null); // gleiche Karte wie im Angebot (Note zählt hier nicht)
+    const pickTo = async (x, go) => { await shared.set(EXT_JOB, { ...job, pick: { path: x.a.pathname, text: x.text } }); if (go) location.href = x.a.href; };
+    const gradeTxt = job.g ? `${job.g.firm} ${String(job.g.grade).replace('.', ',')}` : 'ungegradet';
+    const backBtn = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(EXT_JOB, null); if (!(await extBack(job))) say('Abgebrochen. Zurück zum Angebot: Zurück-Taste bzw. vom linken Rand wischen.'); } } }, 'Abbrechen, zurück');
+    const head = h('div', { class: 'kpc-ocr-t' }, `„${job.t}“ (${gradeTxt})`);
+    if (!want) return say(head, `Für ${gradeTxt} hat SportsCardsPro keine passende Spalte.`, backBtn);
+
+    const table = document.querySelector('#full-prices');
+    if (table) { // Kartenseite: Preise je Note
+      const prices = {};
+      for (const tr of table.querySelectorAll('tr')) { const c = [...tr.children]; if (c.length >= 2) prices[c[0].textContent.trim()] = usd(c[1].textContent); }
+      const vol = {}; // Handelsvolumen steht nur für die Hauptspalten
+      const heads = [...document.querySelectorAll('#price_data tr:first-child th')].map(x => x.textContent.trim());
+      [...document.querySelectorAll('#price_data tr.sales_volume td')].forEach((td, i) => { if (heads[i]) vol[heads[i]] = td.textContent.replace(/^\s*volume:\s*/i, '').trim(); });
+      const h1 = (document.querySelector('h1') || {}).textContent || document.title;
+      const product = h1.replace(/\s+/g, ' ').trim();
+      // Die Kartenseite nennt die Auflage („/199“) nicht im Titel: Text der gewählten Zeile aus der Suchliste nehmen
+      const serial = E.toppsParts(r.p).serial;
+      const check = job.pick && job.pick.path === location.pathname ? job.pick.text : product + (serial && !/\/\s?\d+/.test(product) ? ` /${serial}` : '');
+      const value = prices[want.col];
+      const list = Object.entries(prices).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v.toLocaleString('de-DE')} $`).join(' · ');
+      if (value == null) return say(head, `Diese Karte: ${product}`, h('div', null, h('b', null, `Für „${want.col}“ hat SportsCardsPro keinen Preis.`)),
+        list ? h('div', { class: 'kpc-note' }, `Vorhanden: ${list}`) : null, 'Andere Karte wählen (zurück zur Liste) oder abbrechen.', backBtn);
+      const save = async () => {
+        const fx = await fxRates().catch(() => null);
+        if (!fx) return say(head, 'Wechselkurs der EZB gerade nicht ladbar, bitte gleich noch einmal versuchen.', backBtn);
+        const eurV = Math.round(value / fx.rates.USD * 100) / 100;
+        const v = { src: 'SportsCardsPro', col: want.col, note: want.note, usd: value, eur: eurV, rate: fx.rates.USD, fx: fx.date, product,
+          url: location.origin + location.pathname, vol: vol[want.col] || null, prices };
+        await shared.set(manKey(job.q), { t: Date.now(), v });
+        await shared.set(EXT_JOB, null);
+        await shared.set('holen_done', Date.now());
+        say(head, h('div', null, h('b', null, `Gespeichert ✓ ${want.col}: ${value.toLocaleString('de-DE')} $ ≈ ${fmt(eurV)}`)), `Karte: ${product}`, 'Zurück zum Angebot …');
+        setTimeout(async () => { if (!(await extBack(job))) say(head, h('div', null, h('b', null, `Gespeichert ✓ ${want.col}: ${value.toLocaleString('de-DE')} $ ≈ ${fmt(eurV)}`)), 'Zurück zum Angebot: Zurück-Taste bzw. vom linken Rand wischen (neuer Tab: Tab schließen). Dort steht der Wert am Etikett.'); }, 1200);
+      };
+      if (!fits(check)) return say(head, `Diese Karte: ${product}`, h('div', { class: 'kpc-warn' }, 'Passt laut Titel nicht ganz zum Angebot (Jahr, Produkt, Nummer, Parallele oder Auflage weichen ab). Bitte prüfen.'),
+        h('div', { class: 'kpc-links' }, h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); save(); } } }, `Trotzdem übernehmen (${want.col}: ${value.toLocaleString('de-DE')} $)`), backBtn));
+      return save();
+    }
+    // Suchliste: passende Karte suchen; eindeutig → öffnen, sonst markieren und den Nutzer wählen lassen
+    const rows = [...document.querySelectorAll('#games_table tbody tr')].map(tr => {
+      const a = tr.querySelector('td.title a'), set = tr.querySelector('td.console'), td = tr.querySelector('td.title');
+      // die Auflage („/10“) steht neben dem Link; „/10 #46“ statt „#46 /10“: sonst liest die Erkennung „46/10“ als Auflage
+      const ser = (/\/\s?\d+/.exec(td ? td.textContent.replace(a ? a.textContent : '', ' ') : '') || [''])[0];
+      return a ? { tr, a, text: `${set ? set.textContent.trim() : ''} ${ser} ${a.textContent.trim()}`.replace(/\s+/g, ' ') } : null;
+    }).filter(Boolean);
+    if (!rows.length) return say(head, 'Keine Karten in der Liste. Suche oben anpassen oder abbrechen.', backBtn);
+    const hits = rows.filter(x => fits(x.text));
+    // mehrere Treffer: die Parallele ohne zusätzliche Wörter („Gold Refractor“ statt „Gold Lava Refractor“)
+    const lc = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const extra = x => { const b = (/\[([^\]]+)\]/.exec(x.text) || [])[1] || ''; const own = lc(job.t); return lc(b).split(/\s+/).filter(w => w && w !== 'refractor' && !own.includes(w)).length; };
+    const best = hits.length > 1 ? hits.filter(x => extra(x) === Math.min(...hits.map(extra))) : hits;
+    if (best.length === 1 && extra(best[0]) === 0 && !job.pick) { // nur beim ersten Mal (zurück zur Liste: nicht wieder dieselbe öffnen)
+      say(head, `Passende Karte gefunden: ${best[0].a.textContent.trim()} – wird geöffnet …`, backBtn);
+      best[0].tr.style.outline = '3px solid #1e8e3e';
+      setTimeout(() => pickTo(best[0], true), 800);
+      return;
+    }
+    for (const x of rows) x.a.addEventListener('click', ev => { if (ev.button || ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); pickTo(x, true); }); // gewählte Zeile merken, dann öffnen
+    for (const x of hits) { x.tr.style.outline = '3px solid #1e8e3e'; x.tr.style.background = '#eaf7ee'; }
+    say(head, hits.length ? `${hits.length} passende Karten (grün markiert): bitte die richtige antippen.` : 'Keine Karte passt eindeutig zum Angebot: bitte die richtige antippen oder die Suche oben anpassen.',
+      `Danach liest das Skript den Preis für „${want.col}“ und springt zurück zum Angebot.`, backBtn);
+  }
+
   // ───────────── Bewertung eines Angebots ─────────────
   // Wechselkurse der EZB (täglich, kostenlos), 12 Stunden gespeichert: 1 € = rates[cur]
   const fxRates = () => cached('fx_ezb', 12 * H, async () => {
@@ -783,7 +907,7 @@
       const showHolen = (off, open) => {
         const recheck = async () => {
           const s = await soldValue(r, true).catch(() => null);
-          if (s) { waiting.delete(recheck); show(s, true); }
+          if (s) { waiting.delete(recheck); show(await withMan(s), true); }
         };
         waiting.add(recheck);
         const mark = () => shared.set('holen', { at: Date.now(), q: r.queries[0], ...holenJob(L) }); // falls eBay die Markierung im Link entfernt
@@ -798,6 +922,15 @@
         if (open) { mark(); ui.open(); }
       };
       let queued = false;
+      // von SportsCardsPro übernommener Preis (nur Topps, nur wenn eBay nichts zählt)
+      const withMan = async s => { if (s && !s.n && p.game === 'topps') s.man = await manGet(r).catch(() => null); return s; };
+      const recheckMan = async () => {
+        const m = await manGet(r).catch(() => null);
+        if (!m) return;
+        waiting.delete(recheckMan);
+        const s = await soldValue(r, true).catch(() => null);
+        if (s) show(await withMan(s), false);
+      };
       const load = async (open = true, fresh = false) => {
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
         let s;
@@ -833,7 +966,7 @@
           }
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
-        show(s, open);
+        show(await withMan(s), open);
       };
       const show = (s, open) => {
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
@@ -850,11 +983,18 @@
             t.number ? '#' + t.number.toUpperCase() : null, ...t.colors, t.refractor ? 'refractor' : null, ...t.textures, t.serial ? '/' + t.serial : null,
             t.auto ? 'auto' : null].filter(Boolean).join(' ');
           const enc = encodeURIComponent(words);
+          const scpUrl = `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`;
           const copy = () => { try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ } };
-          return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“:`),
+          return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“. „SportsCardsPro: Preis übernehmen“ öffnet die Seite hier, wählt die passende Karte (sonst antippen), liest den Preis für ${slabLabel(p) === 'Topps' ? 'ungegradet' : slabLabel(p)} und springt zurück: der Wert steht dann 5 Tage am Etikett.`),
             h('div', { class: 'kpc-links' },
               s.us ? null : h('a', { href: usSoldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay.com (USA)'),
-              h('a', { href: `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`, target: '_blank', rel: 'noopener' }, 'SportsCardsPro'),
+              h('a', { href: scpUrl, on: { click: async ev => { // im selben Tab: Preis dort auslesen, dann zurück (Nutzer 14.12.)
+                stop(ev);
+                const g = p.grading ? { firm: p.grading.firm, grade: p.grading.grade, pristine: !!p.grading.pristine, blackLabel: !!p.grading.blackLabel, perfect: !!p.grading.perfect } : null;
+                await shared.set(EXT_JOB, { src: 'scp', q: r.queries[0], t: L.title, g, at: Date.now() });
+                waiting.add(recheckMan);
+                location.href = scpUrl;
+              } } }, 'SportsCardsPro: Preis übernehmen ▸'),
               h('a', { href: 'https://130point.com/sales/', target: '_blank', rel: 'noopener', on: { click: copy } }, '130point (Suchwörter kopiert)'),
               p.grading && p.grading.firm === 'PSA' ? h('a', { href: `https://www.psacard.com/auctionprices/search?q=${enc}`, target: '_blank', rel: 'noopener' }, 'PSA-Auktionspreise (mit PSA-Konto)') : null)];
         };
@@ -878,6 +1018,23 @@
         ebayState().then(st => { const n = st.times.filter(t => Date.now() - t < H).length; budget.textContent = ` · eBay-Abfragen in der letzten Stunde: ${n} von ${EBAY_PER_HOUR}`; }).catch(() => {});
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand: ${new Date(s.at).toLocaleDateString('de-DE')} ${clock(s.at)} (gespeichert für 5 Tage)` : 'Gespeicherter Wert', budget, ' ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
+        if (!s.n && s.man) { // Preis von SportsCardsPro, vom Nutzer übernommen (Nutzer 14.12.): wie ein eBay-Wert, deutlich als US-Quelle markiert
+          const m = s.man, v = E.verdict(offerVal, m.eur);
+          const few = !(/per\s*(day|week)/i.test(m.vol || '') || /([3-9]|\d{2,})\s*sales?\s*per\s*month/i.test(m.vol || ''));
+          const b = buy(m.eur), day = m.fx ? m.fx.split('-').reverse().join('.') : '';
+          const del = h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(manKey(r.queries[0]), null); delete s.man; show(s, true); } } }, 'Übernommenen Wert löschen');
+          return openSet(colorFor(v, b, few, false),
+            [`${label} · `, h('b', null, `SportsCardsPro ${fmt(m.eur)}`), few ? ' · wenig Daten' : '', b && b.max, b && b.mark,
+              sub([sellerTxt, `${m.col}, übernommen ${ago(m.at)}`, pctSub(v), b && b.sub])],
+            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay · Preis von SportsCardsPro, übernommen am ${new Date(m.at).toLocaleDateString('de-DE')} um ${clock(m.at)}`),
+              h('div', null, `Karte dort: ${m.product}`),
+              h('div', null, `„${m.col}“: ${m.usd.toLocaleString('de-DE')} $ ≈ ${fmt(m.eur)} (EZB-Kurs${day ? ' vom ' + day : ''}, 1 € = ${String(m.rate).replace('.', ',')} $)`),
+              m.note ? h('div', { class: 'kpc-warn' }, m.note) : null,
+              h('div', { class: 'kpc-note' }, `SportsCardsPro rechnet aus US-Verkäufen (meist eBay.com), ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer. Der europäische Markt kann deutlich abweichen.${m.vol ? ` Handelsvolumen dort: ${m.vol}.` : ''}${few ? ' Wenig Verkäufe: Wert nur grob.' : ''}`),
+              ...shipNote, b && b.panel,
+              h('div', { class: 'kpc-links' }, h('a', { href: m.url, target: '_blank', rel: 'noopener' }, 'Karte auf SportsCardsPro'), h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'Suche auf eBay.de')),
+              usNote, extLinks(), h('div', { class: 'kpc-note' }, del), stand, footer(`Suche „${s.query}“`)]);
+        }
         if (!s.n && s.us) { // Topps: keine eBay.de-Verkäufe → Verkäufe auf eBay.com (USA), umgerechnet, deutlich als USA markiert
           const u = s.us, v = E.verdict(offerVal, u.value), few = u.n < 3, b = buy(few ? Math.min(u.value, u.min) : u.value);
           const day = u.fx ? u.fx.split('-').reverse().join('.') : '';
@@ -937,10 +1094,10 @@
         if (open) ui.open();
       };
       // schon geladene Werte (5 Tage gespeichert) sofort zeigen, ohne eBay zu fragen; fehlt nur der Ersatzwert, wird er nachgeladen
-      const saved = await soldValue(r, true).catch(() => null);
+      const saved = await withMan(await soldValue(r, true).catch(() => null));
       const off = !EBAY_LIKE && DIRECT_SITE ? await offsiteOff() : null;
       const canAsk = EBAY_LIKE || (DIRECT_SITE && !off);
-      if (saved && ((!saved.ersatzMissing && !saved.usMissing) || !canAsk)) return show(saved, false);
+      if (saved && (saved.man || (!saved.ersatzMissing && !saved.usMissing) || !canAsk)) return show(saved, false);
       // fremde Seite ohne Direktabfrage (Kleinanzeigen) bzw. Direktabfrage abgewiesen: Wert über einen eBay-Tab holen
       if (!canAsk) return showHolen(off, false);
       // Artikelseite (eBay, Vinted): automatisch laden (gedrosselt); Suchlisten: nur per Antippen
@@ -1545,6 +1702,8 @@
   let pending = false;
   const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
   function start() {
+    if (IS_SCP) { scpStart().catch(e => extBox('Kartenpreis-Check · Preis übernehmen')('Fehler: ' + (e && e.message || e))); return; }
+    shared.get(EXT_BACK).then(b => { if (b) shared.set(EXT_BACK, null); }).catch(() => {}); // Rücksprung angekommen
     if (IS_EBAY && BLOCK_RE.test(document.body.innerText || '')) { // eBay-Sperrseite: nichts weiter abfragen
       ebayPause('Sperrseite beim Öffnen: ' + location.pathname.slice(0, 40));
       if (location.hash.startsWith(HOLEN_MARK)) holenBox()('eBay zeigt gerade eine Sperrseite, der Wert konnte nicht gelesen werden. Bitte später noch einmal versuchen.');
@@ -1555,7 +1714,16 @@
       holenStart(html).catch(e => holenBox()('Fehler: ' + (e && e.message || e)));
     }
     if (IS_EBAY && /^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
-    if (shared.clean) setTimeout(() => shared.clean(['sold:', 'ship:'], SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte und Versand aufräumen
+    if (shared.clean) setTimeout(() => shared.clean(['sold:', 'ship:', 'man:'], SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte und Versand aufräumen
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  // Seite aus dem Zwischenspeicher des Browsers (Zurück): auf SportsCardsPro ggf. weiter zurück, sonst Rücksprung angekommen
+  window.addEventListener('pageshow', ev => {
+    if (!ev.persisted) return;
+    if (IS_SCP) { // zurück zur Liste: Hinweis neu aufbauen (Chrome-Test 14.12.: stand noch „wird geöffnet …“)
+      document.querySelectorAll('.kpc-ocr').forEach(x => x.remove());
+      scpStart().catch(() => {});
+    }
+    else shared.get(EXT_BACK).then(b => { if (b) shared.set(EXT_BACK, null); }).catch(() => {});
+  });
 })();

@@ -61,6 +61,16 @@ Seit v0.8.2 (14.12., Nutzer: kein Klick in chrome://extensions mehr, Claude kann
   aktualisiert“, Antippen lädt die Seite neu. Test: `__kpcAbhaengen()` in `test/chrome_api.js`.
 - v0.8.3: reiner Versionssprung; damit im echten Chrome geprüft, dass sich die Erweiterung selbst neu lädt (nach ≤ 2½ min).
 
+Seit v0.9.0–0.9.4 (14.12., Nutzer: manuelle SportsCardsPro-Abfrage direkt übernehmen):
+- Topps ohne eBay-Wert: Link „SportsCardsPro: Preis übernehmen ▸“ (selber Tab, Auftrag `ext_job` im gemeinsamen Speicher).
+  Auf sportscardspro.com (neues `@match`) liest `scpStart` nur die vom Nutzer geöffnete Seite: Suchliste → passende Zeile
+  über `E.soldFilter` (Note egal, „SSP“ entfernt, Auflage neben dem Link, „/10 #46“-Reihenfolge), eindeutig → öffnen, sonst
+  grün markieren; Kartenseite `#full-prices` → Spalte zur Note (`scpColumn`), USD per EZB in Euro, `man:<Suche>` 5 Tage.
+  Rücksprung per `history.go` (Ausgangspunkt `base` = erste SportsCardsPro-Seite; keine Adresse öffnen, am iPhone startet
+  sonst die eBay-App), `ext_back` lässt Zwischenseiten weiter zurückspringen. Etikett „SportsCardsPro x €“ wie ein eBay-Wert,
+  wenig Daten außer bei „per day/week“ bzw. ≥ 3 „per month“; „Übernommenen Wert löschen“.
+- 130point: Seite steht hinter einer Cloudflare-Prüfung, die im Test-Browser nicht von selbst durchläuft → noch nicht eingebaut.
+
 Seit v0.8.6–0.8.11 (14.12., Nutzer-Entscheide zu den Verbesserungsideen 1–5 + zweiter, gezielter Chrome-Testlauf über
 Pokémon Reverse/1st Edition/Vintage, One Piece Alt Art/SP/Manga, Topps Chrome-Parallels/Autos/Serien):
 - max. Gebot bzw. max. Preis immer fett in der ersten Zeile; unter 1 € „lohnt nicht“ / „lohnt nicht (Versand zu hoch)“.

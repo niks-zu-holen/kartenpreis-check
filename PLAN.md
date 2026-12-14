@@ -195,6 +195,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    eBay, Fehler festhalten und optimieren): Korrekturen aus dem Chrome-Testlauf (siehe README „Seit v0.8.4/0.8.5“).
    v0.8.6–0.8.11 (Nutzer 14.12.: Ideen 1–5 umsetzen, dann gezielt genauste Tests aller Karten/Varianten, Gefundenes gleich
    breit mit optimieren): siehe README „Seit v0.8.6–0.8.11“.
+   v0.9.0 (Nutzer 14.12.: SportsCardsPro-Preis per Klick übernehmen und zurück zu eBay, 5 Tage speichern): siehe README
+   „Seit v0.9.0“. 130point offen (Cloudflare-Prüfung, Seitenaufbau noch nicht gesehen).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---
