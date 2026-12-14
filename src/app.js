@@ -900,8 +900,8 @@
     const head = (document.title || '').split(/\s[|–-]\s/)[0];
     let path = location.pathname; try { path = decodeURIComponent(path); } catch (e) { /* so lassen */ }
     const crumbs = [...document.querySelectorAll('[class*="breadcrumb"] a, nav[aria-label*="read" i] a')].map(a => a.textContent).join(' ');
-    const g = gameOf(`${extra || ''} ${crumbs} ${head} ${path}`.replace(/[-_/]+/g, ' ')) || SHOP[2];
-    return g ? { game: g } : null;
+    // ohne Hinweis Pokémon versuchen: Etikett gibt es dann nur, wenn eine Pokémon-Karte gefunden wird (Yugimon: „Abra – 054“)
+    return { game: gameOf(`${extra || ''} ${crumbs} ${head} ${path}`.replace(/[-_/]+/g, ' ')) || SHOP[2] || 'pokemon' };
   }
   function shopResults() {
     const h1 = document.querySelector('h1');
@@ -961,7 +961,16 @@
     shopKey = key;
     document.querySelectorAll('.kpc-item').forEach(x => x.remove());
     const brand = prod && prod.brand ? [].concat(prod.brand).map(b => (b && b.name) || b).join(' ') : '';
-    run({ title: withSlug(title, location.href), priceText: pEl ? shopPrice(pEl.textContent) : `${want.toFixed(2).replace('.', ',')} €`, shipText: null,
+    // Titel nur „Abra – 054“: Set und Sprache aus der Beschreibung, wenn sie mit dem Titel beginnt
+    // („Abra – 054 aus Mega-Entwicklung. Sprache: Deutsch.“, Yugimon)
+    const ogd = document.querySelector('meta[property="og:description"]');
+    const desc = String((prod && prod.description) || (ogd && ogd.content) || '').replace(/\s+/g, ' ').trim();
+    let full = withSlug(title, location.href);
+    if (!/\/\s*\d/.test(title) && desc.startsWith(title)) {
+      const set = /^\s*aus\s+([^.]{3,60})\./i.exec(desc.slice(title.length)), lang = /Sprache:\s*([A-Za-zÄÖÜäöü]+)/i.exec(desc);
+      full = [title, set && set[1], lang && lang[1]].filter(Boolean).join(' ');
+    }
+    run({ title: full, priceText: pEl ? shopPrice(pEl.textContent) : `${want.toFixed(2).replace('.', ',')} €`, shipText: null,
       anchor: pEl ? priceBlock(pEl) : (h1 || document.body.firstElementChild), mode: 'item', hint: shopHint(`${brand} ${(prod && prod.category) || ''}`), quiet: true });
   }
 

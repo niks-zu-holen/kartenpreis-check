@@ -6,7 +6,7 @@
 <script type="application/ld+json" id="ld"></script></head>
 <body>
 <!-- Nachbau einer Shop-Artikelseite: Ankündigungsleiste mit Betrag, JSON-LD-Produkt, Preis mit „Angebot“, Preis im Knopf,
-     ähnliche Produkte als Kacheln. ?titel=, ?preis= (JSON-LD), ?anzeige= (angezeigter Preis), ?marke=, ?jtl (Hauptprodukt in itemtype=Product). -->
+     ähnliche Produkte als Kacheln. ?titel=, ?preis= (JSON-LD), ?anzeige= (angezeigter Preis), ?marke=, ?beschreibung=, ?jtl (Hauptprodukt in itemtype=Product). -->
 <header><div class="ann announcement-bar">Kostenloser Versand ab 150€</div></header>
 <main><div id="haupt"><div class="foto"></div><h1 id="titel"></h1>
   <div class="product-info"><price-list class="price-list price-list--product"><sale-price class="h4"><span class="sr-only">Angebot</span><span id="preis"></span></sale-price></price-list>
@@ -22,7 +22,7 @@
   document.getElementById('titel').textContent = titel;
   document.getElementById('preis').textContent = (qs.get('anzeige') || (+preis).toFixed(2).replace('.', ',')) + ' €';
   document.getElementById('knopf').textContent = (+preis).toFixed(2).replace('.', ',') + ' €';
-  document.getElementById('ld').textContent = JSON.stringify({ '@context': 'http://schema.org/', '@type': 'Product', name: titel, brand: { '@type': 'Brand', name: qs.get('marke') || 'Pokémon' },
+  document.getElementById('ld').textContent = JSON.stringify({ '@context': 'http://schema.org/', '@type': 'Product', name: titel, brand: { '@type': 'Brand', name: qs.get('marke') || 'Pokémon' }, description: qs.get('beschreibung') || undefined,
     offers: [{ '@type': 'Offer', availability: 'https://schema.org/InStock', price: +preis, priceCurrency: 'EUR' }] });
   if (qs.has('jtl')) { const m = document.getElementById('haupt'); m.setAttribute('itemscope', ''); m.setAttribute('itemtype', 'https://schema.org/Product'); }
 </script>
