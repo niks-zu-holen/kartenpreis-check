@@ -185,6 +185,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    4 Suchlisten ausgewertet (~240 Titel → test/titel.txt), 9 Werte live angetippt. eBay.de per Erweiterung ok, eBay.com 403,
    Artikelseite ok (Versand „Gratis“ fehlte). Fehler: Krabby 1. Edition ← englische Unlimited, OP-Codes aus Set + Nummer falsch,
    Suchen ohne Namen, Sequential/Complete-Set als Einzelkarte, Topps-Namen mit Insert-Wörtern. test_verkauf 201/201.
+   v0.8.1 (Nutzer 14.12.: 403 am iPhone nach Neuladen oft weg; Entscheid „Ja, bau beides ein“): 403 → genau 1 Wiederholung,
+   erst dann Pause; Artikelseite fragt 2,5 s nach dem Laden. Geprüft auf test/sperre.html (?einmal und dauerhaft) und itm.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---

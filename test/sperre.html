@@ -11,11 +11,12 @@
                   ['Pokémon Pikachu 025 SVP Promo Deutsch PSA 9', 'EUR 30,00']];
   for (const [t, p] of titles) document.getElementById('liste').insertAdjacentHTML('beforeend',
     `<li class="su-item-card"><div class="su-item-card__title"><span role="heading">${t}</span></div><div class="su-item-card__price-container"><span class="su-item-card__price">${p}</span></div></li>`);
-  // simuliertes eBay: Abfrage 1–2 normal, ab Abfrage 3 Sperrseite (403)
+  // simuliertes eBay: Abfrage 1–2 normal, ab Abfrage 3 Sperrseite (403); mit ?einmal nur Abfrage 3 (kurze Störung)
   window.KPC_CALLS = [];
+  const einmal = location.search.includes('einmal');
   window.KPC_TEST_FETCH = async url => {
     const n = KPC_CALLS.push({ t: Date.now(), url: decodeURIComponent(url.split('_nkw=')[1].split('&')[0]) });
-    if (n >= 3) return { ok: false, status: 403, url, text: async () => '<h1>SORRY</h1><p>Something went wrong on our end</p><p>Please go back and try again.</p>' };
+    if (einmal ? n === 3 : n >= 3) return { ok: false, status: 403, url, text: async () => '<h1>SORRY</h1><p>Something went wrong on our end</p><p>Please go back and try again.</p>' };
     const q = decodeURIComponent(url.split('_nkw=')[1].split('&')[0]);
     const items = [1, 2, 3].map(i => `<li class="su-item-card"><div class="su-item-card__title"><span role="heading">${q.replace(/^(\S+)/, 'Pokemon $1')} Deutsch Nr${i}</span></div><span class="su-item-card__price">EUR ${300 + i * 10},00</span><a href="https://www.ebay.de/itm/${i}">x</a></li>`).join('');
     return { ok: true, status: 200, url, text: async () => `<ul class="srp-results">${items}</ul>` };

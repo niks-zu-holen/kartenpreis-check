@@ -47,6 +47,12 @@ Seit v0.8.0 (14.12., erster Testlauf mit der Chrome-Erweiterung am PC, ~240 echt
 - Anzeige: gezählte Verkäufe immer in der Liste; `mixedNumbers` → „Nr. unklar“, wenn das Angebot keine Nummer nennt und die
   gezählten Verkäufe verschiedene Nummern haben; Artikelseite liest „Versand: Gratis“ und `ux-labels-values-with-hints`.
 
+Seit v0.8.1 (14.12., Nutzer: 403 am iPhone war nach dem Neuladen oft weg):
+- `ebayFetch`: bei Status 403 genau eine Wiederholung (≥ 5 s, wegen `EBAY_GAP` praktisch 8 s), zählt zum Stundenlimit; erst
+  wenn auch sie abgewiesen wird, Pause bzw. `us_off`/`offsite_off` mit Grund „Status 403 (auch beim 2. Versuch)“.
+  Captcha, 429, 5xx, Sperrseite: weiter sofort Pause. Test: `test/sperre.html?einmal` (nur Abfrage 3 abgewiesen).
+- Artikelseite: automatische Abfrage erst 2,5 s nach `load` (Etikett zeigt bis dahin „wird geladen“).
+
 Seit v0.7.8 (15.12.):
 - **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
   `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),

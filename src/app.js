@@ -207,7 +207,8 @@
   }
   let ebayChain = Promise.resolve();
   function ebayFetch(url, us) {
-    const job = ebayChain.then(async () => {
+    // eine Abfrage, gedrosselt (Stundenlimit, Abstand EBAY_GAP); jede zählt zum Stundenlimit, auch die Wiederholung
+    const once = async () => {
       const st = await ebayState();
       let now = Date.now();
       if (st.pausedUntil > now) throw new NoCache('pause:' + st.pausedUntil);
@@ -225,6 +226,17 @@
       const reason = /splashui|captcha|challenge/i.test(r.url || '') ? 'Prüfseite (Captcha)'
         : (r.status === 403 || r.status === 429 || r.status >= 500) ? `Status ${r.status}`
         : (BLOCK_RE.test(text) && !/su-item-card|s-item__|srp-results/.test(text)) ? 'Sperrseite' : null;
+      return { r, text, reason };
+    };
+    const job = ebayChain.then(async () => {
+      let { r, text, reason } = await once();
+      // Status 403 ist oft nur kurz (Nutzer 14.12.: nach dem Neuladen am iPhone ging es wieder): genau einmal nachfragen,
+      // frühestens nach dem üblichen Abstand. Captcha, 429, 5xx und Sperrseite pausieren weiter sofort.
+      if (reason === 'Status 403') {
+        await new Promise(res => setTimeout(res, 5000));
+        ({ r, text, reason } = await once());
+        if (reason) reason += ' (auch beim 2. Versuch)';
+      }
       if (reason && us) { await shared.set('us_off', { t: Date.now(), reason }); throw new NoCache('us-off'); } // eBay.com: nur USA abschalten
       if (reason && !EBAY_LIKE) { await setOffsiteOff(reason); throw new NoCache('offsite'); } // fremde Seite: nur hier abschalten, eBay nicht pausieren
       if (reason) throw new NoCache('pause:' + await ebayPause(reason));
@@ -856,7 +868,14 @@
       // fremde Seite ohne Direktabfrage (Kleinanzeigen) bzw. Direktabfrage abgewiesen: Wert über einen eBay-Tab holen
       if (!canAsk) return showHolen(off, false);
       // Artikelseite (eBay, Vinted): automatisch laden (gedrosselt); Suchlisten: nur per Antippen
-      if (L.mode === 'item' && !unsure && (IS_EBAY || DIRECT_SITE || typeof KPC_TEST_EBAY_SEITE !== 'undefined')) return load(false); // (Test: eBay-Artikelseite nachgebaut)
+      if (L.mode === 'item' && !unsure && (IS_EBAY || DIRECT_SITE || typeof KPC_TEST_EBAY_SEITE !== 'undefined')) { // (Test: eBay-Artikelseite nachgebaut)
+        // erst 2,5 s nach dem vollständigen Laden fragen (Nutzer 14.12.): direkt nach dem Seitenaufbau weist eBay eher ab
+        ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
+        if (document.readyState !== 'complete')
+          await new Promise(res => { addEventListener('load', res, { once: true }); setTimeout(res, 15000); });
+        await new Promise(res => setTimeout(res, 2500));
+        return load(false);
+      }
       return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
     }
 

@@ -247,7 +247,9 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
       <li>höchstens 50 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist</li>
       <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte</li>
       <li>geladene eBay-Werte bleiben <b>5 Tage</b> gespeichert und kosten danach keine Abfrage. <b>„Neu laden“</b> in den Details holt frische Werte</li>
-      <li>weist eBay eine Abfrage ab, macht das Skript eine Pause: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden</li>
+      <li>Status 403 ist oft nur eine kurze Störung: Dann fragt das Skript nach etwa 8 Sekunden genau einmal nach. Klappt das, merkst du nichts davon. Die Wiederholung zählt zu den 50 Abfragen pro Stunde</li>
+      <li>weist eBay auch die Wiederholung ab, oder kommt eine Prüfseite (Captcha), Status 429 oder eine Sperrseite, macht das Skript sofort eine Pause: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden</li>
+      <li>auf der Artikelseite fragt das Skript erst 2–3 Sekunden nach dem vollständigen Laden der Seite. Direkt beim Seitenaufbau weist eBay eher ab</li>
     </ul>
   </div>
   <div class="card warn small">
@@ -276,7 +278,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <details><summary>„bei eBay einloggen“</summary>
     <p>In Safari bei eBay.de anmelden und die Seite neu laden. Verkaufte Artikel zeigt eBay nur angemeldet.</p></details>
   <details><summary>„eBay-Abfragen pausiert bis …“</summary>
-    <p>Entweder ist das Stundenlimit erreicht (50 Abfragen) oder eBay hat abgewiesen. Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
+    <p>Entweder ist das Stundenlimit erreicht (50 Abfragen) oder eBay hat abgewiesen, bei Status 403 auch die Wiederholung („auch beim 2. Versuch“). Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
   <details><summary>Der Wert ist falsch</summary>
     <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Den Titel des Angebots und die falschen Verkäufe am besten als Bildschirmfoto melden, dann wird die Erkennung angepasst.</p>
     <p>Bei unsicheren Treffern prüft das Skript, ob der Name im Titel zur gefundenen Karte passt (z. B. „Pikachu 190/SV-P“ ist keine Energie-Karte). Passt er nicht, sucht es mit den Wörtern aus dem Titel. Bei One Piece gilt das auch, wenn Set und Nummer getrennt stehen („Ms. All Sunday OP06 #064“): Passt der Name nicht zum Code, nimmt das Skript den Code nicht.</p></details>
