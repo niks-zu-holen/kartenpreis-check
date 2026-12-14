@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 0.8.2 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.8.3 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.8.2
+// @version      0.8.3
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -91,7 +91,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.8.2 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.8.3 – gebaut 2026-12-14 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1243,7 +1243,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.8.2';
+  const VERSION = 'v0.8.3';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

@@ -59,6 +59,7 @@ Seit v0.8.2 (14.12., Nutzer: kein Klick in chrome://extensions mehr, Claude kann
   Der Bau schreibt `manifest.json` zuletzt.
 - `src/chrome/shim.js`: abgehängtes Inhaltsskript (Seite war vor dem Neuladen offen) zeigt oben „Kartenpreis-Check wurde
   aktualisiert“, Antippen lädt die Seite neu. Test: `__kpcAbhaengen()` in `test/chrome_api.js`.
+- v0.8.3: reiner Versionssprung; damit im echten Chrome geprüft, dass sich die Erweiterung selbst neu lädt (nach ≤ 2½ min).
 
 Seit v0.7.8 (15.12.):
 - **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,

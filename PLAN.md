@@ -188,8 +188,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.8.1 (Nutzer 14.12.: 403 am iPhone nach Neuladen oft weg; Entscheid „Ja, bau beides ein“): 403 → genau 1 Wiederholung,
    erst dann Pause; Artikelseite fragt 2,5 s nach dem Laden. Geprüft auf test/sperre.html (?einmal und dauerhaft) und itm.
    v0.8.2 (Nutzer 14.12. „Ja, bau das automatische Neuladen ein“): Erweiterung lädt sich bei neuer Version im Ordner selbst
-   neu (alle 2 min), alte offene Seiten zeigen einen Hinweis. Selbst-Neuladen erst nach dem einmaligen Handgriff auf 0.8.2
-   im echten Chrome prüfbar.
+   neu (alle 2 min), alte offene Seiten zeigen einen Hinweis.
+   v0.8.3 (14.12.): nur Versionssprung als Test. Nach dem Hand-Neuladen auf 0.8.2 lokal gebaut, nach 2½ min lief im
+   echten Chrome 0.8.3 (Etikett-Fußzeile auf eBay) → Selbst-Neuladen geprüft.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ---
