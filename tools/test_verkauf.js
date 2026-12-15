@@ -19,6 +19,27 @@ const FAELLE = [
     ['Pokémon Crobat HG & SS #14 Holo Pokémon League PSA 10 2010 Anglais', true],
     ['2010 Crobat Hg Ss Pokémon League Crosshatch Holo #14 PSA 10', true],
   ]],
+  // Chrome-Test 15.12. (v1.4.0, PriceCharting-Verkäufe): ST04-003 Kaido Wanted ist eine Parallele in OP03, PSA schreibt „OP03 … #003 KAIDO“
+  ['One Piece TCG Kaido OP03 Wanted Alt Art ST04-003 Japan Foil PSA 10', 'onepiece', [
+    ['2023 ONE PIECE JAPANESE OP03-PILLARS OF STRENGTH #003 KAIDO PSA 10', true],
+    ['2023 One Piece Japanese OP03 Pillars of Strength #003 Kaido Wanted PSA 10', true],
+    ['2023 ONE PIECE JAPANESE OP03-PILLARS OF STRENGTH #003 IZO PSA 10', false],
+    ['2023 ONE PIECE JAPANESE OP04-KINGDOMS OF INTRIGUE #003 KAIDO PSA 10', false],
+    ['2023 ONE PIECE JAPANESE PILLARS OF STRENGTH WANTED ALT ART #003 KAIDO PSA 10', true],
+    ['2023 ONE PIECE JAPANESE PILLARS OF STRENGTH #004 KAIDO PSA 10', false],
+    ['One Piece Kaido ST04-003 Wanted Alternate Art OP03 Japanese PSA 10', true],
+  ]],
+  // Set nur als Name, Code fehlt („AWAKENING OF THE NEW ERA #119“): zählt wie mit Code, die Version wird trotzdem geprüft
+  ['One Piece Monkey D Luffy OP05-119 Manga Alt Art PSA 10 EN', 'onepiece', [
+    ['2023 ONE PIECE AWAKENING OF THE NEW ERA MANGA #119 MONKEY.D.LUFFY PSA 10', true],
+    ['2023 ONE PIECE AWAKENING OF THE NEW ERA #119 MONKEY.D.LUFFY PSA 10', false],
+    ['2023 ONE PIECE OP05-AWAKENING OF THE NEW ERA #119 MONKEY.D.LUFFY PSA 10', false],
+    ['2023 ONE PIECE PILLARS OF STRENGTH MANGA #119 MONKEY.D.LUFFY PSA 10', false],
+  ]],
+  ['One Piece Kaido ST04-003 Japanese PSA 10', 'onepiece', [
+    ['2023 ONE PIECE JAPANESE OP03-PILLARS OF STRENGTH #003 KAIDO PSA 10', false],
+    ['One Piece Kaido ST04-003 Japanese PSA 10 Super Rare', true],
+  ]],
   // Chrome-Stichprobe 15.12. (v1.3.0): „2nd Anni Set“ ist die 2nd-Anniversary-Ausgabe; „A Fist of Divine Speed“ (OP11) bei EB01-057 ist die SP
   ['Bandai One Piece Card Game Marshall D. Teach 2nd Anniversary OP09-081 PSA10 EN', 'onepiece', [
     ['PSA 10 Marshall D. Teach (English Version 2nd Anni Set) OP09-081 One Piece', true],

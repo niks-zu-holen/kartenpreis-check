@@ -218,14 +218,21 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v1.0.3 (F): Topps-Sealed bei TRADER, „Ankauf bis“ mit Cent unter 20 €; F-Prüfungen abgeschlossen (siehe unten).
    v1.3.1 (Nutzer 15.12.: „letzte Neuerung … final“): PriceCharting für Pokémon-/One-Piece-Slabs (ein Antippen, Karte und
    Variante automatisch), vor 130point; Stichprobe Slabs mit 4 Korrekturen. **Funktionsumfang final** (siehe unten).
+   v1.4.2 (Nutzer 15.12.: Ideen 1–3 „noch umsetzen … dann einfrieren und auf Fehlersuche gehen“): PriceCharting/
+   SportsCardsPro mit Einzelverkäufen und Durchschnitt, Kartenseite für alle Noten gemerkt, Preisverlauf ↑/↓ mit
+   aufklappbaren Monatswerten; Anleitung für Tester. **Eingefroren: nur noch Fehlersuche** (siehe unten).
 
 ### Funktionsumfang final (15.12.2026, v1.3.1)
 Neue Funktionen nur noch auf ausdrücklichen Wunsch. Weiterentwickeln auf dieser Basis: Aufbau und Erweiterungspunkte im
 README („Entwicklung“ → „Aufbau“), jede Korrektur mit Testfall in `tools/test_verkauf.js`, Titel-Diff vor/nach jeder
-Änderung leer halten, Anleitung `index.html` + CHANGELOG mitpflegen. Gesammelte Ideen (nicht umgesetzt):
-- PriceCharting-Einzelverkäufe je Note von der Kartenseite lesen (wie 130point, mit Datum) statt nur des Durchschnitts.
-- Zugeordnete PriceCharting-Kartenseite je Karte (nicht je Note) merken: andere Noten derselben Karte ohne Suche.
-- Preisverlauf von PriceCharting (steigend/fallend) als Hinweis fürs Halten oder Flippen.
+Änderung leer halten, Anleitung `index.html` + CHANGELOG mitpflegen. Die drei gesammelten Ideen (PriceCharting-
+Einzelverkäufe, Kartenseite je Karte, Preisverlauf) sind in v1.4.2 umgesetzt.
+
+### Eingefroren, Fehlersuche (ab 15.12.2026, v1.4.2)
+Keine neuen Funktionen. Der Nutzer und ein Tester (Link zur Anleitung) melden Zuordnungsfehler mit Bildschirmfoto von
+Etikett und Details, Angebotslink und einem Satz, was falsch ist. Ablauf je Meldung: Fall in `tools/test_verkauf.js`
+(bzw. `tools/titel.txt`), Korrektur in `src/engine.js`, alle Tests + Titel-Diff, Patch-Version (1.4.x), CHANGELOG,
+Installationslink mit Version an den Nutzer.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)

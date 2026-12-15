@@ -1172,6 +1172,25 @@
       return true;
     } : null;
     const opNum = p.game === 'onepiece' && !p.opCode ? (p.opNum || null) : null;
+    // ST-Karte als Parallele in einem OP-Set (Kaido ST04-003 „Wanted“ in OP03): Das PSA-Etikett schreibt „OP03-PILLARS OF STRENGTH #003 KAIDO“,
+    // manche nur den Set-Namen („PILLARS OF STRENGTH … #003 KAIDO“). Zählt nur, wenn das Angebot dieses Set selbst nennt (bei normalen
+    // Karten: das Set aus dem eigenen Code), die Nummer gleich ist und der Name passt (Chrome-Test 15.12., PriceCharting-Verkäufe).
+    // Ergebnis: Set des Verkaufs oder null
+    const opReprint = q => {
+      const names = (p.opNames || []).filter(t => t.length > 2);
+      if (!p.opCode || !opOwn || !names.length) return null;
+      const pn = p.opCode.split('-')[1];
+      let qs, qn;
+      if (q.opCode) { if (!q.opSplit) return null; [qs, qn] = q.opCode.split('-'); }
+      else {
+        const sets = opNamedSets(q.n), m = /#\s?0*(\d{1,3})\b/.exec(q.n);
+        if (sets.length !== 1 || !m) return null;
+        qs = sets[0]; qn = m[1].padStart(3, '0');
+      }
+      if (qn !== pn || !opOwn.has(qs)) return null;
+      const qw = new Set(q.w.flatMap(t => t.split('.')));
+      return names.some(t => qw.has(t)) ? qs : null;
+    };
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
@@ -1213,9 +1232,11 @@
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
         if (!anyGrade && gradeKey(q.grading) !== gradeKey(g)) return false;
       } else if (q.grading) return false;
-      if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
+      if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode && !opReprint(q)) return false;
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
-      if (p.game === 'onepiece' && !anyVariant && opVariant(q) !== opVariant(p)) {
+      // Nachdruck im anderen Set laut PSA-Etikett ohne Versionswort: Das Set selbst ist die Version (OP03 #003 Kaido gibt es nur als Wanted)
+      const viaReprint = p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode && opVariant(q) === 'normal' && opReprint(q) !== p.opCode.split('-')[0]; // nur echtes anderes Set
+      if (p.game === 'onepiece' && !anyVariant && !viaReprint && opVariant(q) !== opVariant(p)) {
         // ältere Wanted-Poster heißen bei Bandai „SP CARD“: „Wanted SP“ passt zu „SP“ und zu „Wanted“, „Wanted“ allein nicht zu „SP“ allein
         const both = x => x.variant && x.variant.sp && x.variant.wanted;
         if (!([opVariant(q), opVariant(p)].every(c => c === 'sp' || c === 'wanted') && (both(p) || both(q)))) return false;

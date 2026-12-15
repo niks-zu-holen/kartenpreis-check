@@ -3,6 +3,46 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.2 (15.12., Funktionsumfang eingefroren, ab jetzt Fehlersuche; 1.4.0 und 1.4.1 waren interne Zwischenstände)
+
+**PriceCharting/SportsCardsPro mit Einzelverkäufen** (Nutzer 15.12.: „die letzten 3 bis 5 Verkäufe mitziehen mit Datum
+und einzelnen Werten … daraus einen Durchschnitt“)
+- Beim Antippen liest das Skript von der Kartenseite außer den Preisen auch die Verkäufe jeder Note (Datum, Titel,
+  Dollar-Preis, Link; die 12 neuesten je Note) und prüft sie mit denselben Regeln wie eBay-Verkäufe. Vergleichswert ist
+  der Durchschnitt der bis zu 5 neuesten passenden („PC 112 €“), Ausreißer und Preisrückgänge wie bei eBay. Die Details
+  zeigen die gezählten Verkäufe mit Datum, Dollar und Euro, nicht passende aufklappbar („8 Verkäufe dort nicht gezählt“),
+  dazu den Preis, den PriceCharting selbst nennt. Ohne Einzelverkäufe gilt wie bisher dieser Preis.
+- „Genug Daten“ heißt jetzt: eBay.de- und PriceCharting-Verkäufe zusammen mindestens 3 (vorher: Handelsvolumen dort).
+- Passt keiner der Verkäufe dort: „keiner der 4 Verkäufe für PSA 10 zählt“, ohne Vergleichswert.
+
+**Kartenseite für alle Noten gemerkt** (Nutzer: „gemerkt … und praktisch gespeichert“): Preise, Verkäufe und Verlauf aller
+Noten 5 Tage unter `pcc:<Karte ohne Note>`. Dieselbe Karte als PSA 9 oder CGC 10 hat den Vergleichswert dann ohne neues
+Antippen („aus der gespeicherten Kartenseite“). Löschen in den Details löscht beides.
+
+**Preisverlauf** (Nutzer: „mit einem Pfeil nach oben oder unten … maximal, dass man sie nochmal aufklappen kann. Aber es
+darf nicht die Ladezeit drunter leiden“): ↑/↓ am Vergleichswert bei mindestens ±10 % in 3 Monaten (Monatswerte von
+PriceCharting/SportsCardsPro), in den Details „Preisverlauf PSA 10: ↓ −24 % in 3 Monaten (137,38 $ → 105,05 $)“ zum
+Aufklappen mit den letzten 12 Monaten. Kommt beim selben Antippen mit, keine zusätzliche Abfrage.
+
+**Zuordnung:** ST-Karten, die als Parallele in einem OP-Set erschienen sind, schreibt PSA mit dem OP-Set („2023 ONE PIECE
+JAPANESE OP03-PILLARS OF STRENGTH #003 KAIDO“ = Kaido ST04-003 Wanted), manche nur mit dem Set-Namen („PILLARS OF
+STRENGTH … #003 KAIDO“). Solche Verkäufe zählen jetzt, wenn das Angebot dieses Set selbst nennt, Nummer und Name passen.
+Ebenso Verkäufe mit Set-Namen statt Code bei normalen Karten („AWAKENING OF THE NEW ERA MANGA #119 MONKEY.D.LUFFY“ für
+OP05-119); die Version (Manga, Alt Art …) wird dabei weiter geprüft. Chrome-Test Kaido: vorher 4 von 12 PriceCharting-
+Verkäufen gezählt (139 €), jetzt 11 von 12, Wert aus den 5 neuesten 106 € (PriceCharting selbst: 105 $ ≈ 98 €).
+
+**Chrome-Erweiterung:** Die Wecker für „neue Version im Ordner“ (alle 2 Min.) und „neue Version auf GitHub“ (täglich)
+wurden bei jedem Neustart des Hintergrunddienstes neu gestellt und dadurch immer wieder hinausgeschoben; jetzt nur, wenn
+sie fehlen.
+
+**Anleitung** für neue Tester: „In 3 Minuten loslegen“, Hinweis auf die Testphase, neuer Abschnitt „Fehler melden“ (was
+mitschicken), Beispiel-Etikett mit „PC … ↓ ✓“, Vergleichswerte und Pfeil unter „Im Etikett“ erklärt.
+
+Live getestet (Chrome): Kaido ST04-003 Wanted PSA 10 auf eBay.de → PriceCharting geöffnet, Karte gewählt, 12 Verkäufe
+gelesen, zurück in 2–3 s; Pfeil ↓ (−24 %), Verlauf 12 Monate. Lokal: Meganium PSA 10 (3 von 4 Verkäufen gezählt, Pfeil ↑),
+danach dieselbe Karte als CGC 10 ohne neues Antippen, Ace OP13-119 ohne eBay.de-Verkäufe („PriceCharting 1.540 € (3) ↓“),
+keiner passend. Tests: 370/370, Titel-Diff leer.
+
 ## 1.3.1 (15.12., finaler Funktionsumfang; 1.3.0 war ein interner Zwischenstand)
 
 **PriceCharting** (Nutzer 15.12.: „mit dem Klick direkt auf die richtige Karte … und auch auf die richtige Variante“)

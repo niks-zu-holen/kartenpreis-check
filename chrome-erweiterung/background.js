@@ -36,7 +36,10 @@ async function pruefeUpdate() {
 }
 chrome.runtime.onInstalled.addListener(pruefeUpdate);
 chrome.runtime.onStartup.addListener(pruefeUpdate);
-chrome.alarms.create('update', { periodInMinutes: 24 * 60 });
+// Wecker nur anlegen, wenn er fehlt: Jeder Neustart des Hintergrunddienstes (passiert oft, z. B. bei jeder eBay-Abfrage)
+// hätte ihn sonst neu gestellt und damit immer wieder hinausgeschoben (Chrome-Test 15.12.: Ordner-Update kam nicht an)
+const wecker = (name, periodInMinutes) => chrome.alarms.get(name, a => { if (!a) chrome.alarms.create(name, { periodInMinutes }); });
+wecker('update', 24 * 60);
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'update') pruefeUpdate(); });
 // Neue Version im Ordner (Nutzer 14.12.: kein Klick in chrome://extensions mehr): Chrome liest die Dateien einer entpackt
 // geladenen Erweiterung bei jedem Abruf frisch von der Festplatte. Steht in manifest.json eine neuere Version als die
@@ -52,6 +55,6 @@ async function pruefeOrdner() {
   await new Promise(r => setTimeout(r, 10000));
   if ((await ordnerVersion()) === v) chrome.runtime.reload();
 }
-chrome.alarms.create('ordner', { periodInMinutes: 2 });
+wecker('ordner', 2);
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'ordner') pruefeOrdner(); });
 chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: ANLEITUNG }));

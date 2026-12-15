@@ -24,6 +24,7 @@
   //                     ?fall=ace2 → dazu 2 passende Verkäufe → Hauptwert mit aufklappbaren anderen Versionen
   //                     ?fall=ace9 → wie ace, dazu 1 Verkauf als PSA 9 → Ersatzwert mit anderer Note
   //                     ?fall=meganium → wie am iPhone 15.12. (Merkmale im neuen eBay-Aufbau, Verkauf ohne „Reverse“ als Preisvorschlag)
+  //                     ?fall=meganiumcgc → CGC 10, Wert von PriceCharting aus der gespeicherten Kartenseite (erst test/pc/karte.html)
   //                     ?fall=meganium4 → wie meganium mit 4 passenden Verkäufen (eBay.de-Wert sicher: 130point nur zum Vergleich)
   //                     ?fall=glurak → Pokémon Base Set PSA 9 (Unlimited), verkauft nur 1. Edition/Shadowless → Richtwert über TCGdex
   const FAELLE = {
@@ -43,6 +44,9 @@
     meganium4: { titel: 'Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo PSA 10 (2025 MC)', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, cert: '158662695', sold: [
       ['PSA 10 Mega Meganium ex Reverse Holo 018/742 2025 Pokemon Card Japanese', 85.41], ['Meganium ex 018/742 Reverse Holo Japanese PSA 10 Start Deck 100', 92],
       ['PSA 10 Mega Meganium ex 018/742 Reverse Japanisch', 79.9], ['Mega Meganium ex Reverse 018/742 PSA 10 japanese battle collection', 88.5]] },
+    // PriceCharting-Kartenseite gilt für alle Noten (15.12.): nach test/pc/karte.html (PSA 10) kennt die CGC-10-Karte den Wert ohne neuen Abruf
+    meganiumcgc: { titel: 'Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo CGC 10 (2025 MC)', spiel: 'Pokémon TCG', sprache: 'Japanisch', sold: [
+      ['CGC 10 Mega Meganium ex Reverse Holo 018/742 2025 Pokemon Card Japanese', 66]] },
     // Chrome-Test 15.12.: zwei Preisgruppen (Super Alt Art ~1,5 Tsd., vermutlich Red Manga ~7 Tsd. ohne „Red“) → „Preise uneinheitlich“
     spread: { titel: 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', spiel: 'One Piece Card Game', cert: '', sold: [
       ['2025 One Piece Carrying On His Will #OP13-119 Portgas.D.Ace Manga Art SSP PSA 10', 288.36], ['One Piece TCG OP-13 Portgas D. Ace OP13-119 SEC Manga Alt Art Foil PSA 10 ENG', 6750],
@@ -56,7 +60,7 @@
   };
   const f = FAELLE[new URLSearchParams(location.search).get('fall') || 'ace'];
   document.querySelector('.x-item-title__mainTitle span').textContent = f.titel;
-  const merk = [['Artikelzustand', 'Bewertet - PSA ' + (/PSA 9/.test(f.titel) ? '9' : '10')], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
+  const merk = [['Artikelzustand', 'Bewertet - ' + ((/\b(PSA|CGC|BGS|SGC)\s*(\d+(?:\.\d)?)\b/.exec(f.titel) || [0, 'PSA', '10']).slice(1).join(' '))], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
   if (f.cert) merk.push([f.dl ? 'Zertifikationsnummer' : 'Zertifizierungsnummer', f.cert]);
   if (f.dl) merk.push(['Bewertungsexperte', 'Professional Sports Authenticator (PSA)'], ['Bewertung', '10']);
   document.getElementById('merkmale').innerHTML = f.dl ? '<dl>' + merk.map(([l, v]) => `<dt>${l}</dt><dd>${v}</dd>`).join('') + '</dl>' : merk.map(([l, v]) => `<div class="ux-labels-values"><div class="ux-labels-values__labels">${l}</div><div class="ux-labels-values__values">${v}</div></div>`).join('');

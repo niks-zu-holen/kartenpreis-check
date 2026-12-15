@@ -51,6 +51,10 @@ details[open] summary{margin-bottom:8px}
 .steps>li{counter-increment:s;position:relative;padding:0 0 0 40px;margin:0 0 16px}
 .steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
 .warn{border-left:4px solid #e08a00;background:#fffaf0}
+.test{border-left:4px solid var(--blue);background:#f2f6fd}
+.quick{counter-reset:q;list-style:none;padding:0;margin:0}
+.quick li{counter-increment:q;position:relative;padding-left:30px;margin:0 0 8px}
+.quick li::before{content:counter(q);position:absolute;left:0;top:1px;width:21px;height:21px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center}
 footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 
 /* Nachbau der Etiketten (wie im Skript) */
@@ -79,7 +83,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 <header class="wrap">
   <p class="kicker">Kostenloses Userscript für Safari</p>
   <h1>Kartenpreis-Check</h1>
-  <p class="lead">Zeigt direkt neben Sammelkarten-Angeboten den europäischen Marktwert, damit du sofort siehst, ob ein Preis fair ist. Die Werte kommen von Cardmarket und aus echten eBay-Verkäufen.</p>
+  <p class="lead">Zeigt direkt neben Sammelkarten-Angeboten den europäischen Marktwert, damit du sofort siehst, ob ein Preis fair ist. Die Werte kommen von Cardmarket und aus echten eBay-Verkäufen, bei Bedarf mit US-Verkäufen von PriceCharting und 130point zum Absichern.</p>
   <ul class="facts">
     <li>Pokémon · One Piece · Topps</li>
     <li>RAW und Slabs (PSA, CGC, BGS, AOG …)</li>
@@ -91,11 +95,20 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <a class="btn alt" href="https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js">Skript-Adresse</a>
     <span class="ver" id="ver"></span>
   </div>
+  <div class="card test" style="margin-top:22px">
+    <p style="margin:0 0 10px"><b>In 3 Minuten loslegen (iPhone)</b></p>
+    <ol class="quick">
+      <li>App <b>Userscripts</b> laden, in Safari einschalten und das Skript installieren: <a href="#installation">Anleitung</a>.</li>
+      <li>In Safari bei <b>eBay.de anmelden</b> (ohne Anmeldung keine Slab-Werte).</li>
+      <li>Auf eBay.de z. B. nach <b>„Glurak PSA 10“</b> oder <b>„One Piece PSA 10“</b> suchen, unter einem Angebot <b>„Verkaufswert laden ▸“</b> antippen, dann das Etikett antippen: Die Details zeigen, welche Verkäufe gezählt wurden.</li>
+    </ol>
+    <p class="small muted" style="margin:6px 0 0"><b>Testphase:</b> Der Funktionsumfang steht, jetzt geht es um Fehler. Falsch zugeordnete Verkäufe oder Karten bitte <a href="#fehler">so melden</a>.</p>
+  </div>
 </header>
 
 <nav aria-label="Inhalt"><div class="wrap">
   <a href="#was">Was es kann</a><a href="#wo">Wo</a><a href="#installation">Installation</a><a href="#pc">Am PC</a>
-  <a href="#werte">Woher die Werte kommen</a><a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a>
+  <a href="#werte">Woher die Werte kommen</a><a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a><a href="#fehler">Fehler melden</a>
 </div></nav>
 
 <main class="wrap">
@@ -123,6 +136,11 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
       <div class="what">Lohnt, aber nur 1–2 Verkäufe</div>
       <div class="offer">Haaland Chrome Purple /299 · PSA 10 <span>· Gebot 1,00 € + 6,99 € Versand</span></div>
       <div><span class="kp lightgreen">PSA 10 · <b>eBay 177&nbsp;€</b> (1)<span class="act"><b>max.&nbsp;Gebot&nbsp;134&nbsp;€</b><span class="ok">✓&nbsp;lohnt</span></span><span class="sub">wenig Daten · neuester vor 9 Tagen · −99&nbsp;% (Gebot) · Ankauf bis 132–&#8288;141&nbsp;€</span></span></div>
+    </div>
+    <div class="card ex">
+      <div class="what">Wenig eBay.de-Verkäufe, von PriceCharting bestätigt</div>
+      <div class="offer">Kaido ST04-003 Wanted · PSA 10 <span>· Gebot 79,99 € + 5,99 € Versand</span></div>
+      <div><span class="kp green">PSA 10 · <b>eBay 126&nbsp;€</b> (2) · PC 112&nbsp;€ ↓ ✓<span class="act"><b>max.&nbsp;Gebot&nbsp;94&nbsp;€</b><span class="ok">✓&nbsp;lohnt</span></span><span class="sub">84–&#8288;167&nbsp;€ · neuester vor 12 Tagen · −36&nbsp;% (Gebot) · Ankauf bis 94–&#8288;100&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Keine Verkäufe mit dieser Note: Ersatzwert</div>
@@ -153,6 +171,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>✓ lohnt</b>: Angebot plus Versand liegen unter dieser Ankauf-Grenze.</li>
     <li><b>Kleine Zeile darunter</b>: „lädt weiter …“ (die 2. eBay-Suche läuft noch), „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts, unter 20 € mit Cent).</li>
     <li><b>⚠ Verkäufer …</b>: unter 10 Bewertungen oder unter 97 % positiv. <b>⚠ Preise uneinheitlich</b>: Die meisten neuesten Verkäufe fallen als Ausreißer heraus, meist verschiedene Versionen ohne Angabe im Titel (z. B. Red Manga ohne „Red“), deshalb kein Vergleich. <b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren, gezählt werden nur die neuesten. <b>Nr. unklar</b> (Topps): Die Verkäufe nennen verschiedene Kartennummern, Nummer auf den Bildern prüfen. <b>⚠ Nr. fehlt</b> (Pokémon): Im Titel steht keine Kartennummer, und es gibt mehrere passende Karten (z. B. Glurak ex in 151: #6, #183, #199) oder die Verkäufe nennen verschiedene Nummern. Dann ist offen, welche Karte es ist: grau, ohne Vergleich und max. Gebot; unter „gezählt“ steht, welche Nummern im Wert stecken.</li>
+    <li><b>Vergleichswerte</b> hinter dem Marktwert: „PC“ = PriceCharting, „SCP“ = SportsCardsPro, „130p“ = 130point (nur nach Antippen in den Details). <b>✓</b> = bestätigt den eBay.de-Wert, „(−34 %)“ = Abstand. <b>↑ / ↓</b> = Preisverlauf bei PriceCharting bzw. SportsCardsPro: in den letzten 3 Monaten um mindestens 10 % gestiegen oder gefallen.</li>
     <li><b>?</b> am Ende: Karte nicht ganz sicher erkannt, die Details nennen die anderen Kandidaten.</li>
   </ul>
   <details>
@@ -261,14 +280,17 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   </details>
 
   <h3>Wenn eBay.de nur wenige Verkäufe hat</h3>
-  <p>Bei unter 3 passenden Verkäufen oder wenn der neueste älter als 6 Wochen ist, bieten die Details US-Preise zum Absichern an, nur auf Antippen: zuerst <b>PriceCharting: Preis übernehmen ▸</b> (Pokémon- und One-Piece-Slabs, englisch oder japanisch), dann <b>130point: Verkäufe übernehmen ▸</b> (Topps: SportsCardsPro statt PriceCharting). eBay.de bleibt der Hauptwert, weil du in Europa kaufst und verkaufst; die US-Werte dienen zur Prüfung:</p>
+  <p>Bei unter 3 passenden Verkäufen oder wenn der neueste älter als 6 Wochen ist, bieten die Details US-Preise zum Absichern an, nur auf Antippen: zuerst <b>PriceCharting: Preis übernehmen ▸</b> (Pokémon- und One-Piece-Slabs, englisch oder japanisch), dann <b>130point: Verkäufe übernehmen ▸</b> (Topps: SportsCardsPro statt PriceCharting). eBay.de bleibt der Hauptwert, weil du in Europa kaufst und verkaufst; die US-Werte dienen zur Prüfung.</p>
+  <p>Von PriceCharting und SportsCardsPro übernimmt das Skript die <b>einzelnen Verkäufe</b> der Karte mit Datum und Preis, prüft sie mit denselben Regeln wie bei eBay (gleiche Karte, Version, Note) und rechnet daraus den Durchschnitt der bis zu 5 neuesten passenden: Das ist der Vergleichswert, z. B. „PC 112 €“. Verkäufe, die laut Titel nicht passen, stehen aufklappbar darunter und zählen nicht. Gibt es dort keine Einzelverkäufe, gilt der Preis, den PriceCharting selbst angibt.</p>
   <ul>
-    <li><b>Bis 25 % Abstand</b> (in Prozent vom eBay.de-Wert, wie angezeigt) und genug Daten (zusammen mind. 3 Verkäufe, bei PriceCharting/SportsCardsPro reger Handel): „PC 92 € ✓“ oder „130p 92 € ✓“, der Wert gilt als <b>bestätigt</b>. „Wenig Daten“ fällt weg, gerechnet wird mit dem Durchschnitt statt vorsichtig mit dem billigsten Verkauf, die Farbe kann voll grün, gelb oder rot werden.</li>
-    <li><b>Nah dran, aber dort selbst wenig Handel:</b> „PC 97 € ✓“, es bleibt aber bei „wenig Daten“ (vermutlich dieselben wenigen Verkäufe).</li>
+    <li><b>Bis 25 % Abstand</b> (in Prozent vom eBay.de-Wert, wie angezeigt) und genug Daten (zusammen mind. 3 Verkäufe): „PC 92 € ✓“ oder „130p 92 € ✓“, der Wert gilt als <b>bestätigt</b>. „Wenig Daten“ fällt weg, gerechnet wird mit dem Durchschnitt statt vorsichtig mit dem billigsten Verkauf, die Farbe kann voll grün, gelb oder rot werden.</li>
+    <li><b>Nah dran, aber zusammen unter 3 Verkäufe:</b> „PC 97 € ✓“, es bleibt aber bei „wenig Daten“.</li>
     <li><b>Mehr als 25 % Abstand:</b> „⚠ 130p 56 € (−34 %)“. Max. Gebot und Farbe sind vorsichtig mit dem niedrigeren Wert gerechnet („gerechnet mit 56 €“), damit du bei unsicheren Daten nicht zu viel zahlst.</li>
     <li><b>Genug aktuelle eBay.de-Verkäufe:</b> Übernommene US-Werte stehen nur zum Vergleich daneben („130p 55 € (−36 %)“) und ändern nichts.</li>
   </ul>
-  <p class="small">Die 130point-Verkäufe stehen in den Details unter „130point“ mit Dollar-Preis und Art (Auktion, Sofortkauf, angenommener Preisvorschlag). Kein gemeinsamer Durchschnitt: US-Preise sind ohne Versand, Zoll und Einfuhrumsatzsteuer nach Europa.</p>
+  <p class="small">In den Details stehen die US-Verkäufe mit Datum, Dollar-Preis und Euro-Betrag (bei 130point auch die Art: Auktion, Sofortkauf, angenommener Preisvorschlag). Kein gemeinsamer Durchschnitt mit eBay.de: US-Preise sind ohne Versand, Zoll und Einfuhrumsatzsteuer nach Europa.</p>
+  <p class="small"><b>Preisverlauf:</b> Ein Pfeil am Vergleichswert zeigt, wohin sich der Preis bei PriceCharting bzw. SportsCardsPro in den letzten 3 Monaten bewegt hat (↑ ab +10 %, ↓ ab −10 %). „Preisverlauf PSA 10 …“ in den Details aufklappen zeigt die Monatswerte der letzten 12 Monate. Das kostet keine Ladezeit: Der Verlauf kommt beim selben Antippen mit.</p>
+  <p class="small"><b>Gilt für alle Noten:</b> Das Skript merkt sich die ganze Kartenseite 5 Tage (Preise, Verkäufe und Verlauf aller Noten). Siehst du danach dieselbe Karte als PSA 9 oder CGC 10, steht der Vergleichswert ohne neues Antippen da („aus der gespeicherten Kartenseite“).</p>
 
   <h3>Wenn es keine passenden Verkäufe gibt</h3>
   <ul>
@@ -276,14 +298,14 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Andere Sprache:</b> Wert derselben Karte in anderen Sprachen, grau als Hinweis.</li>
     <li><b>Ersatzwert:</b> die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10), gestrichelt orange, ohne Vergleich.</li>
     <li><b>Topps:</b> einmal eBay.com (USA) mit denselben Regeln, Dollar mit EZB-Kurs („eBay USA …“, ohne Versand und Zoll nach Europa). Klappt nur angemeldet; weist eBay.com ab, ruhen die USA-Abfragen 24 Stunden. Der Link „Verkäufe auf eBay.com (USA)“ geht immer.</li>
-    <li><b>PriceCharting: Preis übernehmen ▸</b> (Pokémon-/One-Piece-Slabs), <b>130point: Verkäufe übernehmen ▸</b> (Slabs aller Spiele) und <b>SportsCardsPro: Preis übernehmen ▸</b> (Topps) in den Details, nur auf Antippen. 130point zeigt auch den echten Preis bei Preisvorschlägen.</li>
+    <li><b>PriceCharting: Preis übernehmen ▸</b> (Pokémon-/One-Piece-Slabs), <b>130point: Verkäufe übernehmen ▸</b> (Slabs aller Spiele) und <b>SportsCardsPro: Preis übernehmen ▸</b> (Topps) in den Details, nur auf Antippen. Danach steht der US-Wert als Marktwert am Etikett, z. B. „PriceCharting 1.540 € (3) ↓“ (Durchschnitt der 3 passenden Verkäufe dort, Preis fallend), deutlich als US-Quelle markiert. 130point zeigt auch den echten Preis bei Preisvorschlägen.</li>
   </ul>
   <details>
     <summary>So funktionieren PriceCharting, SportsCardsPro und 130point</summary>
     <ul class="small">
-      <li><b>PriceCharting:</b> Antippen öffnet PriceCharting im selben Tab. Das Skript wählt dort die passende Karte samt Variante (Name, Nummer, Set, Sprache; Varianten stehen in eckigen Klammern, z. B. „[Mirror Holo]“ = japanische Reverse, „[Crosshatch League]“), öffnet sie, liest den Preis für die Note, rechnet ihn in Euro um und springt zurück („PC 98 €“, 5 Tage gespeichert). Danach führt der Link direkt zur Kartenseite. Hat PriceCharting für die Note keinen Preis: „Kein Preis für PSA 10, zurück“, die Details sagen dann z. B. „PriceCharting geprüft: kein Preis für PSA 10, vorhanden: Ungraded: 19 $“. Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Deutsche Karten führt PriceCharting nicht, dort fehlt der Link.</li>
+      <li><b>PriceCharting:</b> Antippen öffnet PriceCharting im selben Tab. Das Skript wählt dort die passende Karte samt Variante (Name, Nummer, Set, Sprache; Varianten stehen in eckigen Klammern, z. B. „[Mirror Holo]“ = japanische Reverse, „[Crosshatch League]“), öffnet sie, liest Preise, Einzelverkäufe und Preisverlauf aller Noten, rechnet in Euro um und springt zurück („PC 98 €“, 5 Tage gespeichert). Das dauert 2–3 Sekunden. Danach führt der Link direkt zur Kartenseite. Hat PriceCharting für die Note weder Preis noch Verkäufe: „Kein Preis für PSA 10, zurück“, die Details sagen dann z. B. „PriceCharting geprüft: kein Preis für PSA 10, vorhanden: Ungraded: 19 $“. Passt keiner der Verkäufe dort laut Titel, steht „keiner der 4 Verkäufe für PSA 10 zählt“ ohne Vergleichswert. Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Deutsche Karten führt PriceCharting nicht, dort fehlt der Link.</li>
       <li><b>130point:</b> Antippen öffnet 130point im selben Tab, das Skript sucht dort einmal (englischer Name, Nummer bzw. Code, Note; bei japanischen und deutschen Karten mit „japanese“/„german“), prüft die Verkäufe mit denselben Regeln wie auf eBay und springt zurück. Am Etikett steht dann z. B. „130point 87 € (5)“, 5 Tage gespeichert. Passt kein Verkauf, bleibt 130point offen: Suche anpassen, „Trotzdem alle übernehmen“ (Etikett dann „von Hand“) oder „Keine passenden Verkäufe, zurück“ (wird 5 Tage gemerkt, die Details sagen dann „130point geprüft: keine passenden Verkäufe“). Seltene Karten haben dort oft nur laufende Angebote, aber keine Verkäufe.</li>
-      <li><b>SportsCardsPro:</b> Das Skript sucht die passende Karte (Jahr, Produkt, Nummer, Parallele, Auflage), liest den Preis für die Note, rechnet ihn in Euro um und springt zurück („SportsCardsPro 12 €“). Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Passt die Karte nicht, übernimmt es nur nach „Trotzdem übernehmen“.</li>
+      <li><b>SportsCardsPro:</b> Das Skript sucht die passende Karte (Jahr, Produkt, Nummer, Parallele, Auflage), liest wie bei PriceCharting Preise, Einzelverkäufe und Verlauf, rechnet in Euro um und springt zurück („SportsCardsPro 12 €“). Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Passt die Karte nicht, übernimmt es nur nach „Trotzdem übernehmen“.</li>
       <li><b>Ohne eBay.de-Verkäufe, beide übernommen:</b> 130point ist der Hauptwert, PriceCharting bzw. SportsCardsPro der Vergleich. Bis 25 % Abstand steht „PC 92 € ✓“ am Etikett, sonst „⚠ PC 60 € (−31 %)“ und das Skript rechnet vorsichtig mit dem niedrigeren Wert.</li>
       <li>Weitere Links in den Details: PSA-Auktionspreise (bei PSA-Slabs, kostenloses PSA-Konto nötig). Jeder übernommene Wert hat in den Details einen Lösch-Knopf. Beim ersten Mal fragt die Userscripts-App, ob das Skript auf der Seite laufen darf: erlauben. Eine Sicherheitsprüfung dort bestätigst du selbst.</li>
     </ul>
@@ -317,6 +339,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li>Das Skript sammelt <b>keine Daten</b> und schickt nichts an eigene Server. Es gibt keine.</li>
     <li>Gespeichert wird nur auf deinem Gerät: geladene Preise, der Kartenkatalog und die Abfrage-Pausen.</li>
     <li>Abrufe gehen nur an: eBay.de (Verkäufe), eBay.com (nur Topps, wenn eBay.de nichts hat), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste, nur als Ersatz), GitHub (Kartenkatalog, One-Piece-Preise und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei fremder Währung).</li>
+    <li>PriceCharting, SportsCardsPro und 130point öffnest du selbst per Antippen. Das Skript liest dort nur die geöffnete Seite und fragt sie nie im Hintergrund ab.</li>
     <li>Der Quelltext ist offen: <a href="https://github.com/niks-zu-holen/kartenpreis-check">github.com/niks-zu-holen/kartenpreis-check</a>.</li>
   </ul>
 </section>
@@ -330,9 +353,29 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <details><summary>„eBay-Abfragen pausiert bis …“</summary>
     <p>Entweder ist das Stundenlimit erreicht (100 Abfragen) oder eBay hat abgewiesen. Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
   <details><summary>Der Wert ist falsch</summary>
-    <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Den Titel des Angebots und die falschen Verkäufe am besten als Bildschirmfoto melden, dann wird die Erkennung angepasst.</p></details>
+    <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Falsch gezählte oder fehlende Verkäufe bitte <a href="#fehler">melden</a>, dann wird die Erkennung angepasst.</p></details>
   <details><summary>„Karte nicht erkannt“ oder „?“</summary>
     <p>Ohne Kartennummer, Set oder Pokémon-Namen im Titel lässt sich die Karte oft nicht sicher zuordnen. Im Zweifel zeigt das Skript lieber nichts oder ein „?“ als einen falschen Wert.</p></details>
+</section>
+
+<section id="fehler">
+  <h2>Fehler melden</h2>
+  <p>Gerade läuft die Testphase: Jede gefundene Fehlzuordnung macht die Werte für alle genauer. Hilfreich sind vor allem:</p>
+  <ul>
+    <li><b>Falsche Verkäufe gezählt</b>, z. B. eine andere Version (Alt Art statt Manga), anderes Set, andere Sprache oder Note.</li>
+    <li><b>Passende Verkäufe nicht gezählt</b> („nicht gezählt“ in den Details, obwohl es dieselbe Karte ist).</li>
+    <li><b>Falsche Karte erkannt</b> oder kein Etikett, obwohl Name und Nummer im Titel stehen.</li>
+    <li><b>PriceCharting/SportsCardsPro</b> öffnet die falsche Karte oder Variante.</li>
+  </ul>
+  <div class="card">
+    <p style="margin:0 0 8px"><b>Was mitschicken</b> (an die Person, von der du den Link hast):</p>
+    <ol style="margin:0">
+      <li>Bildschirmfoto vom <b>Etikett</b> und von den geöffneten <b>Details</b> mit der Liste der Verkäufe (ggf. zwei Fotos).</li>
+      <li>Den <b>Link zum Angebot</b> (Teilen → Link kopieren).</li>
+      <li>Einen Satz, was falsch ist, z. B. „Verkauf vom 3.12. ist die Alt Art“.</li>
+    </ol>
+    <p class="small muted" style="margin:8px 0 0">Die Version steht ganz unten in den Details (z. B. „Kartenpreis-Check v1.4.2“). Am PC genügt ein Bildschirmfoto mit sichtbarer Adresszeile.</p>
+  </div>
 </section>
 
 <section>
