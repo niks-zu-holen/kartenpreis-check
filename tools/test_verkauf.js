@@ -625,5 +625,32 @@ for (const [titel, soll] of [
   if (ist === soll) ok++; else bad++;
   console.log(`\nStamp RAW: → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
+// D (Nutzer 15.12.): aussortierte Verkäufe anderer Versionen benennen (zählen nie), Zertifikatsnummer aus dem Titel
+for (const [angebot, verkauf, soll] of [
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', 'Wanted Poster'],
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', 'Alt Art'],
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 9', null], // andere Note: kein Versionsfall
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'Monkey D Luffy OP13-118 PSA 10', null], // andere Karte
+  ['Romance Dawn OP01-024 PSA 10 Gem Mint Japanese', 'PSA 10 Monkey D Luffy OP01-024 One Piece Card The Best Japanese PRB01', 'PRB-01-Nachdruck'],
+  ['Glurak 4/102 Base Set Holo PSA 9', '1999 Pokemon Base Set 1st Edition Holo Charizard #4 PSA 9', '1. Edition'],
+]) {
+  const r = E.analyze(angebot, { pokemonDb: db, opDb, hint: /one piece|op\d\d-/i.test(angebot) ? { game: 'onepiece' } : undefined });
+  const strict = E.soldFilter(r.p, r.pokemon)(verkauf), vari = E.soldFilter(r.p, r.pokemon, { anyVariant: true })(verkauf);
+  const ist = strict ? 'gezählt' : vari ? E.versionDiff(r.p, verkauf) : null;
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nAndere Version: ${verkauf} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+for (const [titel, soll] of [
+  ['Pokémon Mewtu VSTAR – s12a 221 – PSA 10 – Japanisch – Cert 83635367', '83635367'],
+  ['Glurak PSA 10 Cert#: 150366337', '150366337'],
+  ['Zertifikat-Nr. 12345678 PSA 9', '12345678'],
+  ['Cert. #12345678 CGC 10', '12345678'],
+  ['Glurak 4/102 PSA 10 2021', null],
+  ['certified 12345678', null],
+]) {
+  const ist = E.certNo(titel);
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
 console.log(`\n${ok} richtig, ${bad} falsch`);
 process.exitCode = bad ? 1 : 0;

@@ -206,7 +206,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.9.13–0.9.15 (Nutzer 15.12.: weiter mit B „fehlende Etiketten“): B7–B9 erledigt, siehe README „Seit v0.9.13–0.9.15“.
    v0.9.16–0.9.18 (Nutzer 15.12.: „weiter mit C“): C10 + C11 erledigt, siehe README „Seit v0.9.16–0.9.18“.
    v0.9.19 (Nutzer 15.12., vor D): One-Piece-Versionen mit derselben Nummer global getrennt, siehe README „Seit v0.9.19“.
-   Danach: D gemeinsam neu planen (Nutzer: „danach können wir gerne D nochmal planen“).
+   v0.9.20 (Nutzer 15.12.: „Alles aus D bitte optimal umsetzen“): D1–D6 erledigt, siehe README „Seit v0.9.20“.
+   Danach: E (Design, Anleitung straffen, README als Beschreibung, 1.0.0), dann F (iPhone-Prüfungen).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
@@ -241,10 +242,14 @@ C – Tempo/Datenmenge – ERLEDIGT in v0.9.16–0.9.18:
     ebenfalls je Seite.
 12. Rechenzeit unkritisch (0,44 ms/Titel am PC, langsamster 16 ms: Promo-Titel).
 
-D – Ideen:
-13. Slab ohne Verkäufe: Cardmarket-RAW-Wert als Orientierung zeigen.
-14. 130point-Übernahme auch für Pokémon- und One-Piece-Slabs (130point führt alle Karten).
-15. Cardmarket-Link direkt zur Karte statt zur Suche.
+D – Ideen – ERLEDIGT in v0.9.20 (neu geplant nach v0.9.19, Nutzer: alles umsetzen):
+D1. Aussortierte Verkäufe anderer Versionen in den Details benennen („5 Verkäufe anderer Versionen nicht gezählt“).
+D2. Zertifikatsnummer → Link zur Prüfseite (PSA, CGC, BGS), nur Link.
+D3. Slab ohne Verkäufe: Cardmarket-RAW-Wert grau als Richtwert (kein Vergleich, kein max. Gebot).
+D4. 130point-Übernahme auch für Pokémon- und One-Piece-Slabs (130point führt alle Karten).
+D5. Cardmarket-Link: direkt zur Karte geht nicht (keine Adresse je Produkt-ID, pokemontcg.io-Weiterleitung ~40 % Fehler)
+    → Pokémon-Suche mit Name + Kartennummer, „nur Name“ als Rückfall. Am iPhone prüfen, ob Cardmarket die Nummer findet.
+D6. „? Nr. fehlt“ nur auf Angebotsseiten.
 
 E – 1.0-Feinschliff: Design Etikett/Details, Anleitung (38 KB, 15 Abschnitte) straffen, README von Änderungsliste zu
     Beschreibung, Version 1.0.0.

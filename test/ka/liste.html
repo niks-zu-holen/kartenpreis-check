@@ -31,6 +31,9 @@
     ['❎️105 Karten! + XXL V/VMAX/VSTAR/EX mit 15 seltene Holos/Rares & Pikachu, Evoli Bundle↩️ 100% Original', '19 €'],
     ['Pokémon TCG Glurak ex 199/165 – 151 SIR, Deutsch', '250 €'],
   ];
+  // ?zusatz=Titel hängt eine weitere Anzeige an (Test einzelner Titel in der Liste)
+  const zusatz = new URLSearchParams(location.search).get('zusatz');
+  if (zusatz) handy.push([zusatz, '60 €']);
   const pc = [
     ['PSA 9 Charizard V SWSH050 Pokemon Karte', '115 €', ''],
     ['POKEMON MEGA CHARIZARD X EX 223/193 MA JP PSA 10', '75 €', ''],

@@ -1059,6 +1059,33 @@
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/];
+  // Wie unterscheidet sich ein Verkauf (gleiche Karte) vom Angebot? Kurzer Name für „nicht gezählt“ im Etikett (D, Nutzer 15.12.)
+  const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'Normal' };
+  function versionDiff(p, title) {
+    const q = parse(title, { game: p.game }), out = [];
+    if (p.game === 'onepiece') {
+      if (opVariant(q) !== opVariant(p)) out.push(OP_VNAME[opVariant(q)]);
+      const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
+      if ((a == null) !== (b == null) || (a && b && a !== b)) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : 'PRB-Nachdruck');
+      if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'nicht signiert');
+      if (OP_ANNIV.test(q.n) && !OP_ANNIV.test(p.n)) out.push('Jubiläum');
+      const qk = prizeKinds(q.n);
+      if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
+      else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
+      if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push('Turnier-/Pre-Release-Druck');
+    } else if (p.game === 'pokemon') {
+      if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne 1. Edition');
+      if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne Reverse');
+      if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
+      if (POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) out.push('Stempel/Prerelease/Sonderdruck');
+    } else if (p.game === 'topps') out.push('andere Parallele/Auflage');
+    return out.join(', ') || 'andere Version';
+  }
+  // Zertifikatsnummer im Text („Cert 83635367“, „Cert#: 150366337“, „Zertifikat-Nr. …“) für den Link zur Grader-Seite (D, Nutzer 15.12.)
+  function certNo(text) {
+    const m = /\b(?:cert(?:ificate|ifikat)?|zertifi\w*)\s*[\s#:.]*(?:(?:-\s*)?(?:nr|no|nummer|number)\b)?[\s#:.]*(\d{7,10})\b/i.exec(String(text || ''));
+    return m ? m[1] : null;
+  }
   const OP_SIGN = /\b(?:signed|signature|signiert\w*|autogramm\w*|autograph\w*)\b/;
   const opVariant = q => { const v = q.variant || {}; return v.red ? 'red' : v.manga ? 'manga' : v.wanted ? 'wanted' : v.sp ? 'sp' : v.tr ? 'tr' : v.alt ? 'alt' : 'normal'; };
   // japanische Set-Kürzel „sv1S“, „s12a“, „sm11b“, „m2a“ (ohne „SV9/SV94“ = Shiny-Vault-Nummer)
@@ -1077,6 +1104,9 @@
     const tp = p.game === 'topps' ? toppsParts(p) : null;
     const ownNums = p.game === 'pokemon' ? cardNums(p.n) : new Set();
     const anyGrade = !!(opts && opts.anyGrade);
+    // anyVariant (D, Nutzer 15.12.): Version (Alt Art, Wanted, PRB, 1. Edition, Parallele …) nicht prüfen, nur um aussortierte Verkäufe
+    // derselben Karte im Etikett zu erklären („3 andere Versionen nicht gezählt“); gezählt wird damit nie
+    const anyVariant = !!(opts && opts.anyVariant);
     // Set-Prüfung (14.12.), nur bei sicherem Treffer: Jahr im Verkaufstitel (PSA-Etikett) muss zum Set passen (±1),
     // und ein anderes Set mit derselben Karte darf nicht genannt sein, ohne dass das eigene Set dasteht
     const has = (q, t) => t.nws.some(nw => nw.every(x => q.wset.has(x))) || t.codes.some(c => q.wset.has(c));
@@ -1108,7 +1138,7 @@
         const qy = yearsOf(q.n);
         if (opYears.length === 1 && qy.length && !qy.some(y => Math.abs(y - opYears[0]) <= 1)) return false;
         // Winner, Judge, One Piece Day … sind eigene Karten (bei Promo-Codes „P-036“ bestimmt schon der Code die Karte)
-        if (!/^P-/.test(p.opCode || '')) {
+        if (!/^P-/.test(p.opCode || '') && !anyVariant) {
           if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) || OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) return false;
           // Preiskarte: gleiche Turnierart; nennt eine Seite nur „Prize Card“ / „Preiskarte“, genügt das (Gesamttest 15.12.:
           // „Luffy OP16-015 Preiskarte Top 64“ für 1.324 € war dieselbe Treasure-Cup-Karte)
@@ -1116,7 +1146,7 @@
           if ((pk.length > 0 || OP_PRIZE_ANY.test(p.n)) !== (qk.length > 0 || OP_PRIZE_ANY.test(q.n))) return false;
           if (pk.length && qk.length && !qk.some(k => pk.includes(k))) return false;
         }
-        if (!/^P-/.test(p.opCode || '') && annivNo(p.n) && annivNo(q.n) && annivNo(p.n) !== annivNo(q.n)) return false; // 2nd ≠ 4th Anniversary
+        if (!/^P-/.test(p.opCode || '') && !anyVariant && annivNo(p.n) && annivNo(q.n) && annivNo(p.n) !== annivNo(q.n)) return false; // 2nd ≠ 4th Anniversary
         // ohne Kartencode (PSA-Etikett „NAMI … OP05 … 016“): Figurenname und Nummer müssen im Verkauf stehen
         if (!p.opCode) {
           const qw = new Set(q.w.flatMap(t => t.split('.')));
@@ -1132,21 +1162,21 @@
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
-      if (p.game === 'onepiece' && opVariant(q) !== opVariant(p)) {
+      if (p.game === 'onepiece' && !anyVariant && opVariant(q) !== opVariant(p)) {
         // ältere Wanted-Poster heißen bei Bandai „SP CARD“: „Wanted SP“ passt zu „SP“ und zu „Wanted“, „Wanted“ allein nicht zu „SP“ allein
         const both = x => x.variant && x.variant.sp && x.variant.wanted;
         if (!([opVariant(q), opVariant(p)].every(c => c === 'sp' || c === 'wanted') && (both(p) || both(q)))) return false;
       }
       // PRB-Nachdruck nur zu PRB-Nachdruck (gleiche Nummer, wenn beide eine nennen); signierte Karten nur unter sich
-      if (p.game === 'onepiece') {
+      if (p.game === 'onepiece' && !anyVariant) {
         if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) return false;
         const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
         if ((a == null) !== (b == null) || (a && b && a !== b)) return false;
       }
-      if (p.game === 'pokemon' && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || (!(p.firstEd && q.firstEd) && SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n)))) return false; // 1st Edition Base Set ist immer Shadowless
+      if (p.game === 'pokemon' && !anyVariant && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || (!(p.firstEd && q.firstEd) && SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n)))) return false; // 1st Edition Base Set ist immer Shadowless
       // gestempelt, Prerelease, Staff, Box-Topper/Jumbo, Fehldruck: eigene Karten mit eigenem Preis (iPhone 15.12.: Bisasam 133/132
       // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
-      if (p.game === 'pokemon' && POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) return false;
+      if (p.game === 'pokemon' && !anyVariant && POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) return false;
       if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
@@ -1195,6 +1225,7 @@
           if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
         }
         const qt = toppsParts(q);
+        if (!anyVariant) {
         // Auflage: muss gleich sein. Nennt das Angebot eine Farbe, aber keine Auflage („AUTO-GREEN“, iPhone 15.12.), zählt dieselbe
         // Farbe auch mit Auflage (Gold ist meist /50); die Mehrheitsprüfung wirft abweichende Auflagen dann heraus
         if (tp.serial ? tp.serial !== qt.serial : qt.serial && !tp.colors.size) return false;
@@ -1203,6 +1234,7 @@
         if (tp.parallelWord && !tp.refractor && !tp.colors.size && !tp.textures.size) { // nur „Parallel“: irgendeine Parallele
           if (!(qt.refractor || qt.colors.size || qt.textures.size || qt.parallelWord)) return false;
         } else if ((tp.refractor !== qt.refractor && !(tp.colors.size && tp.product !== 'stadium club')) || !sameSet(tp.colors, qt.colors) || !sameSet(tp.textures, qt.textures)) return false;
+        }
         // („Green Auto“ = „Green Refractor Auto“: Farb-Parallelen bei Chrome & Co. sind Refractor, das Wort fehlt oft)
         // Nummer auch ohne „#“ (Chrome-Test 14.12.: „REFRACTOR 32 … BULI“ bekam #6, „#44“ bekam „2021 83“)
         const oNum = tp.number || tp.soft, sNum = qt.number || qt.soft;
@@ -1435,7 +1467,7 @@
   return {
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
-    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, toppsParts, toppsTeam,
+    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, versionDiff, certNo, toppsParts, toppsTeam,
     soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });

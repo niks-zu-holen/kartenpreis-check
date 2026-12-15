@@ -83,6 +83,29 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.20 (15.12., Nutzer: „Alles aus D bitte optimal umsetzen“):
+- D1 andere Versionen: `E.soldFilter(…, { anyVariant: true })` prüft Karte, Note und Sprache, aber keine Version (OP-Klasse,
+  PRB, signiert, Jubiläum, Preiskarte, Pokémon 1st Ed./Reverse/Shadowless/Stempel, Topps-Parallele). In `soldValue` landen
+  solche Verkäufe in `ver` (zählen nie), `E.versionDiff(p, titel)` benennt den Unterschied. Details: aufklappbar
+  „N Verkäufe anderer Versionen nicht gezählt (Wanted Poster 3×, Alt Art 2×)“; ohne passende Verkäufe auch am Etikett.
+  Keine zusätzliche eBay-Abfrage (dieselben Antworten).
+- D2 Zertifikat: `E.certNo(text)` („Cert 83635367“, „Cert#: …“, „Zertifikat-Nr. …“, 7–10 Ziffern), dazu eBay-Merkmal
+  „Zertifizierungsnummer“/„Certification Number“ und Kleinanzeigen-Beschreibung. Link: PSA `psacard.com/cert/N`,
+  CGC `cgccards.com/certlookup/N/`, BGS `beckett.com/grading/card-lookup?item_type=BGS&item_id=N`. Nur Link, keine Abfrage.
+- D3 Richtwert ohne Note: Slab ohne passende Verkäufe → Cardmarket-Preis der ungegradeten Karte grau am Etikett
+  („· ohne Note: CM …“), Pokémon über TCGdex, One Piece aus der Tagesdatei (Spanne, wenn die Version offen ist). Kein
+  Vergleich, kein max. Gebot. Nicht bei 1st Edition/Shadowless/Stempel/Prerelease/Staff.
+- D4 130point auch für Pokémon/One Piece-Slabs (nur auf Antippen): Suchwörter = eBay-Suche mit englischem Namen bzw.
+  Kartencode + Note, „japanese“/„german“ bei JP/DE. Auf 130point lädt das Skript jetzt den Kartenkatalog (Pokémon-Index bzw.
+  One-Piece-Daten) und übernimmt Note/Sprache aus den eBay-Merkmalen (`job.o`), damit dort genauso gefiltert wird wie am Etikett.
+- D5 Cardmarket-Link: Cardmarket hat keine Adresse je Produkt-ID; geprüft wurde auch die Weiterleitung von pokemontcg.io
+  (richtige Kartenseite, aber ~40 % Fehler 5xx, keine japanischen Karten) → nicht genutzt. Stattdessen Pokémon RAW:
+  „Cardmarket (diese Karte)“ = Suche Name + Kartennummer, „Cardmarket (nur Name)“ als Rückfall (JP: nur Name).
+  One Piece bleibt die Suche mit dem Kartencode (listet alle Versionen der Nummer).
+- D6 „? Nr. fehlt“ / „? Code fehlt“ nur noch auf der Angebotsseite, in Listen kein Etikett (Vinted: 28 von 156).
+- Tests: test_verkauf 322 (neu: andere Versionen, Zertifikat), Testseite `test/itm/versionen.html?fall=ace|ace9|ace2|glurak`,
+  `test/ka/liste.html?ohne-io&zusatz=<Titel>`.
+
 Seit v0.9.19 (15.12., Nutzer vor D: „One Piece … falsche Zuordnung, weil es sie in mehreren Varianten mit der selben Nummer gibt …
 nicht nur diese Beispiele, sondern One Piece global“):
 - Beispiele iPhone: „Romance Dawn OP01-024 PSA 10 Japanese“ zählte PRB-01-Nachdrucke („Premium The Best“, „SR-P … The Best“) mit;
