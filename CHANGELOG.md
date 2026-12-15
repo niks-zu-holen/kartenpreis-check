@@ -3,6 +3,18 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.1.0 (15.12., iPhone-Foto Mega Meganium: „Hab keinen Cardmarket Link oder so sieht immer noch sehr gleich aus“)
+
+- Neues Aussehen, deutlich sichtbar: Etikett mit farbigem Streifen links, Marktwert groß, **max. Gebot/Preis in eigener
+  Zeile** mit grünem Abzeichen „✓ lohnt“, darunter klein die Einzelheiten („lädt weiter …“ steht jetzt dort statt in Zeile 1).
+- Details neu geordnet: Überschrift („eBay.de: Wert aus 1 Verkauf“ statt „Durchschnitt der letzten 1 Verkäufe“), Warnungen
+  als farbige Kästen, darunter **Rechnung als Kasten** (max. Gebot mit 75-%-Wert, Ankauf bis, Angebot + Versand in % vom
+  Marktwert mit „✓ lohnt“/„zu teuer“), dann „Verkäufe“ mit Trennlinien, Hinweise, Links als Knöpfe in einer Reihe.
+  Die Rechnung steht in allen Ansichten oben (eBay, 130point, SportsCardsPro, eBay USA, Cardmarket).
+- Cardmarket-Link auch bei Slabs: „Cardmarket (ohne Note)“ (Pokémon mit Katalogtreffer: Name + Nummer, One Piece: Code).
+  Bisher gab es Cardmarket-Links nur bei RAW-Karten.
+- Anleitung und README: Beispiel-Etiketten im neuen Aussehen, Beschreibung der Details.
+
 ## 1.0.3 (15.12., F: Prüfungen abgeschlossen)
 
 - TRADER, Topps-Seite (Chrome live): „Eco-Pack“, „Collector Tin“, „Mega Tin“, „Starter Pack“ und „… Trading Cards - Booster“

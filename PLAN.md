@@ -213,6 +213,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    README als Beschreibung, Änderungen in CHANGELOG.md (früher „Seit v…“-Abschnitte im README).
    v1.0.1 (Chrome live 15.12.): Set-Name ohne Nummer („151 Glurak SIR“) zählte andere Glurak-Karten → `setHint`.
    v1.0.2: Pokémon ohne Nummer mit mehreren passenden Karten im Set → grau „⚠ Nr. fehlt“ (statt gelb/rot mit max. Gebot).
+   v1.1.0 (iPhone 15.12.: „sieht immer noch sehr gleich aus“): sichtbar neues Etikett/Details, Cardmarket-Link bei Slabs.
    v1.0.3 (F): Topps-Sealed bei TRADER, „Ankauf bis“ mit Cent unter 20 €; F-Prüfungen abgeschlossen (siehe unten).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

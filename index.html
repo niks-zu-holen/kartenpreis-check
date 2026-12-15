@@ -59,16 +59,18 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 .ex .what{font-size:14px;color:var(--sub)}
 .offer{font-size:15px;font-weight:600}
 .offer span{font-weight:400;color:var(--sub)}
-.kp{display:inline-block;text-align:left;max-width:100%;border-radius:11px;padding:4px 10px;font:500 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#eceef1;color:#3a3a3c}
+.kp{display:inline-block;text-align:left;max-width:100%;border-left:4px solid #b8bcc4;border-radius:10px;padding:6px 11px 6px 10px;font:500 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#f3f4f6;color:#3a3a3c;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .kp b{font-weight:700}
-.kp .sub{display:block;margin-top:1px;font-size:12px;opacity:.85}
-.kp .ok{font-weight:800;color:#0b5a1f}
-.kp.green{background:#d6f5de;color:#0b5a1f}
-.kp.lightgreen{background:#f0fbec;color:#2c6e1e;box-shadow:inset 0 0 0 1.5px #b3e3a8}
-.kp.yellow{background:#fff0bf;color:#5e4500}
-.kp.red{background:#ffdcd8;color:#8a1a10}
-.kp.wait{background:#f1f2f4;color:#8a8a8e}
-.kp.ersatz{background:#fff4e0;color:#7a3d00;border:1.5px dashed #e08a00}
+.kp>b:first-of-type{font-size:1.12em;font-weight:800}
+.kp .act{display:block;margin-top:2px}
+.kp .sub{display:block;margin-top:2px;font-size:12px;opacity:.8}
+.kp .ok{display:inline-block;margin-left:6px;font-weight:800;font-size:.92em;color:#fff;background:#1f8f3a;border-radius:6px;padding:0 6px;line-height:1.5}
+.kp.green{background:#e3f7e8;color:#0b5a1f;border-left-color:#1f8f3a}
+.kp.lightgreen{background:#f2fbef;color:#2c6e1e;border-left-color:#7cc96b}
+.kp.yellow{background:#fff5d6;color:#5e4500;border-left-color:#e0a800}
+.kp.red{background:#ffe6e3;color:#8a1a10;border-left-color:#d93025}
+.kp.wait{background:#f3f4f6;color:#6e6e73;border-left-color:#b8bcc4}
+.kp.ersatz{background:#fff4e0;color:#7a3d00;border:1.5px dashed #e08a00;border-left:4px solid #e08a00}
 .legend{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:15px}
 @media (min-width:640px){h1{font-size:42px}.demo{grid-template-columns:1fr 1fr}}
 </style>
@@ -100,27 +102,27 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 
 <section id="was">
   <h2>Was es kann</h2>
-  <p>Unter jedem erkannten Angebot erscheint ein Etikett mit dem Marktwert und dem höchsten Gebot bzw. Preis, bei dem sich der Ankauf noch lohnt. Antippen öffnet die Details: gezählte Verkäufe, Links zu Cardmarket (bei Pokémon „diese Karte“ mit Name und Nummer, sonst „nur Name“) und eBay.</p>
+  <p>Unter jedem erkannten Angebot erscheint ein Etikett: oben groß der <b>Marktwert</b>, darunter das <b>höchste Gebot bzw. der höchste Preis</b>, bei dem sich der Ankauf noch lohnt (mit grünem „✓ lohnt“, wenn das Angebot passt), darunter klein die Einzelheiten. Antippen öffnet die <b>Details</b>: oben die Rechnung (max. Gebot, Ankauf-Grenze, Angebot in % vom Marktwert), dann die gezählten Verkäufe, Hinweise und Links als Knöpfe: Cardmarket (RAW-Pokémon „diese Karte“ mit Name und Nummer oder „nur Name“, bei Slabs „Cardmarket (ohne Note)“ mit dem Preis der ungegradeten Karte), eBay und bei Slabs das Zertifikat.</p>
   <div class="demo">
     <div class="card ex">
       <div class="what">Slab-Auktion mit eBay-Verkäufen</div>
       <div class="offer">Pikachu 261/SV-P · PSA 10 <span>· Gebot 100,00 € + 6,19 € Versand</span></div>
-      <div><span class="kp green">PSA 10 · <b>eBay 193&nbsp;€</b> (5) · <b>max.&nbsp;Gebot&nbsp;147&nbsp;€</b> · <span class="ok">✓&nbsp;lohnt</span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · −48&nbsp;% (Gebot) · Ankauf bis 144–&#8288;154&nbsp;€</span></span></div>
+      <div><span class="kp green">PSA 10 · <b>eBay 193&nbsp;€</b> (5)<span class="act"><b>max.&nbsp;Gebot&nbsp;147&nbsp;€</b><span class="ok">✓&nbsp;lohnt</span></span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · −48&nbsp;% (Gebot) · Ankauf bis 144–&#8288;154&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">RAW-Karte mit Cardmarket-Preis</div>
       <div class="offer">Glurak ex 199/165 · Near Mint <span>· 290,00 €</span></div>
-      <div><span class="kp yellow"><b>CM 314&nbsp;€</b> · <b>max.&nbsp;Preis&nbsp;251&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">−8&nbsp;% · Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
+      <div><span class="kp yellow"><b>CM 314&nbsp;€</b><span class="act"><b>max.&nbsp;Preis&nbsp;251&nbsp;€ abzgl.&nbsp;Versand</b></span><span class="sub">−8&nbsp;% · Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Zu teuer</div>
       <div class="offer">Mew ex 152/128 · PSA 10 <span>· 449,00 €</span></div>
-      <div><span class="kp red">PSA 10 · <b>eBay 353&nbsp;€</b> (3) · <b>max.&nbsp;Preis&nbsp;282&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · +27&nbsp;% · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
+      <div><span class="kp red">PSA 10 · <b>eBay 353&nbsp;€</b> (3)<span class="act"><b>max.&nbsp;Preis&nbsp;282&nbsp;€ abzgl.&nbsp;Versand</b></span><span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · +27&nbsp;% · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Lohnt, aber nur 1–2 Verkäufe</div>
       <div class="offer">Haaland Chrome Purple /299 · PSA 10 <span>· Gebot 1,00 € + 6,99 € Versand</span></div>
-      <div><span class="kp lightgreen">PSA 10 · <b>eBay 177&nbsp;€</b> (1) · <b>max.&nbsp;Gebot&nbsp;134&nbsp;€</b> · <span class="ok">✓&nbsp;lohnt</span><span class="sub">wenig Daten · neuester vor 9 Tagen · −99&nbsp;% (Gebot) · Ankauf bis 132–&#8288;141&nbsp;€</span></span></div>
+      <div><span class="kp lightgreen">PSA 10 · <b>eBay 177&nbsp;€</b> (1)<span class="act"><b>max.&nbsp;Gebot&nbsp;134&nbsp;€</b><span class="ok">✓&nbsp;lohnt</span></span><span class="sub">wenig Daten · neuester vor 9 Tagen · −99&nbsp;% (Gebot) · Ankauf bis 132–&#8288;141&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Keine Verkäufe mit dieser Note: Ersatzwert</div>
@@ -149,7 +151,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Marktwert</b>: „CM“ = Cardmarket, „eBay“ = Durchschnitt der letzten 5 passenden Verkäufe, in Klammern deren Anzahl. Ab 100 € ohne Cent, die Details nennen den genauen Wert.</li>
     <li><b>max. Gebot</b> (Auktion) bzw. <b>max. Preis</b>: so viel darfst du höchstens bieten oder zahlen, damit Preis und Versand (bei Vinted plus Käuferschutz) unter 80 % des Marktwerts bleiben. „abzgl. Versand“: Versand nicht bekannt. „lohnt nicht“: unter 1 €.</li>
     <li><b>✓ lohnt</b>: Angebot plus Versand liegen unter dieser Ankauf-Grenze.</li>
-    <li><b>Zweite Zeile</b>: „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts, unter 20 € mit Cent).</li>
+    <li><b>Kleine Zeile darunter</b>: „lädt weiter …“ (die 2. eBay-Suche läuft noch), „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts, unter 20 € mit Cent).</li>
     <li><b>⚠ Verkäufer …</b>: unter 10 Bewertungen oder unter 97 % positiv. <b>⚠ Preise uneinheitlich</b>: Die meisten neuesten Verkäufe fallen als Ausreißer heraus, meist verschiedene Versionen ohne Angabe im Titel (z. B. Red Manga ohne „Red“), deshalb kein Vergleich. <b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren, gezählt werden nur die neuesten. <b>Nr. unklar</b> (Topps): Die Verkäufe nennen verschiedene Kartennummern, Nummer auf den Bildern prüfen. <b>⚠ Nr. fehlt</b> (Pokémon): Im Titel steht keine Kartennummer, und es gibt mehrere passende Karten (z. B. Glurak ex in 151: #6, #183, #199) oder die Verkäufe nennen verschiedene Nummern. Dann ist offen, welche Karte es ist: grau, ohne Vergleich und max. Gebot; unter „gezählt“ steht, welche Nummern im Wert stecken.</li>
     <li><b>?</b> am Ende: Karte nicht ganz sicher erkannt, die Details nennen die anderen Kandidaten.</li>
   </ul>

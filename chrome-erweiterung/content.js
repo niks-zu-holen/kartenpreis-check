@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.0.3 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.1.0 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.0.3
+// @version      1.1.0
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -95,7 +95,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.0.3 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.1.0 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1617,7 +1617,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.0.3';
+  const VERSION = 'v1.1.0';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2119,34 +2119,53 @@ const GM = (() => {
 
   // ───────────── Oberfläche ─────────────
   const CSS = `
-.kpc{margin:4px 0 2px;font:500 12.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left;position:relative;z-index:2;text-transform:none;letter-spacing:normal}
+.kpc{margin:5px 0 3px;font:500 12.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1d1d1f;text-align:left;position:relative;z-index:2;text-transform:none;letter-spacing:normal}
 .kpc *{box-sizing:border-box}
-.kpc-pill{display:inline-block;text-align:left;vertical-align:top;max-width:100%;border:0;border-radius:11px;padding:3px 9px;font:inherit;cursor:pointer;background:#eceef1;color:#3a3a3c;-webkit-appearance:none;appearance:none;text-transform:none;letter-spacing:normal;width:auto;min-width:0;min-height:0;height:auto;margin:0;box-shadow:none;text-decoration:none;line-height:inherit}
+.kpc-pill{display:inline-block;text-align:left;vertical-align:top;max-width:100%;border:0;border-left:4px solid #b8bcc4;border-radius:10px;padding:5px 10px 5px 9px;font:inherit;cursor:pointer;background:#f1f2f4;color:#3a3a3c;-webkit-appearance:none;appearance:none;text-transform:none;letter-spacing:normal;width:auto;min-width:0;min-height:0;height:auto;margin:0;box-shadow:0 1px 2px rgba(0,0,0,.06);text-decoration:none;line-height:inherit}
 .kpc-pill b{font-weight:700}
-.kpc[data-c=green] .kpc-pill{background:#d6f5de;color:#0b5a1f}
-.kpc[data-c=lightgreen] .kpc-pill{background:#f0fbec;color:#2c6e1e;box-shadow:inset 0 0 0 1.5px #b3e3a8}
+.kpc-pill>b:first-of-type{font-size:1.12em;font-weight:800;letter-spacing:-.01em}
+.kpc-act{display:block;margin-top:2px}
+.kpc-act .kpc-ok{margin-left:6px}
+.kpc-ok{display:inline-block;font-weight:800;font-size:.92em;color:#fff;background:#1f8f3a;border-radius:6px;padding:0 6px;line-height:1.5;vertical-align:1px}
+.kpc[data-c=green] .kpc-pill{background:#e3f7e8;color:#0b5a1f;border-left-color:#1f8f3a}
+.kpc[data-c=lightgreen] .kpc-pill{background:#f2fbef;color:#2c6e1e;border-left-color:#7cc96b}
+.kpc[data-c=yellow] .kpc-pill{background:#fff5d6;color:#5e4500;border-left-color:#e0a800}
+.kpc[data-c=red] .kpc-pill{background:#ffe6e3;color:#8a1a10;border-left-color:#d93025}
+.kpc[data-c=wait] .kpc-pill{background:#f3f4f6;color:#6e6e73;border-left-color:#b8bcc4}
+.kpc[data-c=ersatz] .kpc-pill{background:#fff4e0;color:#7a3d00;border:1.5px dashed #e08a00;border-left:4px solid #e08a00}
+.kpc-sub{display:block;margin-top:2px;font-size:11px;font-weight:500;opacity:.8;text-align:left}
 .kpc-warn{font-weight:700;color:#a33b00}
-.kpc[data-c=yellow] .kpc-pill{background:#fff0bf;color:#5e4500}
-.kpc[data-c=red] .kpc-pill{background:#ffdcd8;color:#8a1a10}
-.kpc[data-c=wait] .kpc-pill{background:#f1f2f4;color:#8a8a8e}
-.kpc[data-c=ersatz] .kpc-pill{background:#fff4e0;color:#7a3d00;border:1.5px dashed #e08a00}
-.kpc-sub{display:block;margin-top:1px;font-size:11px;font-weight:500;opacity:.85;text-align:left}
-.kpc-ok{font-weight:800;color:#0b5a1f}
-.kpc-panel .kpc-buy{margin-top:6px;padding-top:5px;border-top:1px solid #e2e2e7}
-.kpc-item .kpc-sub{font-size:12.5px}
-.kpc-panel{margin-top:5px;padding:9px 11px;border-radius:12px;background:#f8f8fa;border:1px solid #e2e2e7;font-weight:400;font-size:12.5px;line-height:1.45}
+.kpc-item .kpc-sub{font-size:12px}
+.kpc-item .kpc-pill{font-size:14px;padding:7px 12px 7px 10px}
+.kpc-panel{margin-top:6px;padding:10px 12px;border-radius:12px;background:#fafafc;border:1px solid #e2e2e7;font-weight:400;font-size:12.5px;line-height:1.45;color:#1d1d1f}
 .kpc-panel[hidden]{display:none}
-.kpc-panel .kpc-h{font-weight:700;margin-bottom:3px}
+.kpc-panel .kpc-h{font-weight:700;font-size:13.5px;margin-bottom:6px}
+.kpc-panel .kpc-sec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#8a8a8e;margin:10px 0 2px}
+.kpc-panel div.kpc-warn{margin:6px 0;padding:6px 9px;border-radius:8px;background:#fff1e0;font-weight:600;font-size:12px;color:#8a3200}
+.kpc-panel .kpc-calc{margin:6px 0 4px;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid #e2e2e7}
+.kpc-panel .kpc-calc table{width:100%;margin:0}
+.kpc-panel .kpc-calc td{padding:2px 8px 2px 0;vertical-align:baseline}
+.kpc-panel .kpc-calc td:first-child{color:#6e6e73;white-space:pre-line;font-weight:400;text-align:left;width:1%;min-width:6.4em;padding-right:12px}
+.kpc-panel .kpc-calc td:last-child{text-align:right;white-space:normal;font-weight:600;padding-right:0}
+.kpc-panel .kpc-calc td div{font-size:11px;font-weight:500;color:#6e6e73;margin-top:1px}
+.kpc-panel .kpc-calc tr.kpc-total td{border-top:1px solid #ececf0;padding-top:5px}
+.kpc-panel .kpc-calc tr.kpc-total td div{font-size:11.5px;color:#1d1d1f}
+.kpc-over{color:#b3261e}
+.kpc-panel .kpc-calc .kpc-note{margin-top:5px}
 .kpc-panel table{border-collapse:collapse;margin:3px 0}
 .kpc-panel td{padding:1px 10px 1px 0;vertical-align:top}
 .kpc-panel td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .kpc-panel .kpc-note{color:#6e6e73;font-size:11.5px;margin-top:4px}
 .kpc-panel a{color:#0654ba;text-decoration:underline}
-.kpc-panel .kpc-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
-.kpc-panel details{margin-top:5px;font-size:11.5px;color:#6e6e73}
+.kpc-panel .kpc-links{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px}
+.kpc-panel .kpc-links a{display:inline-block;padding:5px 10px;border-radius:8px;background:#fff;border:1px solid #d1d1d6;text-decoration:none;font-weight:600;font-size:12px;color:#0654ba}
+.kpc-panel details{margin-top:6px;font-size:11.5px;color:#6e6e73}
 .kpc-panel summary{cursor:pointer;color:#0654ba}
 .kpc-panel details table{font-size:11.5px}
 .kpc-panel table.kpc-sold{width:100%}
+.kpc-panel table.kpc-sold td{padding:4px 8px 4px 0}
+.kpc-panel table.kpc-sold td:last-child{padding-right:0}
+.kpc-panel table.kpc-sold tr+tr td{border-top:1px solid #ececf0}
 .kpc-panel td.kpc-d{white-space:nowrap;color:#6e6e73;padding-right:7px;font-variant-numeric:tabular-nums}
 .kpc-tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .kpc-why{font-size:11px;color:#6e6e73}
@@ -2157,7 +2176,6 @@ const GM = (() => {
 .kpc-ocr-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#5a5a5f;margin-bottom:3px}
 .kpc-ocr-t{font-weight:700;font-size:15px;margin-bottom:3px}
 .kpc-ocr-p{color:#3a3a3c}
-.kpc-item .kpc-pill{font-size:14px;padding:5px 11px}
 `;
   function injectCss() {
     if (document.getElementById('kpc-css')) return;
@@ -2228,6 +2246,10 @@ const GM = (() => {
         const ok = x => x != null && x !== false && x !== '';
         pill.replaceChildren(...[].concat(pillKids).flat().filter(ok));
         panel.replaceChildren(...[].concat(panelKids || []).flat().filter(ok));
+        // Rechnung (max. Gebot, Ankauf) in allen Ansichten gleich oben: direkt unter Überschrift und Warnungen
+        const calc = panel.querySelector(':scope > .kpc-calc');
+        let at = calc && panel.querySelector(':scope > .kpc-h');
+        if (at) { while (at.nextElementSibling && at.nextElementSibling !== calc && at.nextElementSibling.classList.contains('kpc-warn')) at = at.nextElementSibling; if (at.nextElementSibling !== calc) at.after(calc); }
         onTap = tap || null;
       },
       open() { panel.hidden = false; },
@@ -2235,6 +2257,13 @@ const GM = (() => {
     };
   }
 
+  // Überschrift der Details: „Wert aus 1 Verkauf“ statt „Durchschnitt der letzten 1 Verkäufe“
+  const avgTxt = n => n === 1 ? 'Wert aus 1 Verkauf' : `Durchschnitt der letzten ${n} Verkäufe`;
+  // Links als eine Reihe Knöpfe (statt mehrerer Zeilen)
+  const linkRow = (...rows) => {
+    const as = rows.flat().filter(Boolean).flatMap(d => d.tagName === 'A' ? [d] : [...d.querySelectorAll('a')]);
+    return as.length ? h('div', { class: 'kpc-links' }, as) : null;
+  };
   function footer(extra) {
     return h('div', { class: 'kpc-note' }, extra ? [extra, ' · '] : null, `Kartenpreis-Check ${VERSION}`);
   }
@@ -2587,19 +2616,23 @@ const GM = (() => {
       const over = L.auction && offerVal != null && offerVal > maxHi;
       return {
         total, ok, value,
-        max: [' · ', h('b', null, maxTxt)],
+        // Etikett 1.1 (Nutzer 15.12.: „sieht immer noch sehr gleich aus“): max. Gebot in eigener Zeile, „✓ lohnt“ als Abzeichen
+        max: h('span', { class: 'kpc-act' }, h('b', null, maxTxt), ok ? h('span', { class: 'kpc-ok' }, '✓\u00a0lohnt') : null),
         // unter 20 € mit Cent (Chrome-Test 15.12., Gate to the Games: 6,20–6,62 € stand als „Ankauf bis 6–6 €“), sonst ganze Euro (abgerundet)
         sub: (() => {
           const c = hi < 20, f = x => c ? (Math.floor(x * 100 + 0.5) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.floor(x + 0.005).toLocaleString('de-DE');
           return f(lo) === f(hi) ? `Ankauf bis ${f(hi)}\u00a0€` : `Ankauf bis ${f(lo)}–\u2060${f(hi)}\u00a0€`; // kein Umbruch in der Spanne
         })(),
-        mark: ok ? [' · ', h('span', { class: 'kpc-ok' }, '✓\u00a0lohnt')] : null,
-        panel: [h('div', { class: 'kpc-buy' }, h('b', null, 'Ankauf: '), `bis ${fmt(lo)} – ${fmt(hi)} (${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert)`),
-          showMax ? h('div', { class: 'kpc-buy' }, h('b', null, `Max. ${word}: `), `${fmt(maxHi)} (für ${ANKAUF[0] * 100} %: ${fmt(maxLo)})`) : null,
+        mark: null,
+        // Rechnung als Kasten oben in den Details: max. Gebot, Ankauf-Grenze, Angebot im Vergleich
+        panel: [h('div', { class: 'kpc-calc' }, h('table', null,
+          showMax ? h('tr', null, h('td', null, `Max. ${word}`), h('td', null, h('b', null, fmt(maxHi)), h('div', { class: 'kpc-why' }, `bei ${ANKAUF[0] * 100} %: ${fmt(maxLo)}`))) : null,
+          h('tr', null, h('td', null, 'Ankauf bis'), h('td', null, `${fmt(lo)} – ${fmt(hi)}`, h('div', null, `${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert`))),
+          total != null ? h('tr', { class: 'kpc-total' }, h('td', null, what.replace(' + ', '\n+ ')), h('td', null, fmt(total), h('div', null, `${Math.round(total / value * 100)} % vom Marktwert `,
+            ok ? h('span', { class: 'kpc-ok' }, '✓\u00a0lohnt') : h('b', { class: 'kpc-over' }, 'zu teuer')))) : null),
           showMax ? h('div', { class: 'kpc-note' }, shipVal == null
             ? `${word}${withFee ? ' + Käuferschutz' : ''} höchstens ${fmt(hi)}, davon geht noch der Versand ab (nicht bekannt).`
-            : `${word}${extra.length ? ' mit ' + extra.join(' und ') : ''} ergibt höchstens ${fmt(hi)} (${ANKAUF[1] * 100} % vom Marktwert).${over ? ' Das aktuelle Gebot liegt schon darüber.' : ''}`) : null,
-          total != null ? h('div', { class: 'kpc-note kpc-total' }, `${what}: ${fmt(total)} = ${Math.round(total / value * 100)} % vom Marktwert → ${ok ? 'lohnt für den Ankauf ✓' : 'über der Ankauf-Grenze'}`) : null],
+            : `${word}${extra.length ? ' mit ' + extra.join(' und ') : ''} ergibt höchstens ${fmt(hi)} (${ANKAUF[1] * 100} % vom Marktwert).${over ? ' Das aktuelle Gebot liegt schon darüber.' : ''}`) : null)],
       };
     };
     const sub = parts => { parts = parts.filter(Boolean); return parts.length ? h('span', { class: 'kpc-sub' }, parts.join(' · ')) : null; };
@@ -2878,7 +2911,12 @@ const GM = (() => {
           h('table', { class: 'kpc-sold' }, rows(s.ver.items))) : null);
         // Angebot ohne Kartennummer, gezählt wurden verschiedene Nummern (Chrome-Test 14.12.: Haaland Topps Now #144 und #173)
         const mixedNote = m => m ? h('div', { class: 'kpc-note' }, `Im Angebot steht keine Kartennummer, die gezählten Verkäufe sind verschiedene Karten (${m.join(', ')}). Der Wert ist deshalb nur grob: die Nummer auf den Bildern prüfen.`) : null;
-        const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'));
+        // Cardmarket auch bei Slabs (Nutzer 15.12.: „Hab keinen Cardmarket Link“): Preis der ungegradeten Karte zum Vergleich
+        const pm = r.pokemon && r.pokemon.ok && r.pokemon.card ? r.pokemon : null;
+        const cmSlab = !p.grading ? null : p.game === 'pokemon' && pm
+          ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${pm.card.localId}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
+          : p.game === 'onepiece' && p.opCode ? h('a', { href: cmSearchUrl('onepiece', p.opCode), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)') : null;
+        const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'), cmSlab);
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
         const openSet = (...a) => { ui.set(...a); if (open) ui.open(); };
         // Stand der gespeicherten Werte + frisch laden (Werte bleiben 5 Tage gespeichert)
@@ -2911,7 +2949,7 @@ const GM = (() => {
           return openSet(colorFor(v, b, few, u.mixed),
             [`${label} · `, h('b', null, `130point ${fmtP(u.value)}`), ` (${u.n})`, agree ? ` · SCP ${fmtP(m.eur)} ✓` : apart ? ` · ⚠ SCP ${fmtP(m.eur)} (${dTxt})` : '', u.forced ? ' · von Hand' : '', u.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
               sub([sellerTxt, few ? 'wenig Daten' : null, range, base < u.value ? `gerechnet mit ${fmtP(base)}` : null, u.mixed ? 'Nr. unklar' : null, u.newest ? `neuester ${ago(u.newest)}` : null, pctSub(v), b && b.sub])],
-            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · Durchschnitt der letzten ${u.n} Verkäufe laut 130point${few ? ' (wenig Daten)' : ''}, übernommen am ${new Date(u.at).toLocaleDateString('de-DE')} um ${clock(u.at)}`),
+            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · ${avgTxt(u.n)} laut 130point${few ? ' (wenig Daten)' : ''}, übernommen am ${new Date(u.at).toLocaleDateString('de-DE')} um ${clock(u.at)}`),
               h('div', { class: 'kpc-note' }, `Echte Verkaufspreise, auch bei angenommenen Preisvorschlägen, meist von eBay.com (USA). Dollar umgerechnet mit dem EZB-Kurs${day ? ' vom ' + day : ''}${u.usd ? ` (1 € = ${String(u.usd).replace('.', ',')} $)` : ''}, ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer.`),
               h('div', { class: 'kpc-note' }, `Suche dort: „${u.words}“, ${u.read} Verkäufe gelesen${u.forced ? ', alle von dir übernommen (nicht vom Skript geprüft)' : ''}${u.total > u.n ? `, ${u.total} ${u.forced ? 'gezählt' : 'passende'}, gezählt die ${u.n} neuesten` : ''}.`),
               mixedNote(u.mixed), u.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${u.drop.n} ältere Verkäufe lagen bei ${fmt(u.drop.min)} – ${fmt(u.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null, h('table', { class: 'kpc-sold' }, rows(u.items)),
@@ -2942,7 +2980,7 @@ const GM = (() => {
           return openSet(colorFor(v, b, few, u.mixed),
             [`${label} · `, h('b', null, `eBay USA ${fmtP(u.value)}`), ` (${u.n})`, u.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
               sub([sellerTxt, few ? 'wenig Daten' : null, range, u.mixed ? 'Nr. unklar' : null, u.newest ? `neuester ${ago(u.newest)}` : null, pctSub(v), b && b.sub])],
-            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · Durchschnitt der letzten ${u.n} Verkäufe auf eBay.com (USA)${few ? ' (wenig Daten)' : ''}`),
+            [h('div', { class: 'kpc-h' }, `Keine passenden Verkäufe auf eBay.de · ${avgTxt(u.n)} auf eBay.com (USA)${few ? ' (wenig Daten)' : ''}`),
               h('div', { class: 'kpc-note' }, `Dollar-Preise umgerechnet mit dem EZB-Kurs${day ? ' vom ' + day : ''} (1 € = ${String(u.usd).replace('.', ',')} $). US-Preise ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer. Der europäische Markt kann deutlich abweichen.`),
               u.total > u.n ? h('div', { class: 'kpc-note' }, `${u.total} passende Verkäufe gefunden, gezählt die ${u.n} neuesten.`) : null,
               mixedNote(u.mixed), u.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${u.drop.n} ältere Verkäufe lagen bei ${fmt(u.drop.min)} – ${fmt(u.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null, h('table', { class: 'kpc-sold' }, rows(u.items)),
@@ -3000,21 +3038,24 @@ const GM = (() => {
         // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
         const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
         ui.set(nc ? 'wait' : colorFor(v, b, few, s.mixed),
-          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmtP(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : amb ? ' · ⚠ Nr. fehlt' : '', s.partial ? ' · lädt weiter …' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
-            sub([sellerTxt, few && !nc && !s.partial ? 'wenig Daten' : null, sp && range ? `gezählt ${range}` : range, s.mixed && !amb ? 'Nr. unklar' : amb && amb.counted.length ? `gezählt ${amb.counted.join(', ')}` : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
-          [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
+          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmtP(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : amb ? ' · ⚠ Nr. fehlt' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+            sub([s.partial ? 'lädt weiter …' : null, sellerTxt, few && !nc && !s.partial ? 'wenig Daten' : null, sp && range ? `gezählt ${range}` : range, s.mixed && !amb ? 'Nr. unklar' : amb && amb.counted.length ? `gezählt ${amb.counted.join(', ')}` : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
+          [h('div', { class: 'kpc-h' }, `eBay.de: ${avgTxt(s.n)}${few ? ' (wenig Daten)' : ''}`),
             sp ? h('div', { class: 'kpc-warn' }, `⚠ Preise uneinheitlich: Die letzten ${sp.n} Verkäufe liegen zwischen ${fmt(sp.min)} und ${fmt(sp.max)}, die meisten fallen als Ausreißer heraus. Vermutlich sind verschiedene Versionen dabei, die der Titel nicht nennt (z. B. Red Manga ohne „Red“). Deshalb kein Vergleich und kein max. Gebot: bitte die Verkäufe unten prüfen.`) : null,
             amb ? h('div', { class: 'kpc-warn' }, `⚠ Im Titel steht keine Kartennummer${amb.cand ? `, und in ${amb.sets.join('/')} gibt es mehrere passende Karten (${amb.cand.join(', ')})` : ''}. Gezählt wurden Verkäufe von ${amb.counted.join(', ') || 'Karten ohne Nummer'}. Welche Karte angeboten wird, ist offen: deshalb kein Vergleich und kein max. Gebot. Nummer auf den Bildern prüfen.`) : null,
-            s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
-            few && !nc && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
-            r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             s.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${s.drop.n} ältere Verkäufe lagen bei ${fmt(s.drop.min)} – ${fmt(s.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null,
+            b && b.panel,
+            few && !nc && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
+            h('div', { class: 'kpc-sec' }, 'Verkäufe'),
+            h('table', { class: 'kpc-sold' }, list), verBox(),
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
-            amb ? null : mixedNote(s.mixed), h('table', { class: 'kpc-sold' }, list), verBox(),
-            ...shipNote, b && b.panel,
+            amb ? null : mixedNote(s.mixed),
+            s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
+            r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
+            ...shipNote,
             r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
               + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,
-            certEl(), links, stand, footer(`Suche „${s.query}“`)]);
+            linkRow(certEl(), links), stand, footer(`Suche „${s.query}“`)]);
         if (open) ui.open();
       };
       // schon geladene Werte (5 Tage gespeichert) sofort zeigen, ohne eBay zu fragen; fehlt nur der Ersatzwert, wird er nachgeladen

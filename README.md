@@ -14,9 +14,14 @@ Für **Pokémon**, **One Piece** und **Topps**, ungegradet (RAW) und als Slab. K
 Unter jedem erkannten Angebot steht ein Etikett, z. B. für eine PSA-10-Auktion:
 
 ```
-PSA 10 · eBay 193 € (5) · max. Gebot 147 € · ✓ lohnt
+PSA 10 · eBay 193 € (5)
+max. Gebot 147 €  [✓ lohnt]
 179–220 € · neuester vor 4 Tagen · −48 % (Gebot) · Ankauf bis 144–154 €
 ```
+
+Farbiger Streifen links = Bewertung (grün, hellgrün, gelb, rot, grau). Antippen öffnet die Details: oben die Rechnung
+(max. Gebot, Ankauf-Grenze, Angebot in % vom Marktwert), dann die gezählten Verkäufe, Hinweise und Links als Knöpfe
+(Cardmarket, bei Slabs „Cardmarket (ohne Note)“, eBay, Zertifikat).
 
 - **Marktwert:** Pokémon RAW von Cardmarket über [TCGdex](https://tcgdex.dev) (Trend, Ø 30/7 Tage, ab-Preis; Karten auf
   DE/EN/JP), One Piece RAW aus der offiziellen Cardmarket-Preisliste (täglich), Slabs (PSA, CGC, BGS, AOG …), Topps und
@@ -25,7 +30,7 @@ PSA 10 · eBay 193 € (5) · max. Gebot 147 € · ✓ lohnt
 - **max. Gebot / max. Preis:** so viel darf man höchstens bieten oder zahlen, damit Preis + Versand (Vinted: + Käuferschutz,
   Ausland: + Einfuhr) unter 80 % des Marktwerts bleiben. **✓ lohnt**, wenn das Angebot darunter liegt; **Ankauf bis**
   = 75–80 % des Marktwerts.
-- **Zweite Zeile:** Sicherheit des Werts (wenig Daten, Spanne, Alter des neuesten Verkaufs) und Abstand zum Angebot.
+- **Kleine Zeile:** Sicherheit des Werts (wenig Daten, Spanne, Alter des neuesten Verkaufs) und Abstand zum Angebot.
 - **Farbe:** grün mehr als 10 % unter Markt (mit Versand „✓ lohnt“), hellgrün lohnt bei nur 1–2 Verkäufen, gelb ±10 %,
   rot darüber, grau nur Information (z. B. ⚠ Preise uneinheitlich, andere Sprache), gestrichelt orange Ersatzwert.
 - **Antippen** öffnet die Details: gezählte und nicht gezählte Verkäufe mit Grund, Verkäufe anderer Versionen
