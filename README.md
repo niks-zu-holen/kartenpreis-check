@@ -83,6 +83,19 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.19 (15.12., Nutzer vor D: „One Piece … falsche Zuordnung, weil es sie in mehreren Varianten mit der selben Nummer gibt …
+nicht nur diese Beispiele, sondern One Piece global“):
+- Beispiele iPhone: „Romance Dawn OP01-024 PSA 10 Japanese“ zählte PRB-01-Nachdrucke („Premium The Best“, „SR-P … The Best“) mit;
+  „Ace OP13-119 (Super Alternate Art)“ zählte Wanted-Poster- und Alt-Art-Verkäufe (130–394 €; SAA roh ~1.000 €).
+- `p.variant`: neu `red` (Red Super Alternate Art / Red Manga / Red Comic), `manga` auch „Super Alternate Art“, „SAA“, „Comic Parallel“,
+  `alt` auch „SR-P“, „SEC-P“; `prb` (null / 0 ohne Nummer / 1, 2). `opVariant`: red, manga, wanted, sp, tr, alt, normal (Wanted bisher
+  nicht unterschieden). „Wanted SP“ passt zu beiden. Filter: PRB nur zu PRB, `OP_SIGN` (signiert) nur unter sich.
+- eBay-Suche mit dem Versionswort des Angebots („super“, „red“, „wanted“, „prb“/„best“).
+- Cardmarket: `prepareOnePiece` erkennt die PRB-Sets (≥150 Karten, ≥10 Präfixe, ≥75 % in 45 Tagen angelegt, JP/EN-Paare über gleiche
+  Codes) → `op.prb` = PRB-01 5804/5805, PRB-02 6233/6242. PRB-Angebote nehmen das PRB-Set als Heimat; Wanted Poster ab OP13 liegt im
+  eigenen Set (3. Version und höher); „Super Alternate Art“ zeigt die Spanne der Sonderversionen statt des Parallel-Preises.
+- Tests: 36 neue Prüfungen in `tools/test_verkauf.js` (310 richtig).
+
 Seit v0.9.16–0.9.18 (15.12., Gesamttest vor 1.0, Teil C „Tempo/Datenmenge“, Nutzer: weiter mit C):
 - C10 Zwischenwert: `soldValue(r, cacheOnly, fresh, onPartial)` meldet nach der 1. Suche einen Wert (`partial: true`), wenn die 2. Suche
   wirklich bei eBay fragt und schon Verkäufe zählen; Etikett „lädt weiter …“, Hinweis in den Details. Testseite `test/sch/zwischenwert.html`:

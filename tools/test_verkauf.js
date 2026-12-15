@@ -50,6 +50,65 @@ const FAELLE = [
     ['Elevoltek VSTAR Universe Japanisch PSA 10', true],
     ['Electivire VSTAR Universe Japanese PSA 9', false],
   ]],
+  // iPhone 15.12.: Versionen mit derselben Nummer. Romance Dawn OP01-024 bekam PRB-01-Nachdrucke („The Best“, „SR-P“)
+  ['Romance Dawn OP01-024 PSA 10 Gem Mint Japanese #858d', 'onepiece', [
+    ['One Piece Card Monkey D. Luffy OP01-024 PRB-01 Premium The Best PSA 10', false],
+    ['PSA 10 Monkey D Luffy SR-P OP01-024 One Piece Card The Best Japanese', false],
+    ['One Piece JCC 2022 Romance Dawn JP Monkey D. Luffy OP01-024 PSA 10', true],
+    ['One Piece Monkey D Luffy OP01-024 Parallel Japanese PSA 10', false],
+  ]],
+  ['Monkey D Luffy OP01-024 PRB-01 The Best Japanese PSA 10', 'onepiece', [
+    ['One Piece Card Monkey D. Luffy OP01-024 PRB-01 Premium The Best Japanese PSA 10', true],
+    ['One Piece JCC 2022 Romance Dawn JP Monkey D. Luffy OP01-024 PSA 10', false],
+    ['Monkey D Luffy OP01-024 PRB-02 Japanese PSA 10', false],
+  ]],
+  // iPhone 15.12.: Ace OP13-119 „Super Alternate Art“ bekam Wanted-Poster- und Alt-Art-Verkäufe (130–394 €)
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'onepiece', [
+    ['One Piece CCG OP13 Portgas.D.Ace Wanted Alt Art OP13-119 PSA 10', false],
+    ['PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', false],
+    ['PORTGAS D. ACE ONE PIECE CARRYING ON HIS WILL OP13-119 ALT ART FOIL PSA 10', false],
+    ['2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', false],
+    ['2025 One Piece Carrying On His Will Portgas D Ace Wanted Alt Art OP13-119 PSA 10', false],
+    ['PORTGAS D ACE ONE PIECE ALTERNATE ART EN OP13-119 2025 PSA 10', false],
+    ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 10', true],
+    ['One Piece Portgas D Ace OP13-119 Manga Super Parallel PSA 10 English', true],
+    ['Portgas.D.Ace (119) (Red Super Alternate Art) OP13-119 PSA 10', false],
+  ]],
+  ['2025 One Piece Portgas D Ace Wanted Poster OP13-119 PSA 10', 'onepiece', [
+    ['2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', true],
+    ['One Piece CCG OP13 Portgas.D.Ace Wanted Alt Art OP13-119 PSA 10', true],
+    ['PORTGAS D ACE ONE PIECE ALTERNATE ART EN OP13-119 2025 PSA 10', false],
+    ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 10', false],
+  ]],
+  ['PORTGAS D ACE ONE PIECE ALTERNATE ART EN OP13-119 2025 PSA 10', 'onepiece', [
+    ['PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', true],
+    ['2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', false],
+    ['Portgas D. Ace Red Manga OP13-119 PSA 10', false],
+    ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 10', false],
+  ]],
+  ['Portgas D. Ace Red Super Alternate Art OP13-119 PSA 10', 'onepiece', [
+    ['Portgas D. Ace OP13-119 Red Manga PSA 10', true],
+    ['Portgas.D.Ace (119) (Alternate Art) (Manga) (Red Parallel) PSA 10 OP13-119', true],
+    ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 10', false],
+  ]],
+  // ältere Wanted-Poster = Bandai „SP CARD“ (15.12.); signierte Karten sind eigene Karten
+  ['One Piece TCG Kaido OP03 Wanted SP ST04-003 Japanese PSA 10', 'onepiece', [
+    ['Kaido ST04-003 SP Japanese PSA 10', true],
+    ['Kaido ST04-003 Wanted Poster Japanese PSA 10', true],
+    ['Kaido ST04-003 Japanese PSA 10', false],
+  ]],
+  ['Kaido ST04-003 Wanted Japanese PSA 10', 'onepiece', [
+    ['Kaido ST04-003 SP Japanese PSA 10', false],
+    ['Kaido ST04-003 Wanted SP Japanese PSA 10', true],
+  ]],
+  ['Monkey D Luffy OP01-003 Leader Red Parallel PSA 10', 'onepiece', [
+    ['Monkey D Luffy OP01-003 Leader Parallel PSA 10', true],
+    ['Monkey D Luffy OP01-003 Leader Red Manga PSA 10', false],
+  ]],
+  ['Monkey D Luffy OP05-119 Manga PSA 10', 'onepiece', [
+    ['Monkey D Luffy OP05-119 Manga Signed PSA 10', false],
+    ['Monkey D Luffy OP05-119 Manga Rare PSA 10', true],
+  ]],
   // One Piece: anderes Spiel mit gleicher Nummer zählt nicht; Varianten nur unter sich (14.12.)
   ['Monkey D. Luffy OP01-120 PSA 10', 'onepiece', [
     ['One Piece Monkey D. Luffy OP01-120 Romance Dawn PSA 10', true],

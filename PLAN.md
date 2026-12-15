@@ -205,6 +205,8 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    „Seit v0.9.11–0.9.12“.
    v0.9.13–0.9.15 (Nutzer 15.12.: weiter mit B „fehlende Etiketten“): B7–B9 erledigt, siehe README „Seit v0.9.13–0.9.15“.
    v0.9.16–0.9.18 (Nutzer 15.12.: „weiter mit C“): C10 + C11 erledigt, siehe README „Seit v0.9.16–0.9.18“.
+   v0.9.19 (Nutzer 15.12., vor D): One-Piece-Versionen mit derselben Nummer global getrennt, siehe README „Seit v0.9.19“.
+   Danach: D gemeinsam neu planen (Nutzer: „danach können wir gerne D nochmal planen“).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)

@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 0.9.18 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.19 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.9.18
+// @version      0.9.19
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -95,7 +95,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.9.18 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.19 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -376,9 +376,19 @@ const GM = (() => {
       else { const pm = /\bp\s?-\s?(\d{3})\b/.exec(n); if (pm) p.opCode = `P-${pm[1]}`; else { p.opCode = opSplit(n); p.opSplit = !!p.opCode; } }
       const codes = [...n.matchAll(/\b(?:(?:op|st|eb|prb)\s?-?\d{2}|p)\s?-\s?\d{3}(?=[a-z]?\b)/g)].map(x => x[0].replace(/\s/g, ''));
       if (new Set(codes).size > 1 && !/\d{3}\/\d{3}/.test(n)) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'mehrere Kartencodes ' + [...new Set(codes)].join(', ').toUpperCase(); }
+      // Versionen mit derselben Nummer (iPhone 15.12.: „Ace OP13-119 Super Alternate Art“ bekam Wanted-Poster- und Alt-Art-Verkäufe,
+      // „Romance Dawn OP01-024“ bekam PRB-01-Nachdrucke „The Best“). Englische Namen wie bei TCGplayer: Alternate Art = Parallel,
+      // Super Alternate Art = Manga / Super Parallel, Red Super Alternate Art = Red Manga, Wanted Poster = eigene Version
+      // „Red Parallel“ nur mit Manga/Super/Comic im Titel (rote Leader-Karten: „Luffy Leader Red Parallel“)
+      const red = /\bred\s*(?:super\s*(?:alt\w*|parallel|aa)|manga|comic|saa)\b/.test(n) || (/\bred\s*parallel\b/.test(n) && /\b(?:manga|super|comic)\b/.test(n));
+      const prbNo = /\bprb\s*-?\s*0?([1-9])\b/.exec(n);
       p.variant = {
-        manga: /\bmanga\b|super\s*parallel|\bsp\s*manga|\bred\s*super/.test(n),
-        alt: /\b(alt\s*[-.]?\s*art|alternat\w*\s*art|aa|parallel)\b/.test(n), // auch „Alt.Art“ (Chrome-Test 14.12.)
+        red,
+        manga: red || /\bmanga\b|\bsuper\s*(?:parallel|alt\w*|aa)\b|\bsaa\b|\bcomic\s*parallel\b|\bsp\s*manga/.test(n),
+        // auch „Alt.Art“ (Chrome-Test 14.12.) und japanische Kürzel „SR-P“, „SEC-P“ (= Parallel)
+        alt: /\b(alt\s*[-.]?\s*art|alternat\w*\s*art|aa|parallel)\b|\b(?:sr|sec|uc|r|l|c)-p\b|\b(?:srp|secp)\b/.test(n),
+        // Nachdruck im Premium Booster „The Best“ (PRB-01, PRB-02): null = keiner, 0 = ohne Nummer
+        prb: prbNo ? +prbNo[1] : /\bpremium\s*booster\b|\bthe\s*best\b/.test(n) ? (/\bvol(?:ume)?\.?\s*2\b/.test(n) ? 2 : 0) : null,
         sp: /\bsp\b|\bspecial\b/.test(n),
         wanted: /\bwanted\b/.test(n),
         tr: /\b(treasure\s*rare|tr)\b/.test(n),
@@ -785,9 +795,10 @@ const GM = (() => {
       const m = re.exec(p.name);
       if (!m) continue;
       const code = m[1], prefix = code.split('-')[0];
-      const e = exp.get(p.idExpansion) || { id: p.idExpansion, pre: {}, first: '9999', n: 0 };
+      const e = exp.get(p.idExpansion) || { id: p.idExpansion, pre: {}, first: '9999', n: 0, dates: [], codes: new Set() };
       e.pre[prefix] = (e.pre[prefix] || 0) + 1; e.n++;
       if (p.dateAdded && p.dateAdded > '1000' && p.dateAdded < e.first) e.first = p.dateAdded;
+      if (p.dateAdded) e.dates.push(p.dateAdded); e.codes.add(code);
       exp.set(p.idExpansion, e);
       const g = price.get(p.idProduct) || {};
       if (!codes.has(code)) codes.set(code, []);
@@ -803,9 +814,22 @@ const GM = (() => {
       home.get(pre).push(e);
     }
     for (const list of home.values()) list.sort((a, b) => a.first.localeCompare(b.first));
+    // Premium Booster „The Best“ (PRB-01, PRB-02 …): Nachdrucke aus vielen Sets, fast alle Karten auf einmal angelegt (Promo-Sammlungen
+    // wachsen über Jahre). JP- und EN-Ausgabe enthalten dieselben Codes; das früher angelegte Set ist die japanische Ausgabe
+    // (Abgleich 15.12.: PRB-01 JP 30.07.2024 / EN 07.11.2024, PRB-02 JP 27.07.2025 / EN 01.10.2025)
+    const day = t => Date.parse(String(t).slice(0, 10)) || 0;
+    const prbExp = [...exp.values()].filter(e => e.n >= 150 && Object.keys(e.pre).length >= 10 && Math.max(...Object.values(e.pre)) / e.n < 0.6
+      && e.dates.filter(t => day(t) - day(e.first) <= 45 * 864e5).length / e.n >= 0.75).sort((a, b) => a.first.localeCompare(b.first));
+    const gens = [];
+    for (const e of prbExp) {
+      const g = gens.find(x => { const c = x[0].codes; let k = 0; for (const t of e.codes) if (c.has(t)) k++; return k / Math.min(c.size, e.codes.size) >= 0.7; });
+      if (g) g.push(e); else gens.push([e]);
+    }
+    const prb = gens.map((g, i) => ({ no: i + 1, ja: g[0].id, en: g[1] ? g[1].id : null }));
+    for (const e of exp.values()) { delete e.dates; delete e.codes; }
     const names = new Set();
     for (const list of codes.values()) for (const x of list) for (const t of opNameWords(x.name)) names.add(t);
-    return { codes, home, exp, names };
+    return { codes, home, exp, names, prb };
   }
   // Wörter eines Kartennamens („Monkey.D.Luffy“ → monkey, luffy); ohne Wörter, die auch in Set-Namen und Titeln allgemein vorkommen
   const OP_NAME_STOP = new Set(('one piece game art special gem all super don ice time dawn will haki two day captain card cards rare alt parallel manga ' +
@@ -848,9 +872,24 @@ const GM = (() => {
     const late = OP_JP_LATE[pre];
     if (late && homes.length >= 2 && homes.some(e => e.id === late)) { jaExp = late; enExp = homes.find(e => e.id !== late).id; }
     const want = p.lang === 'ja' ? 'ja' : 'en';
+    // PRB-Nachdruck (iPhone 15.12.): Preise aus dem PRB-Set statt aus dem Original-Set (PRB-01 Shanks OP01-120 Alt Art 5–18 €,
+    // Original-Parallel 69 €)
+    const pv = p.variant || {};
+    let prbTag = null;
+    if (pv.prb != null && !/^PRB/.test(pre) && op.prb) {
+      const gs = op.prb.filter(g => all.some(x => x.exp === g.ja || x.exp === g.en) && (!pv.prb || g.no === pv.prb));
+      if (gs.length !== 1) {
+        const xs = all.filter(x => gs.some(g => x.exp === g.ja || x.exp === g.en) && x.trend != null);
+        if (!xs.length) return { ok: false, reason: `${p.opCode} als PRB-Nachdruck nicht im Cardmarket-Katalog` };
+        const r = [Math.min(...xs.map(x => x.trend)), Math.max(...xs.map(x => x.trend))];
+        return { ok: true, unsure: true, code: p.opCode, name: xs[0].name, lang: want, assumedLang: !p.lang, chosen: null, rangeOnly: r,
+          rangeLabel: 'PRB-Nachdruck (Ausgabe unklar)', versions: [], otherPrints: 0, otherRange: null };
+      }
+      jaExp = gs[0].ja; enExp = gs[0].en || gs[0].ja; prbTag = `PRB-0${gs[0].no}`;
+    }
     const homeExp = want === 'ja' ? (jaExp || enExp) : enExp;
     // Versionen im Heimat-Set nach Preis: günstigste = Normal, dann Parallel, Rest = Sonderversionen
-    const label = i => ['Normal', 'Parallel / Alt Art'][i] || 'Sonderversion (Manga, Red Super …)';
+    const label = i => (prbTag ? prbTag + ' ' : '') + (['Normal', 'Parallel / Alt Art'][i] || 'Sonderversion (Manga, Red Super …)');
     // ohne Preis nicht mitzählen (Chrome-Test 14.12.: Luffy PRB02-005 „CM – Parallel“ = Version ohne Preis gewählt)
     const inHome = all.filter(x => x.exp === homeExp && x.trend != null)
       .sort((a, b) => a.trend - b.trend).map((x, i) => ({ ...x, label: label(i) }));
@@ -859,16 +898,18 @@ const GM = (() => {
     const range = xs => priced(xs).length ? [Math.min(...priced(xs).map(x => x.trend)), Math.max(...priced(xs).map(x => x.trend))] : null;
     const v = p.variant || {};
     let chosen = null, unsure = false, rangeOnly = null, rangeLabel = null;
-    if (v.sp || v.wanted || v.tr || v.gold || v.anniv) {
+    const anniv = v.anniv && v.prb == null; // „Reprint“ im PRB-Titel: das PRB-Set ist schon gewählt
+    if (v.sp || v.wanted || v.tr || v.gold || anniv) {
       // SP-/Wanted-/TR-Drucke liegen in späteren Sets und tragen denselben Namen → nur Spanne ehrlich zeigen. Neuere Sets (OP17)
       // führen sie als 3. Version im eigenen Set. Sonderdrucke kosten mehr als das normale Alt Art: billigere Drucke sind Nachdrucke
       // (Chrome-Test 14.12.: Newgate OP17-005 „Special“ zeigte 0,17 – 700 €)
       let pool = priced(others);
-      if (!pool.length) pool = inHome.slice(2);
+      // im eigenen Set: Wanted Poster ab OP13 (iPhone 15.12.: Ace OP13-119) und Sonderdrucke im PRB-Set
+      if (!pool.length || prbTag || (v.wanted && inHome.length >= 3)) pool = inHome.slice(2);
       const par = inHome[1] && inHome[1].trend;
       if (par && pool.some(x => x.trend > par)) pool = pool.filter(x => x.trend > par);
-      const lab = v.anniv && !(v.sp || v.wanted || v.tr || v.gold) ? 'Jubiläum / Nachdruck' : 'SP / Sonderdruck';
-      if (v.anniv && !(v.sp || v.wanted || v.tr || v.gold)) pool = priced(others); // Nachdrucke: keine Preis-Untergrenze
+      const lab = anniv && !(v.sp || v.wanted || v.tr || v.gold) ? 'Jubiläum / Nachdruck' : 'SP / Sonderdruck';
+      if (anniv && !(v.sp || v.wanted || v.tr || v.gold)) pool = priced(others); // Nachdrucke: keine Preis-Untergrenze
       if (pool.length === 1) chosen = { ...pool[0], label: lab };
       else if (pool.length > 1) { rangeOnly = range(pool); rangeLabel = lab; }
     }
@@ -1055,8 +1096,10 @@ const GM = (() => {
     }
     if (p.game === 'onepiece' && p.opCode) {
       const v = p.variant || {};
-      const extra = v.manga ? 'manga' : v.alt ? 'alt art' : v.sp ? 'sp' : '';
-      return [...new Set([J([p.opCode, extra, gradeTxt]), J([p.opCode, gradeTxt])])];
+      const extra = v.red ? 'red' : v.manga ? (/\bsuper\b/.test(p.n) && !/\bmanga\b/.test(p.n) ? 'super' : 'manga') : v.wanted ? 'wanted'
+        : v.sp ? 'sp' : v.alt ? 'alt art' : '';
+      const prbWord = v.prb == null || /^PRB/.test(p.opCode) ? '' : /\bprb\b|\bprb\s*-?\s*0?\d\b/.test(p.n) ? 'prb' : 'best';
+      return [...new Set([J([p.opCode, prbWord, extra, gradeTxt]), J([p.opCode, gradeTxt])])];
     }
     if (p.game === 'topps') {
       const t = toppsParts(p);
@@ -1114,7 +1157,8 @@ const GM = (() => {
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/];
-  const opVariant = q => { const v = q.variant || {}; return v.manga ? 'manga' : v.sp ? 'sp' : v.tr ? 'tr' : v.alt ? 'alt' : 'normal'; };
+  const OP_SIGN = /\b(?:signed|signature|signiert\w*|autogramm\w*|autograph\w*)\b/;
+  const opVariant = q => { const v = q.variant || {}; return v.red ? 'red' : v.manga ? 'manga' : v.wanted ? 'wanted' : v.sp ? 'sp' : v.tr ? 'tr' : v.alt ? 'alt' : 'normal'; };
   // japanische Set-Kürzel „sv1S“, „s12a“, „sm11b“, „m2a“ (ohne „SV9/SV94“ = Shiny-Vault-Nummer)
   const jpCodes = n => new Set([...n.matchAll(/(?:^|[^a-z0-9])((?:sv|sm|xy|bw|s|m)(?:1[0-2]|\d)[a-z]?)(?![a-z0-9\/])/g)].map(m => m[1]));
   // Name ohne Katalogtreffer (Trainer, Lücken im JP-Katalog): die ersten beiden Wörter, die kein Seltenheits-, Set-, Sprach-
@@ -1186,7 +1230,17 @@ const GM = (() => {
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode) return false;
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
-      if (p.game === 'onepiece' && opVariant(q) !== opVariant(p)) return false;
+      if (p.game === 'onepiece' && opVariant(q) !== opVariant(p)) {
+        // ältere Wanted-Poster heißen bei Bandai „SP CARD“: „Wanted SP“ passt zu „SP“ und zu „Wanted“, „Wanted“ allein nicht zu „SP“ allein
+        const both = x => x.variant && x.variant.sp && x.variant.wanted;
+        if (!([opVariant(q), opVariant(p)].every(c => c === 'sp' || c === 'wanted') && (both(p) || both(q)))) return false;
+      }
+      // PRB-Nachdruck nur zu PRB-Nachdruck (gleiche Nummer, wenn beide eine nennen); signierte Karten nur unter sich
+      if (p.game === 'onepiece') {
+        if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) return false;
+        const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
+        if ((a == null) !== (b == null) || (a && b && a !== b)) return false;
+      }
       if (p.game === 'pokemon' && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || (!(p.firstEd && q.firstEd) && SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n)))) return false; // 1st Edition Base Set ist immer Shadowless
       // gestempelt, Prerelease, Staff, Box-Topper/Jumbo, Fehldruck: eigene Karten mit eigenem Preis (iPhone 15.12.: Bisasam 133/132
       // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
@@ -1490,7 +1544,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.9.18';
+  const VERSION = 'v0.9.19';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
