@@ -3,6 +3,10 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.1.1 (15.12.)
+
+- Gleicher Stand wie 1.1.0 (Rechnung zweispaltig), nur höhere Nummer, damit die Chrome-Erweiterung den letzten Stand lädt.
+
 ## 1.1.0 (15.12., iPhone-Foto Mega Meganium: „Hab keinen Cardmarket Link oder so sieht immer noch sehr gleich aus“)
 
 - Neues Aussehen, deutlich sichtbar: Etikett mit farbigem Streifen links, Marktwert groß, **max. Gebot/Preis in eigener
