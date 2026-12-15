@@ -3,6 +3,36 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.3.1 (15.12., finaler Funktionsumfang; 1.3.0 war ein interner Zwischenstand)
+
+**PriceCharting** (Nutzer 15.12.: „mit dem Klick direkt auf die richtige Karte … und auch auf die richtige Variante“)
+- Pokémon- und One-Piece-Slabs (englisch, japanisch; deutsche Karten führt PriceCharting nicht): bei wenigen eBay.de-Verkäufen
+  steht **„PriceCharting: Preis übernehmen ▸“** in den Details, vor 130point. Ein Antippen öffnet PriceCharting, das
+  Skript wählt Karte und Variante selbst (gleiche Regeln wie für eBay-Verkäufe: Name, Nummer, Set, Sprache, Variante in
+  eckigen Klammern), öffnet sie, liest den Preis für die Note, rechnet in Euro um und springt zurück. 5 Tage gespeichert,
+  danach führt der Link direkt zur Kartenseite. Abgleich mit eBay.de wie bei 130point/SportsCardsPro („PC 98 € ✓“ /
+  „⚠ PC 1.610 € (+140 %)“); wenig Handel dort („1 sale per month“) bestätigt nicht.
+- Kein Preis für die Note: „Kein Preis für PSA 10, zurück“ (Details: „PriceCharting geprüft: kein Preis für PSA 10,
+  vorhanden: Ungraded: 19 $“); keine Karte: „Karte nicht gefunden“. Beides wird 5 Tage gemerkt.
+- Mehrere passende Karten: Vorrang hat die Variante, deren Wörter im Angebot stehen („Crobat 14/95 League Promo Crosshatch“
+  → „Crobat [Crosshatch League] #14“, nicht zusätzlich „Crobat #14“; gilt auch für SportsCardsPro).
+- „Mirror (Holo)“ = japanische Reverse-Variante (PriceCharting „[Mirror Holo]“, eBay.com).
+- Live getestet (Chrome): Mega Meganium 018/742 JP Reverse → „[Mirror Holo] #18“ (dort kein PSA-10-Preis), Kaido
+  ST04-003 Wanted JP → „Kaido [Wanted] ST04-003“ PSA 10 105 $, Crobat 14/95 Crosshatch League EN → PSA 10 1.731 $.
+
+**Abstand bis 25 %** gilt jetzt so, wie er angezeigt wird (Prozent vom eBay.de-Wert). Vorher: „−22 %“ stand als „mehr als
+25 % daneben“, weil vom niedrigeren Wert aus gerechnet wurde (+29 %).
+
+**Stichprobe Slabs (Chrome, eBay.de-Suchlisten Pokémon/One Piece/Topps PSA 10, 15 Karten)** – Korrekturen:
+- „Squirtle PSA 10 Base Set 2“ ohne Nummer zählte Squirtle-Promos (151 Poster, First Partner, MEP): ohne Set-Namen und
+  ohne passende Nummer zählt ein Verkauf nicht mehr; „Base Set 2“ gilt nicht zusätzlich als „Base Set“.
+- „Crobat 14/95“ zählte „Pop 14 - PSA 10 Crobat #6 Sun & Moon“: „Pop 14“ ist keine Kartennummer, und eine genannte
+  Nummer („#6“) muss die eigene sein.
+- One Piece: „2nd Anni Set“ ist die 2nd-Anniversary-Ausgabe (Teach OP09-081); ein Verkauf mit anderem Set-Namen
+  („A Fist of Divine Speed“ = OP11 bei EB01-057) ist ein Nachdruck/SP und zählt nicht.
+- Ohne Befund: Venusaur Celebrations, Pikachu Black Star #27, Jirachi ex 30C, Mega Scrafty M2a, Blastoise EX XY-P,
+  Kaido Wanted, Teach Manga OP09-093, Luffy OP13-001, Wembanyama Cosmic Chrome, Lennart Karl Bowman, Leao Auto /50.
+
 ## 1.2.1 (15.12., Chrome-Test am echten Mega Meganium 018/742 JP)
 
 - 130point hatte zu dieser Karte keine Verkäufe (nur 20 laufende Angebote, auch mit „018/742“ gesucht). Neuer Knopf

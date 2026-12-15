@@ -139,7 +139,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h3>Die Farben</h3>
   <div class="card legend">
     <span class="kp green">grün</span><span>mehr als 10 % unter dem Marktwert und mit Versand „✓ lohnt“</span>
-    <span class="kp lightgreen">hellgrün</span><span>lohnt, aber nur 1–2 Verkäufe („wenig Daten“): Bilder und Verkäufe prüfen, am besten 130point antippen (bestätigt es den Wert, wird die Farbe normal)</span>
+    <span class="kp lightgreen">hellgrün</span><span>lohnt, aber nur 1–2 Verkäufe („wenig Daten“): Bilder und Verkäufe prüfen, am besten PriceCharting oder 130point antippen (bestätigt es den Wert, wird die Farbe normal)</span>
     <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber; auch grün ohne „✓ lohnt“ (Versand zu hoch) und bei „Nr. unklar“ (Topps)</span>
     <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
     <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, Preise uneinheitlich, Nr. fehlt, keine passenden Verkäufe, Startpreis einer Auktion)</span>
@@ -261,9 +261,10 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   </details>
 
   <h3>Wenn eBay.de nur wenige Verkäufe hat</h3>
-  <p>Bei unter 3 passenden Verkäufen oder wenn der neueste älter als 6 Wochen ist, bieten die Details <b>130point: Verkäufe übernehmen ▸</b> an (Topps zusätzlich SportsCardsPro), nur auf Antippen. eBay.de bleibt der Hauptwert, weil du in Europa kaufst und verkaufst; die US-Verkäufe dienen zur Prüfung:</p>
+  <p>Bei unter 3 passenden Verkäufen oder wenn der neueste älter als 6 Wochen ist, bieten die Details US-Preise zum Absichern an, nur auf Antippen: zuerst <b>PriceCharting: Preis übernehmen ▸</b> (Pokémon- und One-Piece-Slabs, englisch oder japanisch), dann <b>130point: Verkäufe übernehmen ▸</b> (Topps: SportsCardsPro statt PriceCharting). eBay.de bleibt der Hauptwert, weil du in Europa kaufst und verkaufst; die US-Werte dienen zur Prüfung:</p>
   <ul>
-    <li><b>Bis 25 % Abstand</b> (zusammen mind. 3 Verkäufe): „130p 92 € ✓“, der Wert gilt als <b>bestätigt</b>. „Wenig Daten“ fällt weg, gerechnet wird mit dem Durchschnitt statt vorsichtig mit dem billigsten Verkauf, die Farbe kann voll grün, gelb oder rot werden.</li>
+    <li><b>Bis 25 % Abstand</b> (in Prozent vom eBay.de-Wert, wie angezeigt) und genug Daten (zusammen mind. 3 Verkäufe, bei PriceCharting/SportsCardsPro reger Handel): „PC 92 € ✓“ oder „130p 92 € ✓“, der Wert gilt als <b>bestätigt</b>. „Wenig Daten“ fällt weg, gerechnet wird mit dem Durchschnitt statt vorsichtig mit dem billigsten Verkauf, die Farbe kann voll grün, gelb oder rot werden.</li>
+    <li><b>Nah dran, aber dort selbst wenig Handel:</b> „PC 97 € ✓“, es bleibt aber bei „wenig Daten“ (vermutlich dieselben wenigen Verkäufe).</li>
     <li><b>Mehr als 25 % Abstand:</b> „⚠ 130p 56 € (−34 %)“. Max. Gebot und Farbe sind vorsichtig mit dem niedrigeren Wert gerechnet („gerechnet mit 56 €“), damit du bei unsicheren Daten nicht zu viel zahlst.</li>
     <li><b>Genug aktuelle eBay.de-Verkäufe:</b> Übernommene US-Werte stehen nur zum Vergleich daneben („130p 55 € (−36 %)“) und ändern nichts.</li>
   </ul>
@@ -275,14 +276,15 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Andere Sprache:</b> Wert derselben Karte in anderen Sprachen, grau als Hinweis.</li>
     <li><b>Ersatzwert:</b> die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10), gestrichelt orange, ohne Vergleich.</li>
     <li><b>Topps:</b> einmal eBay.com (USA) mit denselben Regeln, Dollar mit EZB-Kurs („eBay USA …“, ohne Versand und Zoll nach Europa). Klappt nur angemeldet; weist eBay.com ab, ruhen die USA-Abfragen 24 Stunden. Der Link „Verkäufe auf eBay.com (USA)“ geht immer.</li>
-    <li><b>130point: Verkäufe übernehmen ▸</b> (Slabs aller Spiele) und <b>SportsCardsPro: Preis übernehmen ▸</b> (Topps) in den Details, nur auf Antippen. 130point zeigt auch den echten Preis bei Preisvorschlägen.</li>
+    <li><b>PriceCharting: Preis übernehmen ▸</b> (Pokémon-/One-Piece-Slabs), <b>130point: Verkäufe übernehmen ▸</b> (Slabs aller Spiele) und <b>SportsCardsPro: Preis übernehmen ▸</b> (Topps) in den Details, nur auf Antippen. 130point zeigt auch den echten Preis bei Preisvorschlägen.</li>
   </ul>
   <details>
-    <summary>So funktionieren 130point und SportsCardsPro</summary>
+    <summary>So funktionieren PriceCharting, SportsCardsPro und 130point</summary>
     <ul class="small">
+      <li><b>PriceCharting:</b> Antippen öffnet PriceCharting im selben Tab. Das Skript wählt dort die passende Karte samt Variante (Name, Nummer, Set, Sprache; Varianten stehen in eckigen Klammern, z. B. „[Mirror Holo]“ = japanische Reverse, „[Crosshatch League]“), öffnet sie, liest den Preis für die Note, rechnet ihn in Euro um und springt zurück („PC 98 €“, 5 Tage gespeichert). Danach führt der Link direkt zur Kartenseite. Hat PriceCharting für die Note keinen Preis: „Kein Preis für PSA 10, zurück“, die Details sagen dann z. B. „PriceCharting geprüft: kein Preis für PSA 10, vorhanden: Ungraded: 19 $“. Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Deutsche Karten führt PriceCharting nicht, dort fehlt der Link.</li>
       <li><b>130point:</b> Antippen öffnet 130point im selben Tab, das Skript sucht dort einmal (englischer Name, Nummer bzw. Code, Note; bei japanischen und deutschen Karten mit „japanese“/„german“), prüft die Verkäufe mit denselben Regeln wie auf eBay und springt zurück. Am Etikett steht dann z. B. „130point 87 € (5)“, 5 Tage gespeichert. Passt kein Verkauf, bleibt 130point offen: Suche anpassen, „Trotzdem alle übernehmen“ (Etikett dann „von Hand“) oder „Keine passenden Verkäufe, zurück“ (wird 5 Tage gemerkt, die Details sagen dann „130point geprüft: keine passenden Verkäufe“). Seltene Karten haben dort oft nur laufende Angebote, aber keine Verkäufe.</li>
       <li><b>SportsCardsPro:</b> Das Skript sucht die passende Karte (Jahr, Produkt, Nummer, Parallele, Auflage), liest den Preis für die Note, rechnet ihn in Euro um und springt zurück („SportsCardsPro 12 €“). Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Passt die Karte nicht, übernimmt es nur nach „Trotzdem übernehmen“.</li>
-      <li><b>Beide übernommen:</b> 130point ist der Hauptwert, SportsCardsPro der Vergleich. Bis 25 % Abstand steht „SCP 92 € ✓“ am Etikett, sonst „⚠ SCP 60 € (−31 %)“ und das Skript rechnet vorsichtig mit dem niedrigeren Wert.</li>
+      <li><b>Ohne eBay.de-Verkäufe, beide übernommen:</b> 130point ist der Hauptwert, PriceCharting bzw. SportsCardsPro der Vergleich. Bis 25 % Abstand steht „PC 92 € ✓“ am Etikett, sonst „⚠ PC 60 € (−31 %)“ und das Skript rechnet vorsichtig mit dem niedrigeren Wert.</li>
       <li>Weitere Links in den Details: PSA-Auktionspreise (bei PSA-Slabs, kostenloses PSA-Konto nötig). Jeder übernommene Wert hat in den Details einen Lösch-Knopf. Beim ersten Mal fragt die Userscripts-App, ob das Skript auf der Seite laufen darf: erlauben. Eine Sicherheitsprüfung dort bestätigst du selbst.</li>
     </ul>
   </details>

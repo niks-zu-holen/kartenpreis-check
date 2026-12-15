@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.3.0
+// @version      1.3.1
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.3.0 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.3.1 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -360,7 +360,7 @@
         gold: /\bgold\b/.test(n),
         // Jubiläums-/Nachdruck-Ausgaben liegen in anderen Sets (Chrome-Test 14.12.: „Zoro OP01-001 Leader Alt Art 25th Anniversary“
         // bekam den Wert der normalen EN-Parallel 565,92 € → Grün −93 %)
-        anniv: /\b(?:\d+\s*(?:st|nd|rd|th)\s*anniv\w*|anniversary|jubil\w*|premium\s*card\s*collection|reprint|nachdruck)\b/.test(n),
+        anniv: /\b(?:\d+\s*(?:st|nd|rd|th)\s*anni(?:v\w*)?\b|anniversary|jubil\w*|premium\s*card\s*collection|reprint|nachdruck)\b/.test(n),
       };
     }
     if (game === 'pokemon') {
@@ -531,7 +531,12 @@
       !(sp1 && sets.some(s => { const c = s.k.find(k => normId(k[0]) === normId(x)); return c && sp1.some(t => words(c.slice(1).join(' ')).includes(t)); }));
     // Set-Namen im Titel („Stellarkrone“, „151“, „Paldean Fates“ …)
     const nameSets = new Set();
-    for (const { s, nw } of db.names) if (okGroup(s) && nw.every(x => wset.has(x))) nameSets.add(s);
+    const named = db.names.filter(({ s, nw }) => okGroup(s) && nw.every(x => wset.has(x)));
+    // längerer Set-Name als zusammenhängende Wortfolge im Titel schlägt den kürzeren („Base Set 2“ ist nicht auch „Base Set“,
+    // Chrome-Stichprobe 15.12.: Squirtle Base Set 2 → „Grundset/Base Set 2“ mit #63 und #93)
+    const phrase = ` ${w.join(' ')} `, inTitle = nw => phrase.includes(` ${nw.join(' ')} `);
+    for (const { s, nw } of named)
+      if (!named.some(o => o.s !== s && o.nw.length > nw.length && nw.every(x => o.nw.includes(x)) && inTitle(o.nw))) nameSets.add(s);
     // Set-Kürzel im Titel („sm11b“, „s12a“, „POR“, „PAF“ …)
     const codeHits = [];
     w.forEach((t, i) => {
@@ -1138,8 +1143,20 @@
     [/\bchampion(?:ship)?s?\b/, 'Championship', 'championship'], [/\bfinalist\b/, 'Finalist', 'finalist'], [/\bone\s*piece\s*day\b|\bop\s*day\b/, 'One Piece Day', 'one piece day']];
   // Jubiläumsdrucke („2nd Anniversary“) sind eigene Karten (Gesamttest 15.12.: Teach 2nd Anniversary OP09-081 PSA 10 bekam
   // ST-27-Verkäufe für 24–40 € dazu, nur als Ausreißer aussortiert)
-  const OP_ANNIV = /\b\d+\s*(?:st|nd|rd|th)\s*anniv\w*|\banniversary\b|\bjubil\w*/;
-  const annivNo = n => { const m = /\b(\d+)\s*(?:st|nd|rd|th)\s*anniv/.exec(n); return m ? +m[1] : null; };
+  const OP_ANNIV = /\b\d+\s*(?:st|nd|rd|th)\s*anni(?:v\w*)?\b|\banniversary\b|\bjubil\w*/; // auch „2nd Anni Set“ (Stichprobe 15.12.)
+  const annivNo = n => { const m = /\b(\d+)\s*(?:st|nd|rd|th)\s*anni/.exec(n); return m ? +m[1] : null; };
+  // Englische Set-Namen: nennt ein Verkauf ein anderes Set als das der Kartennummer, ist es ein Nachdruck/SP aus diesem Set
+  // (Chrome-Stichprobe 15.12.: „Shirahoshi EB01-057 Alt Art“ zählte „2025 … A Fist of Divine Speed … Alternate Art“ = SP aus OP11)
+  const OP_SET_NAMES = [['OP01', /\bromance\s*dawn\b/], ['OP02', /\bparamount\s*war\b/], ['OP03', /\bpillars?\s*of\s*strength\b/],
+    ['OP04', /\bkingdoms?\s*of\s*intrigue\b/], ['OP05', /\bawakening\s*of\s*the\s*new\s*era\b/], ['OP06', /\bwings\s*of\s*the\s*captain\b/],
+    ['OP07', /\b500\s*years\s*in\s*the\s*future\b/], ['OP08', /\btwo\s*legends\b/], ['OP09', /\bemperors\s*in\s*the\s*new\s*world\b/],
+    ['OP10', /\broyal\s*blood\b/], ['OP11', /\bfist\s*of\s*divine\s*speed\b/], ['OP12', /\blegacy\s*of\s*the\s*master\b/],
+    ['OP13', /\bcarrying\s*on\s*his\s*will\b/], ['EB01', /\bmemorial\s*collection\b/], ['EB02', /\banime\s*25th\s*collection\b/]];
+  const opNamedSets = n => OP_SET_NAMES.filter(([, re]) => re.test(n)).map(x => x[0]);
+  const opOwnSets = p => { // Set aus dem Kartencode (auch „OP01-120“ ohne Katalog), Set-Kürzeln und Set-Namen im Titel
+    const m = /^([a-z]+)-?(\d{2})/i.exec(p.opCode || '');
+    return new Set([m ? m[1].toUpperCase() + m[2] : null, ...[...p.n.matchAll(/\b(op|eb|st|prb)\s?-?(\d{2})\b/g)].map(x => x[1].toUpperCase() + x[2]), ...opNamedSets(p.n)].filter(Boolean));
+  };
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/];
@@ -1157,6 +1174,8 @@
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push('Turnier-/Pre-Release-Druck');
+      const qs = opNamedSets(q.n), own = opOwnSets(p);
+      if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);
       // „ohne Versionsangabe, Jubiläum“ (Chrome-Test 15.12.): der genauere Grund genügt; Treasure Cup ist schon ein Turnierdruck
       if (out.length > 1 && out[0] === OP_VNAME.normal) out.shift();
       if (out.includes('Turnier-/Pre-Release-Druck') && out.length > 1) out.splice(out.indexOf('Turnier-/Pre-Release-Druck'), 1);
@@ -1191,6 +1210,7 @@
     const g = p.grading;
     const tp = p.game === 'topps' ? toppsParts(p) : null;
     const ownNums = p.game === 'pokemon' ? cardNums(p.n) : new Set();
+    const opOwn = p.game === 'onepiece' ? opOwnSets(p) : null;
     const anyGrade = !!(opts && opts.anyGrade);
     // anyVariant (D, Nutzer 15.12.): Version (Alt Art, Wanted, PRB, 1. Edition, Parallele …) nicht prüfen, nur um aussortierte Verkäufe
     // derselben Karte im Etikett zu erklären („3 andere Versionen nicht gezählt“); gezählt wird damit nie
@@ -1229,6 +1249,8 @@
         // Winner, Judge, One Piece Day … sind eigene Karten (bei Promo-Codes „P-036“ bestimmt schon der Code die Karte)
         if (!/^P-/.test(p.opCode || '') && !anyVariant) {
           if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) || OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) return false;
+          const qs = opNamedSets(q.n);
+          if (qs.length && !qs.some(c => opOwn.has(c))) return false; // anderes Set genannt: Nachdruck/SP
           // Preiskarte: gleiche Turnierart; nennt eine Seite nur „Prize Card“ / „Preiskarte“, genügt das (Gesamttest 15.12.:
           // „Luffy OP16-015 Preiskarte Top 64“ für 1.324 € war dieselbe Treasure-Cup-Karte)
           const pk = prizeKinds(p.n), qk = prizeKinds(q.n);
@@ -1277,9 +1299,15 @@
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
         if (ns !== null && ns < 0.5) return false;
         const id = normId(match.card.localId);
-        const nums = [...q.n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
+        // „Pop 14“ (PSA-Population) ist keine Kartennummer (Chrome-Stichprobe 15.12.: „Pop 14 - PSA 10 Crobat #6 Sun & Moon“ zählte
+        // bei Crobat 14/95); nennt der Verkauf „#6“ oder „6/149“, muss das die eigene Nummer sein
+        const qnum = q.n.replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ');
+        const nums = [...qnum.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
         const digits = id.replace(/^[A-Z]+(?=\d)/, '');
-        if (!nums.includes(id) && !nums.includes(digits) && !nums.some(x => x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x))) return false;
+        const sameNum = x => x === id || x === digits || (x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x));
+        if (!nums.some(sameNum)) return false;
+        const named = cardNums(qnum);
+        if (named.size && ![...named].some(sameNum)) return false;
         // steht im Treffer „Nummer/Gesamt“, muss die Gesamtzahl zum Set passen (4/102 ≠ 4/25)
         const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
         if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
@@ -1303,6 +1331,9 @@
         if (q.w.some(x => HINT_SUF.test(x) && !hint.suf.includes(x) && !hint.own.some(t => t.nws.some(nw => nw.includes(x))))) return false; // „VSTAR Universe“ ist das Set
         q.wset = q.wset || new Set(q.w);
         if (hint.rivals.some(t => has(q, t)) && !hint.own.some(t => has(q, t))) return false;
+        // ohne Set-Namen und ohne passende Nummer kein Beleg für dieselbe Karte (Chrome-Stichprobe 15.12.: „Squirtle Base Set 2“
+        // ohne Nummer zählte Squirtle-Promos aus 151 Poster, First Partner und MEP)
+        if (!hint.own.some(t => has(q, t)) && !(qn.size && [...qn].some(x => hint.nums.includes(x)))) return false;
       }
       // japanisches Set-Kürzel: nennt der Verkauf eins, muss das eigene dabei sein (sv1S ≠ sv1V)
       if (ownJp.size === 1) { const qj = jpCodes(q.n); if (qj.size && !qj.has([...ownJp][0])) return false; }
@@ -1577,7 +1608,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.3.0';
+  const VERSION = 'v1.3.1';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2397,8 +2428,14 @@
     const hits = rows.filter(x => fits(x.text));
     // mehrere Treffer: die Parallele ohne zusätzliche Wörter („Gold Refractor“ statt „Gold Lava Refractor“)
     const lc = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const extra = x => { const b = (/\[([^\]]+)\]/.exec(x.text) || [])[1] || ''; const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : ''); return lc(b).split(/\s+/).filter(w => w && w !== 'refractor' && !own.includes(w)).length; };
-    const best = hits.length > 1 ? hits.filter(x => extra(x) === Math.min(...hits.map(extra))) : hits;
+    const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : '');
+    const bw = x => lc((/\[([^\]]+)\]/.exec(x.text) || [])[1] || '').split(/\s+/).filter(Boolean);
+    const extra = x => bw(x).filter(w => w !== 'refractor' && !own.includes(w)).length;
+    // bei Gleichstand die Variante, deren Wörter im Angebot stehen (Live-Test 15.12.: „Crobat 14/95 League Promo Crosshatch Holo“
+    // → „Crobat [Crosshatch League] #14“ statt zusätzlich „Crobat #14“; „Gold Refractor“ → „[Gold Refractor]“ statt „[Refractor]“)
+    const named = x => bw(x).filter(w => own.includes(w)).length;
+    const least = hits.length > 1 ? hits.filter(x => extra(x) === Math.min(...hits.map(extra))) : hits;
+    const best = least.length > 1 ? least.filter(x => named(x) === Math.max(...least.map(named))) : least;
     if (best.length === 1 && extra(best[0]) === 0 && !job.pick) { // nur beim ersten Mal (zurück zur Liste: nicht wieder dieselbe öffnen)
       say(head, `Passende Karte gefunden: ${best[0].a.textContent.trim()} – wird geöffnet …`, backBtn);
       best[0].tr.style.outline = '3px solid #1e8e3e';
@@ -2951,8 +2988,8 @@
           // denselben eBay.com-Verkäufen. Bis 25 % Abstand stimmen sie überein (bestätigt wenige 130point-Verkäufe, wenn
           // SportsCardsPro selbst genug Handel hat), darüber Warnung und max. Gebot/Farbe mit dem niedrigeren Wert.
           const u = s.p130, m = s.man && s.man.eur ? s.man : null, mn = manName(m), ms = manShort(m);
-          const agree = !!m && Math.max(m.eur, u.value) <= Math.min(m.eur, u.value) * 1.25, apart = !!m && !agree;
-          const dPct = m ? Math.round((m.eur / u.value - 1) * 100) : 0, dTxt = `${dPct > 0 ? '+' : dPct < 0 ? '−' : '±'}${Math.abs(dPct)} %`;
+          const dPct = m ? Math.round((m.eur / u.value - 1) * 100) : 0;
+          const agree = !!m && Math.abs(dPct) <= 25, apart = !!m && !agree, dTxt = `${dPct > 0 ? '+' : dPct < 0 ? '−' : '±'}${Math.abs(dPct)} %`;
           const confirmed = agree && u.n < 3 && !scpThin(m), few = u.n < 3 && !confirmed;
           const base = apart ? Math.min(u.value, m.eur) : u.value;
           const v = E.verdict(offerVal, base), b = buy(few ? Math.min(base, u.min) : base);
@@ -3067,7 +3104,9 @@
           s.man && s.man.eur ? { name: manName(s.man), short: manShort(s.man), value: s.man.eur, enough: !scpThin(s.man), thinTxt: `${manName(s.man)} hat selbst wenig Handel` } : null,
         ].filter(Boolean).map(x => {
           const d = Math.round((x.value / s.value - 1) * 100);
-          return { ...x, agree: Math.max(x.value, s.value) <= Math.min(x.value, s.value) * 1.25, dTxt: `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} %` };
+          // Abstand wie angezeigt (Prozent vom eBay.de-Wert); Live-Test 15.12.: „−22 %“ galt als „mehr als 25 % daneben“, weil vom
+          // niedrigeren Wert aus gerechnet wurde (+29 %)
+          return { ...x, agree: Math.abs(d) <= 25, dTxt: `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} %` };
         });
         const confirmed = isShaky && refs.some(x => x.agree && x.enough);
         const apart = isShaky && !confirmed ? refs.filter(x => !x.agree) : [];

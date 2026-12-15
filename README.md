@@ -35,11 +35,13 @@ Farbiger Streifen links = Bewertung (grün, hellgrün, gelb, rot, grau). Antippe
   rot darüber, grau nur Information (z. B. ⚠ Preise uneinheitlich, andere Sprache), gestrichelt orange Ersatzwert.
 - **Antippen** öffnet die Details: gezählte und nicht gezählte Verkäufe mit Grund, Verkäufe anderer Versionen
   aufklappbar, Zertifikat-Link (PSA, CGC, BGS), Links zu Cardmarket und eBay.
-- **Wenige eBay.de-Verkäufe** (unter 3 oder neuester älter als 6 Wochen): 130point (Topps auch SportsCardsPro) auf
-  Antippen als Prüfung. Bis 25 % Abstand gilt der eBay.de-Wert als bestätigt („130p 92 € ✓“, nicht mehr „wenig Daten“),
-  sonst rechnet das Skript vorsichtig mit dem niedrigeren Wert („⚠ 130p 56 € (−34 %)“). eBay.de bleibt der Hauptwert.
+- **Wenige eBay.de-Verkäufe** (unter 3 oder neuester älter als 6 Wochen): PriceCharting (Pokémon-/One-Piece-Slabs, EN/JP;
+  ein Antippen wählt Karte und Variante selbst und springt mit dem Preis zurück), 130point und bei Topps SportsCardsPro auf
+  Antippen als Prüfung. Bis 25 % Abstand (vom eBay.de-Wert) und genug Daten gilt der eBay.de-Wert als bestätigt
+  („PC 92 € ✓“, nicht mehr „wenig Daten“), sonst rechnet das Skript vorsichtig mit dem niedrigeren Wert
+  („⚠ 130p 56 € (−34 %)“). eBay.de bleibt der Hauptwert.
 - **Ohne passende Verkäufe:** Richtwert ohne Note (Cardmarket), Wert in anderer Sprache, nächstliegende Note als Ersatz,
-  eBay.com (Topps) und – nur auf Antippen – Verkäufe von 130point bzw. der Preis von SportsCardsPro übernehmen.
+  eBay.com (Topps) und – nur auf Antippen – Preis von PriceCharting/SportsCardsPro bzw. Verkäufe von 130point übernehmen.
 
 ## Wie die Werte entstehen
 
@@ -93,6 +95,12 @@ baut neben `kartenpreis.user.js` auch `chrome-erweiterung/` (Manifest V3) und `k
   antippen, damit nicht jede Liste viele eBay-Abfragen auslöst.
 - Topps ohne Verkäufe auf eBay.de: einmal eBay.com (USA, Dollar mit EZB-Kurs), Links zu SportsCardsPro, 130point und
   PSA-Auktionspreisen.
+
+### PriceCharting, SportsCardsPro, 130point
+
+- Nur auf Antippen aus den Details (Cloudflare-Schutz, keine kostenlose Schnittstelle): das Skript läuft dann auf der
+  geöffneten Seite, sucht die passende Karte bzw. die passenden Verkäufe mit denselben Regeln wie auf eBay, speichert den
+  Wert 5 Tage und springt zum Angebot zurück. Eine Sicherheitsprüfung dort bestätigt der Nutzer selbst.
 
 ### Kleinanzeigen
 
@@ -186,6 +194,23 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   (Erkennung von ~240 echten Titeln aus `test/titel.txt`; vor und nach jeder Änderung vergleichen) und Testseiten unter
   `test/` (eBay, Kleinanzeigen, Vinted, Whatnot, Shops nachgebaut, eBay-Verkäufe simuliert; `?ext` lädt die
   Chrome-Erweiterung mit nachgebauter chrome-Schnittstelle).
+
+### Aufbau (Stand 1.3.1, finaler Funktionsumfang)
+
+1. **Erkennen** (`src/engine.js`): `parse(titel)` → Spiel, Sprache, Karte (Name, Nummer, Set, Code), Variante,
+   Grader + Note. `matchPokemon`/`matchOnePiece` ordnen die Karte dem Katalog zu.
+2. **Verkäufe prüfen** (`src/engine.js`): `soldFilter(p, match)` entscheidet je Verkaufstitel „zählt / zählt nicht“
+   (gleiche Karte, Variante, Note, Sprache), `versionDiff` nennt den Grund für „andere Version“. Jede Korrektur bekommt
+   einen Fall in `tools/test_verkauf.js`.
+3. **Wert bilden** (`src/app.js`, `soldValue` und die Etikett-Anzeige in `show`): eBay.de ist der Hauptwert;
+   unsichere Werte (`shaky`: unter 3 Verkäufe oder neuester älter als 42 Tage) werden mit US-Werten geprüft (`refs`:
+   bis 25 % Abstand bestätigt, sonst vorsichtig der niedrigere Wert).
+4. **Externe Quellen** (`src/app.js`): `EXT_JOB` (Auftrag beim Antippen), `IS_SCP`/`IS_PC` und `scpStart` (Karte auf
+   SportsCardsPro/PriceCharting wählen, Preis lesen), `p130Start` (130point). Gespeichert in IndexedDB
+   `kartenpreis-check`, Store `kv`: `sold:<Suche>` (eBay-Verkäufe), `p130:<Suche>` (130point), `man:<Suche>`
+   (PriceCharting/SportsCardsPro, Feld `src`), je `{t, v}` mit 5 Tagen Gültigkeit.
+5. **Neue Quelle anbinden:** `@match` in `src/header.js`, Seitenerkennung wie `IS_PC`, Auftrag über `EXT_JOB`, Ergebnis
+   als `man:`-Eintrag mit eigenem `src` speichern; Anzeige und Abgleich laufen dann über `manName`/`manShort` und `refs`.
 
 | Pfad | Inhalt |
 |---|---|

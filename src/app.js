@@ -824,8 +824,14 @@
     const hits = rows.filter(x => fits(x.text));
     // mehrere Treffer: die Parallele ohne zusätzliche Wörter („Gold Refractor“ statt „Gold Lava Refractor“)
     const lc = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const extra = x => { const b = (/\[([^\]]+)\]/.exec(x.text) || [])[1] || ''; const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : ''); return lc(b).split(/\s+/).filter(w => w && w !== 'refractor' && !own.includes(w)).length; };
-    const best = hits.length > 1 ? hits.filter(x => extra(x) === Math.min(...hits.map(extra))) : hits;
+    const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : '');
+    const bw = x => lc((/\[([^\]]+)\]/.exec(x.text) || [])[1] || '').split(/\s+/).filter(Boolean);
+    const extra = x => bw(x).filter(w => w !== 'refractor' && !own.includes(w)).length;
+    // bei Gleichstand die Variante, deren Wörter im Angebot stehen (Live-Test 15.12.: „Crobat 14/95 League Promo Crosshatch Holo“
+    // → „Crobat [Crosshatch League] #14“ statt zusätzlich „Crobat #14“; „Gold Refractor“ → „[Gold Refractor]“ statt „[Refractor]“)
+    const named = x => bw(x).filter(w => own.includes(w)).length;
+    const least = hits.length > 1 ? hits.filter(x => extra(x) === Math.min(...hits.map(extra))) : hits;
+    const best = least.length > 1 ? least.filter(x => named(x) === Math.max(...least.map(named))) : least;
     if (best.length === 1 && extra(best[0]) === 0 && !job.pick) { // nur beim ersten Mal (zurück zur Liste: nicht wieder dieselbe öffnen)
       say(head, `Passende Karte gefunden: ${best[0].a.textContent.trim()} – wird geöffnet …`, backBtn);
       best[0].tr.style.outline = '3px solid #1e8e3e';
@@ -1378,8 +1384,8 @@
           // denselben eBay.com-Verkäufen. Bis 25 % Abstand stimmen sie überein (bestätigt wenige 130point-Verkäufe, wenn
           // SportsCardsPro selbst genug Handel hat), darüber Warnung und max. Gebot/Farbe mit dem niedrigeren Wert.
           const u = s.p130, m = s.man && s.man.eur ? s.man : null, mn = manName(m), ms = manShort(m);
-          const agree = !!m && Math.max(m.eur, u.value) <= Math.min(m.eur, u.value) * 1.25, apart = !!m && !agree;
-          const dPct = m ? Math.round((m.eur / u.value - 1) * 100) : 0, dTxt = `${dPct > 0 ? '+' : dPct < 0 ? '−' : '±'}${Math.abs(dPct)} %`;
+          const dPct = m ? Math.round((m.eur / u.value - 1) * 100) : 0;
+          const agree = !!m && Math.abs(dPct) <= 25, apart = !!m && !agree, dTxt = `${dPct > 0 ? '+' : dPct < 0 ? '−' : '±'}${Math.abs(dPct)} %`;
           const confirmed = agree && u.n < 3 && !scpThin(m), few = u.n < 3 && !confirmed;
           const base = apart ? Math.min(u.value, m.eur) : u.value;
           const v = E.verdict(offerVal, base), b = buy(few ? Math.min(base, u.min) : base);
@@ -1494,7 +1500,9 @@
           s.man && s.man.eur ? { name: manName(s.man), short: manShort(s.man), value: s.man.eur, enough: !scpThin(s.man), thinTxt: `${manName(s.man)} hat selbst wenig Handel` } : null,
         ].filter(Boolean).map(x => {
           const d = Math.round((x.value / s.value - 1) * 100);
-          return { ...x, agree: Math.max(x.value, s.value) <= Math.min(x.value, s.value) * 1.25, dTxt: `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} %` };
+          // Abstand wie angezeigt (Prozent vom eBay.de-Wert); Live-Test 15.12.: „−22 %“ galt als „mehr als 25 % daneben“, weil vom
+          // niedrigeren Wert aus gerechnet wurde (+29 %)
+          return { ...x, agree: Math.abs(d) <= 25, dTxt: `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} %` };
         });
         const confirmed = isShaky && refs.some(x => x.agree && x.enough);
         const apart = isShaky && !confirmed ? refs.filter(x => !x.agree) : [];

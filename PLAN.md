@@ -216,6 +216,16 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v1.2.0 (Nutzer 15.12.: „maximale Effizienz“): 130point/SportsCardsPro als Prüfung bei wenigen eBay.de-Verkäufen.
    v1.1.0 (iPhone 15.12.: „sieht immer noch sehr gleich aus“): sichtbar neues Etikett/Details, Cardmarket-Link bei Slabs.
    v1.0.3 (F): Topps-Sealed bei TRADER, „Ankauf bis“ mit Cent unter 20 €; F-Prüfungen abgeschlossen (siehe unten).
+   v1.3.1 (Nutzer 15.12.: „letzte Neuerung … final“): PriceCharting für Pokémon-/One-Piece-Slabs (ein Antippen, Karte und
+   Variante automatisch), vor 130point; Stichprobe Slabs mit 4 Korrekturen. **Funktionsumfang final** (siehe unten).
+
+### Funktionsumfang final (15.12.2026, v1.3.1)
+Neue Funktionen nur noch auf ausdrücklichen Wunsch. Weiterentwickeln auf dieser Basis: Aufbau und Erweiterungspunkte im
+README („Entwicklung“ → „Aufbau“), jede Korrektur mit Testfall in `tools/test_verkauf.js`, Titel-Diff vor/nach jeder
+Änderung leer halten, Anleitung `index.html` + CHANGELOG mitpflegen. Gesammelte Ideen (nicht umgesetzt):
+- PriceCharting-Einzelverkäufe je Note von der Kartenseite lesen (wie 130point, mit Datum) statt nur des Durchschnitts.
+- Zugeordnete PriceCharting-Kartenseite je Karte (nicht je Note) merken: andere Noten derselben Karte ohne Suche.
+- Preisverlauf von PriceCharting (steigend/fallend) als Hinweis fürs Halten oder Flippen.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)

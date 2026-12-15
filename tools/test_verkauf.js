@@ -13,6 +13,33 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // Chrome-Stichprobe 15.12. (v1.3.0): „Pop 14“ (PSA-Population) ist keine Kartennummer; „#6“ ist eine andere Karte
+  ['Pokémon Crobat 14/95 HG & SS League Promo English Crosshatch Holo PSA 10 POP 103', 'pokemon', [
+    ['Pop 14 - PSA 10 Crobat #6 Pokemon Sun & Moon Base Set - Holo', false],
+    ['Pokémon Crobat HG & SS #14 Holo Pokémon League PSA 10 2010 Anglais', true],
+    ['2010 Crobat Hg Ss Pokémon League Crosshatch Holo #14 PSA 10', true],
+  ]],
+  // Chrome-Stichprobe 15.12. (v1.3.0): „2nd Anni Set“ ist die 2nd-Anniversary-Ausgabe; „A Fist of Divine Speed“ (OP11) bei EB01-057 ist die SP
+  ['Bandai One Piece Card Game Marshall D. Teach 2nd Anniversary OP09-081 PSA10 EN', 'onepiece', [
+    ['PSA 10 Marshall D. Teach (English Version 2nd Anni Set) OP09-081 One Piece', true],
+    ['2024 One Piece 2nd Anniversary Marshall D. Teach Leader #OP09-081 PSA 10', true],
+    ['2025 One Piece OP09-081 Marshall.D.Teach ST-27 PSA10 Englisch', false],
+  ]],
+  ['One Piece Card Game Shirahoshi EB01-057 EN Alt Art Foil Super Rare PSA 10', 'onepiece', [
+    ['2025 One Piece A Fist of Divine Speed Shirahoshi Alternate Art #EB01-057 PSA 10', false],
+    ['ONE PIECE Shirahoshi EB01-057 SR ALT ART Memorial Collection English PSA 10', true],
+    ['Bandai One Piece CCG Shirahoshi EB01-057 Alternate Art Holo EN PSA 10', true],
+    ['Shirahoshi (SP) EB01-057 A Fist of Divine Speed Foil PSA 10', false],
+  ]],
+  // Chrome-Stichprobe 15.12. (v1.3.0): Set ohne Nummer im Angebot, gezählt wurden Squirtle-Promos; „Base Set 2“ galt auch als Grundset
+  ['Squirtle Schiggy PSA 10 Base Set 2 Englisch Gem Mint', 'pokemon', [
+    ['SQUIRTLE 1ST PARTNER POKEMON EN-MEGA EVOLUTION BLACK STAR PROMO 2026 PSA 10', false],
+    ['SQUIRTLE 151 POSTER COLL POKEMON EN-SC & VI BLACK STAR PROMO 2023 048 PSA 10', false],
+    ['SQUIRTLE POKEMON MEP FIRST PARTNER ILLUS COLL IR ENG 039 2026 PSA 10', false],
+    ['Squirtle 63/102 Base Set Unlimited PSA 10', false],
+    ['Pokemon Base Set 2 Squirtle 93/130 PSA 10 Gem Mint', true],
+    ['SQUIRTLE POKEMON BASE SET 2 PSA 10 2000', true],
+  ]],
   // Chrome live 15.12. (v1.2.1): japanische Reverse-Variante heißt auf eBay.com/PriceCharting „Mirror (Holo)“
   ['Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo PSA 10 Japanese', 'pokemon', [
     ['PSA 10 Mega Meganium ex Mirror 018/742 Japanese Start Deck 100', true],
