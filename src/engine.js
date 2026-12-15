@@ -1507,6 +1507,6 @@
     parseOcr, ocrQuery,
     norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, versionDiff, certNo, toppsParts, toppsTeam,
-    soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
+    soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });

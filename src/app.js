@@ -1366,24 +1366,34 @@
           usNote, list.length ? h('table', { class: 'kpc-sold' }, list) : null, verBox(), certEl(), links, extLinks(), stand, footer()]);
         }
         const sp = s.spread; // Preise uneinheitlich: nur Hinweis, kein Vergleich und kein max. Gebot
-        const v = sp ? null : E.verdict(offerVal, s.value);
+        // Pokémon ohne Kartennummer (Chrome-Test 15.12., v1.0.1: „151 Glurak SIR PSA 10“ – im Set gibt es Glurak ex #6, #183 und
+        // #199, gezählt wurden nur #183-Verkäufe → rot mit max. Gebot für die falsche Karte; v1.0.0: „Nr. unklar“ mit ✓ lohnt):
+        // gibt es mehrere passende Karten oder zählen verschiedene Nummern, ist die Karte offen → kein Vergleich, kein max. Gebot
+        const hintSet = p.game === 'pokemon' && r.pokemon && !r.pokemon.ok && r.pokemon.setHint;
+        const amb = !sp && p.game === 'pokemon' && ((hintSet && hintSet.nums.length > 1) || s.mixed) ? {
+          cand: hintSet && hintSet.nums.length > 1 ? hintSet.nums.map(x => '#' + x) : null, sets: hintSet ? hintSet.sets : [],
+          counted: [...new Set(s.items.filter(h => !h.offer && !h.outlier && !h.other && !h.older).flatMap(h => E.cardNumbers(h.title)))].map(x => '#' + x),
+        } : null;
+        const nc = sp || amb;
+        const v = nc ? null : E.verdict(offerVal, s.value);
         const few = s.n < 3;
         // wenig Daten: Ankauf-Grenze vom billigsten Verkauf (Chrome-Test 14.12.: Josh King Red /5 mit 358 € und 910 € ergab
         // max. Gebot 500 €, mehr als der billigere Verkauf)
-        const b = sp ? null : buy(few ? Math.min(s.value, s.min) : s.value);
+        const b = nc ? null : buy(few ? Math.min(s.value, s.min) : s.value);
         // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
         const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
-        ui.set(sp ? 'wait' : colorFor(v, b, few, s.mixed),
-          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmtP(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : '', s.partial ? ' · lädt weiter …' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
-            sub([sellerTxt, few && !sp && !s.partial ? 'wenig Daten' : null, sp && range ? `gezählt ${range}` : range, s.mixed ? 'Nr. unklar' : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
+        ui.set(nc ? 'wait' : colorFor(v, b, few, s.mixed),
+          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmtP(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : amb ? ' · ⚠ Nr. fehlt' : '', s.partial ? ' · lädt weiter …' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+            sub([sellerTxt, few && !nc && !s.partial ? 'wenig Daten' : null, sp && range ? `gezählt ${range}` : range, s.mixed && !amb ? 'Nr. unklar' : amb && amb.counted.length ? `gezählt ${amb.counted.join(', ')}` : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
           [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
             sp ? h('div', { class: 'kpc-warn' }, `⚠ Preise uneinheitlich: Die letzten ${sp.n} Verkäufe liegen zwischen ${fmt(sp.min)} und ${fmt(sp.max)}, die meisten fallen als Ausreißer heraus. Vermutlich sind verschiedene Versionen dabei, die der Titel nicht nennt (z. B. Red Manga ohne „Red“). Deshalb kein Vergleich und kein max. Gebot: bitte die Verkäufe unten prüfen.`) : null,
+            amb ? h('div', { class: 'kpc-warn' }, `⚠ Im Titel steht keine Kartennummer${amb.cand ? `, und in ${amb.sets.join('/')} gibt es mehrere passende Karten (${amb.cand.join(', ')})` : ''}. Gezählt wurden Verkäufe von ${amb.counted.join(', ') || 'Karten ohne Nummer'}. Welche Karte angeboten wird, ist offen: deshalb kein Vergleich und kein max. Gebot. Nummer auf den Bildern prüfen.`) : null,
             s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
-            few && !sp && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
+            few && !nc && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
             r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             s.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${s.drop.n} ältere Verkäufe lagen bei ${fmt(s.drop.min)} – ${fmt(s.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null,
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
-            mixedNote(s.mixed), h('table', { class: 'kpc-sold' }, list), verBox(),
+            amb ? null : mixedNote(s.mixed), h('table', { class: 'kpc-sold' }, list), verBox(),
             ...shipNote, b && b.panel,
             r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
               + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,

@@ -3,6 +3,15 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.0.2 (15.12., Live-Test in Chrome nach 1.0.1)
+
+- Pokémon ohne Kartennummer, Karte offen: Mit 1.0.1 zählten bei „151 Glurak SIR PSA 10“ nur noch Karten aus 151, aber im Set gibt es
+  Glurak ex #6, #183 und #199 (Seltenheit steht nicht im Katalog), gezählt wurden nur #183-Verkäufe → rot, max. Gebot 139 € für
+  die falsche Karte. Neu: Gibt es im genannten Set mehrere passende Karten oder nennen die gezählten Verkäufe verschiedene
+  Nummern, wird das Etikett grau „⚠ Nr. fehlt“ mit „gezählt #183“, ohne Vergleich und max. Gebot, mit Erklärung im Panel.
+  Bisher galt bei Pokémon „Nr. unklar → höchstens gelb“ (0.8.5); für Topps bleibt das so.
+- Testseite `test/itm/versionen.html?fall=nrfehlt`.
+
 ## 1.0.1 (15.12., Live-Test in Chrome nach 1.0.0)
 
 - Pokémon mit Set-Namen, aber ohne Kartennummer („Pokémon TCG 151 Glurak SIR PSA 10 Deutsch“): Gezählt hatten Glurak aus
