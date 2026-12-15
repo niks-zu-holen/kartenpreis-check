@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 0.9.17 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.18 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.9.17
+// @version      0.9.18
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -95,7 +95,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.9.17 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.18 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1490,7 +1490,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.9.17';
+  const VERSION = 'v0.9.18';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1617,7 +1617,8 @@ const GM = (() => {
   const OP_DATEN = REPO_RAW.replace(/\/main$/, '/daten') + '/onepiece.json';
   async function opRows() {
     const repo = await cached('op_daten', 20 * H, async () => {
-      const j = await get(OP_DATEN, 'json');
+      // Zeitstempel je 6 Stunden: kein altes „404“ oder alter Stand aus einem Zwischenspeicher (Browser-Test 15.12.)
+      const j = await get(`${OP_DATEN}?h=${Math.floor(Date.now() / (6 * H))}`, 'json');
       if (!j || j.v !== 1 || !Array.isArray(j.p) || j.p.length < 5000) throw new NoCache('Datei unvollständig');
       if (!(Date.now() - j.t < 3 * 24 * H)) throw new NoCache('Datei veraltet');
       return { at: j.at, t: j.t, p: j.p };

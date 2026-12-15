@@ -83,12 +83,12 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
-Seit v0.9.16–0.9.17 (15.12., Gesamttest vor 1.0, Teil C „Tempo/Datenmenge“, Nutzer: weiter mit C):
+Seit v0.9.16–0.9.18 (15.12., Gesamttest vor 1.0, Teil C „Tempo/Datenmenge“, Nutzer: weiter mit C):
 - C10 Zwischenwert: `soldValue(r, cacheOnly, fresh, onPartial)` meldet nach der 1. Suche einen Wert (`partial: true`), wenn die 2. Suche
   wirklich bei eBay fragt und schon Verkäufe zählen; Etikett „lädt weiter …“, Hinweis in den Details. Testseite `test/sch/zwischenwert.html`:
   3 Slabs angetippt → Werte nach 0,5 / 8 / 16 s statt 25 / 33 s, Abfragen unverändert (8 s Abstand).
 - C11 One-Piece-Daten: `tools/baue_op_daten.mjs` + `.github/workflows/op-daten.yml` legen täglich `onepiece.json` (Katalog + Preise,
-  1 MB, 0,26 MB gepackt) in den Zweig `daten` (ein Stand, ohne Verlauf). `opRows()` nimmt sie bis 3 Tage alt, sonst wie früher Cardmarket
+  1 MB, 0,26 MB gepackt) in den Zweig `daten` (ein Stand, ohne Verlauf). `opRows()` (Adresse mit 6-h-Zeitstempel gegen alte Zwischenspeicher) nimmt sie bis 3 Tage alt, sonst wie früher Cardmarket
   (5,3 MB). Hinweis: Cardmarket aktualisiert die One-Piece-Preisliste nicht täglich (15.12.: Stand 12.12.).
 
 Seit v0.9.13–0.9.15 (15.12., Gesamttest vor 1.0, Teil B „fehlende Etiketten“, Nutzer: mit B weitermachen):

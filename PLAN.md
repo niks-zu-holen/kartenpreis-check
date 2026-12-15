@@ -204,7 +204,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.9.11–0.9.12 (Nutzer 15.12.: Optimierung starten, erst Teil A „falsche Werte“ abschließen): A1–A6 erledigt, siehe README
    „Seit v0.9.11–0.9.12“.
    v0.9.13–0.9.15 (Nutzer 15.12.: weiter mit B „fehlende Etiketten“): B7–B9 erledigt, siehe README „Seit v0.9.13–0.9.15“.
-   v0.9.16–0.9.17 (Nutzer 15.12.: „weiter mit C“): C10 + C11 erledigt, siehe README „Seit v0.9.16–0.9.17“.
+   v0.9.16–0.9.18 (Nutzer 15.12.: „weiter mit C“): C10 + C11 erledigt, siehe README „Seit v0.9.16–0.9.18“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
@@ -231,7 +231,7 @@ B – fehlende Etiketten – ERLEDIGT in v0.9.13–0.9.15:
    Neu beim A-Test: Kleinanzeigen-Sammelanzeigen „Pokemon Karten Slabs PSA 9/10 CGC 10“ (→ „PSA 9“), „Pokemon Karten CGC graded
    Slabs“ (→ „Grader/Note unklar“), „CGC 10 – Bisasam Schiggy …“ (2 Pokémon) als Einzelkarte statt Sammelangebot.
 
-C – Tempo/Datenmenge – ERLEDIGT in v0.9.16–0.9.17:
+C – Tempo/Datenmenge – ERLEDIGT in v0.9.16–0.9.18:
 10. Slab-Werte: 8 s Abstand + 2–3 Abfragen je Karte → 3 Karten nacheinander 1,5 / 25 / 33 s. Idee: Wert nach der
     1. Abfrage schon zeigen, 2. Abfrage verfeinert (gleiche eBay-Last).
 11. One-Piece-Daten 5,3 MB ungepackt (Cardmarket-S3 ohne gzip), je Seite eigener Speicher (eBay, Kleinanzeigen, Vinted …),

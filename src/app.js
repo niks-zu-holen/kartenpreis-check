@@ -131,7 +131,8 @@
   const OP_DATEN = REPO_RAW.replace(/\/main$/, '/daten') + '/onepiece.json';
   async function opRows() {
     const repo = await cached('op_daten', 20 * H, async () => {
-      const j = await get(OP_DATEN, 'json');
+      // Zeitstempel je 6 Stunden: kein altes „404“ oder alter Stand aus einem Zwischenspeicher (Browser-Test 15.12.)
+      const j = await get(`${OP_DATEN}?h=${Math.floor(Date.now() / (6 * H))}`, 'json');
       if (!j || j.v !== 1 || !Array.isArray(j.p) || j.p.length < 5000) throw new NoCache('Datei unvollständig');
       if (!(Date.now() - j.t < 3 * 24 * H)) throw new NoCache('Datei veraltet');
       return { at: j.at, t: j.t, p: j.p };
