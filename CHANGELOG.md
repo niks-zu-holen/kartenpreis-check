@@ -3,6 +3,15 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.0.1 (15.12., Live-Test in Chrome nach 1.0.0)
+
+- Pokémon mit Set-Namen, aber ohne Kartennummer („Pokémon TCG 151 Glurak SIR PSA 10 Deutsch“): Gezählt hatten Glurak aus
+  Paldeas Schicksale (234/091), Celebrations (4/102), Pokémon GO, Fatale Flammen und die UPC-Promo VSTAR → „eBay 400 € ·
+  ✓ lohnt, max. Gebot 305 €“. Neu `setHint` (aus `matchPokemon`, wenn kein Treffer): Nummern, Gesamtzahlen und Zusätze
+  (VSTAR, GX …) der Karten dieses Pokémon im genannten Set; Verkäufe mit anderer Nummer/Gesamtzahl/Zusatz oder nur mit
+  einem anderen Set-Namen zählen nicht. Betrifft keinen der 318 Titel aus `test/titel.txt`. Test: 11 Verkaufstitel.
+- „Preise uneinheitlich“: der Hinweis „Wenig Daten: max. Gebot … vom billigsten Verkauf“ entfällt (es gibt dort kein max. Gebot).
+
 ## 1.0.0 (15.12., Feinschliff E: Design, Anleitung, README)
 
 - Etikett kompakter (am iPhone vorher bis 4 Zeilen): Werte ab 100 € ohne Cent (Details mit Cent), „wenig Daten“ in der

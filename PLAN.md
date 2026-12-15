@@ -211,6 +211,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.9.22 (Chrome live 15.12.): „Preise uneinheitlich“ bei zwei Preisgruppen, „Portgas D. Ace PSA 10“ nicht mehr Grader ACE.
    v1.0.0 (Nutzer 15.12.: E starten, alles selbst live in Chrome testen): Etikett/Details kompakter, Anleitung gestrafft,
    README als Beschreibung, Änderungen in CHANGELOG.md (früher „Seit v…“-Abschnitte im README).
+   v1.0.1 (Chrome live 15.12.): Set-Name ohne Nummer („151 Glurak SIR“) zählte andere Glurak-Karten → `setHint`.
    Danach: F (iPhone-Prüfungen).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

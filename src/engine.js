@@ -573,7 +573,7 @@
     for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
     const list = [...seen.values()].sort((a, b) => b.score - a.score);
     const best = list[0];
-    if (!best) return emptySetMatch(p, db, codeHits, nameSets, okGroup) || { ok: false, reason: 'keine Kartennummer/Set erkannt' };
+    if (!best) return emptySetMatch(p, db, codeHits, nameSets, okGroup) || { ok: false, reason: 'keine Kartennummer/Set erkannt', setHint: setHintFor(p, db, nameSets, okGroup) };
     // Japanische Trainerkarten haben keinen übersetzbaren Namen → nur Set + Nummer, dann als „unsicher“
     const trainerJa = best.ns === null && best.base >= 40 && !list.some(x => x !== best && x.ns >= 0.5);
     const accept = best.ns === null ? trainerJa : (best.score >= 70 && best.ns >= 0.5);
@@ -613,6 +613,27 @@
   const RARITY_WORDS = new Set(['sar', 'sr', 'ar', 'chr', 'csr', 'ur', 'hr', 'ssr', 'rr', 'rrr', 'sa', 'alt', 'art', 'full', 'rare', 'secret', 'holo',
     'promo', 'slab', 'graded', 'gem', 'mint', 'card', 'cards', 'karte', 'karten', 'tcg', 'pokemon', 'japanese', 'japanisch', 'japan', 'jap', 'jpn', 'jp',
     'special', 'shiny', 'vintage', 'cert', 'pop', 'edition', 'neu', 'new', 'top', 'selten']);
+  // Set genannt, aber keine Kartennummer (Chrome-Test 15.12.: „Pokémon TCG 151 Glurak SIR PSA 10 Deutsch“ zählte Glurak aus
+  // Paldeas Schicksale 234/091, Celebrations 4/102 und die UPC-Promo VSTAR → „✓ lohnt“, max. Gebot 305 €): Nummern, Gesamtzahlen
+  // und Kartenzusätze der Karten dieses Pokémon in den genannten Sets für den Verkaufsfilter, dazu die Sets, in denen es das
+  // Pokémon sonst gibt (ein Verkauf, der nur so ein anderes Set nennt, zählt nicht)
+  const HINT_SUF = /^(gx|vmax|vstar|break|prime)$/;
+  function setHintFor(p, db, nameSets, okGroup) {
+    if (!nameSets.size || cardNums(p.n).size || !(p.species && p.species.length)) return null;
+    const sp = new Set(p.species.flat());
+    const isSp = c => c.slice(1).some(nm => nm && words(nm).some(x => sp.has(x)));
+    const nums = new Set(), dens = new Set(), suf = new Set(), own = [];
+    for (const st of nameSets) {
+      const ks = st.k.filter(isSp);
+      if (!ks.length) continue;
+      own.push(setTags(st, false));
+      if (st.o) dens.add(st.o); if (st.t) dens.add(st.t);
+      for (const c of ks) { nums.add(normId(c[0])); for (const nm of c.slice(1)) for (const x of words(nm || '')) if (HINT_SUF.test(x)) suf.add(x); }
+    }
+    if (!nums.size) return null;
+    const rivals = db.sets.filter(st => okGroup(st) && !nameSets.has(st) && st.k.some(isSp)).map(st => setTags(st, true)).filter(t => t.nws.length || t.codes.length);
+    return { nums: [...nums], dens: [...dens], suf: [...suf], own, rivals, sets: [...nameSets].filter(st => st.k.some(isSp)).map(st => st.de || st.en || st.id) };
+  }
   function emptySetMatch(p, db, codeHits, nameSets, okGroup) {
     const w = p.w, n = p.n;
     const empty = s => s && s.g === 'j' && !s.k.length && okGroup(s);
@@ -1131,6 +1152,7 @@
     const opNum = p.game === 'onepiece' && !p.opCode ? (p.opNum || null) : null;
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
+    const hint = noCat && match && match.setHint ? match.setHint : null;
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     return function (title) {
@@ -1212,6 +1234,16 @@
         if (!p.species.some(g => g.some(x => qw.has(x)))) return false;
       }
       if (nameWords.length) { const qw = new Set(q.w); if (!nameWords.some(x => qw.has(x))) return false; }
+      // ohne Nummer, aber mit Set im Angebot: Nummer, Gesamtzahl und Zusatz (VSTAR, GX …) müssen zu einer Karte dieses Pokémon
+      // im genannten Set passen, ein nur anderes Set im Verkauf zählt nicht
+      if (hint) {
+        const qn = cardNums(q.n), qd = slashDens(q.n);
+        if (qn.size && ![...qn].some(x => hint.nums.includes(x))) return false;
+        if (qd.length && hint.dens.length && !qd.some(d => hint.dens.includes(d))) return false;
+        if (q.w.some(x => HINT_SUF.test(x) && !hint.suf.includes(x) && !hint.own.some(t => t.nws.some(nw => nw.includes(x))))) return false; // „VSTAR Universe“ ist das Set
+        q.wset = q.wset || new Set(q.w);
+        if (hint.rivals.some(t => has(q, t)) && !hint.own.some(t => has(q, t))) return false;
+      }
       // japanisches Set-Kürzel: nennt der Verkauf eins, muss das eigene dabei sein (sv1S ≠ sv1V)
       if (ownJp.size === 1) { const qj = jpCodes(q.n); if (qj.size && !qj.has([...ownJp][0])) return false; }
       // ohne Katalogtreffer: nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein (iPhone 15.12.: Meloetta EX

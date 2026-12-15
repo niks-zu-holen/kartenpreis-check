@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.0.0 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.0.1 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.0.0
+// @version      1.0.1
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -95,7 +95,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.0.0 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.0.1 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -671,7 +671,7 @@ const GM = (() => {
     for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
     const list = [...seen.values()].sort((a, b) => b.score - a.score);
     const best = list[0];
-    if (!best) return emptySetMatch(p, db, codeHits, nameSets, okGroup) || { ok: false, reason: 'keine Kartennummer/Set erkannt' };
+    if (!best) return emptySetMatch(p, db, codeHits, nameSets, okGroup) || { ok: false, reason: 'keine Kartennummer/Set erkannt', setHint: setHintFor(p, db, nameSets, okGroup) };
     // Japanische Trainerkarten haben keinen übersetzbaren Namen → nur Set + Nummer, dann als „unsicher“
     const trainerJa = best.ns === null && best.base >= 40 && !list.some(x => x !== best && x.ns >= 0.5);
     const accept = best.ns === null ? trainerJa : (best.score >= 70 && best.ns >= 0.5);
@@ -711,6 +711,27 @@ const GM = (() => {
   const RARITY_WORDS = new Set(['sar', 'sr', 'ar', 'chr', 'csr', 'ur', 'hr', 'ssr', 'rr', 'rrr', 'sa', 'alt', 'art', 'full', 'rare', 'secret', 'holo',
     'promo', 'slab', 'graded', 'gem', 'mint', 'card', 'cards', 'karte', 'karten', 'tcg', 'pokemon', 'japanese', 'japanisch', 'japan', 'jap', 'jpn', 'jp',
     'special', 'shiny', 'vintage', 'cert', 'pop', 'edition', 'neu', 'new', 'top', 'selten']);
+  // Set genannt, aber keine Kartennummer (Chrome-Test 15.12.: „Pokémon TCG 151 Glurak SIR PSA 10 Deutsch“ zählte Glurak aus
+  // Paldeas Schicksale 234/091, Celebrations 4/102 und die UPC-Promo VSTAR → „✓ lohnt“, max. Gebot 305 €): Nummern, Gesamtzahlen
+  // und Kartenzusätze der Karten dieses Pokémon in den genannten Sets für den Verkaufsfilter, dazu die Sets, in denen es das
+  // Pokémon sonst gibt (ein Verkauf, der nur so ein anderes Set nennt, zählt nicht)
+  const HINT_SUF = /^(gx|vmax|vstar|break|prime)$/;
+  function setHintFor(p, db, nameSets, okGroup) {
+    if (!nameSets.size || cardNums(p.n).size || !(p.species && p.species.length)) return null;
+    const sp = new Set(p.species.flat());
+    const isSp = c => c.slice(1).some(nm => nm && words(nm).some(x => sp.has(x)));
+    const nums = new Set(), dens = new Set(), suf = new Set(), own = [];
+    for (const st of nameSets) {
+      const ks = st.k.filter(isSp);
+      if (!ks.length) continue;
+      own.push(setTags(st, false));
+      if (st.o) dens.add(st.o); if (st.t) dens.add(st.t);
+      for (const c of ks) { nums.add(normId(c[0])); for (const nm of c.slice(1)) for (const x of words(nm || '')) if (HINT_SUF.test(x)) suf.add(x); }
+    }
+    if (!nums.size) return null;
+    const rivals = db.sets.filter(st => okGroup(st) && !nameSets.has(st) && st.k.some(isSp)).map(st => setTags(st, true)).filter(t => t.nws.length || t.codes.length);
+    return { nums: [...nums], dens: [...dens], suf: [...suf], own, rivals, sets: [...nameSets].filter(st => st.k.some(isSp)).map(st => st.de || st.en || st.id) };
+  }
   function emptySetMatch(p, db, codeHits, nameSets, okGroup) {
     const w = p.w, n = p.n;
     const empty = s => s && s.g === 'j' && !s.k.length && okGroup(s);
@@ -1229,6 +1250,7 @@ const GM = (() => {
     const opNum = p.game === 'onepiece' && !p.opCode ? (p.opNum || null) : null;
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
+    const hint = noCat && match && match.setHint ? match.setHint : null;
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     return function (title) {
@@ -1310,6 +1332,16 @@ const GM = (() => {
         if (!p.species.some(g => g.some(x => qw.has(x)))) return false;
       }
       if (nameWords.length) { const qw = new Set(q.w); if (!nameWords.some(x => qw.has(x))) return false; }
+      // ohne Nummer, aber mit Set im Angebot: Nummer, Gesamtzahl und Zusatz (VSTAR, GX …) müssen zu einer Karte dieses Pokémon
+      // im genannten Set passen, ein nur anderes Set im Verkauf zählt nicht
+      if (hint) {
+        const qn = cardNums(q.n), qd = slashDens(q.n);
+        if (qn.size && ![...qn].some(x => hint.nums.includes(x))) return false;
+        if (qd.length && hint.dens.length && !qd.some(d => hint.dens.includes(d))) return false;
+        if (q.w.some(x => HINT_SUF.test(x) && !hint.suf.includes(x) && !hint.own.some(t => t.nws.some(nw => nw.includes(x))))) return false; // „VSTAR Universe“ ist das Set
+        q.wset = q.wset || new Set(q.w);
+        if (hint.rivals.some(t => has(q, t)) && !hint.own.some(t => has(q, t))) return false;
+      }
       // japanisches Set-Kürzel: nennt der Verkauf eins, muss das eigene dabei sein (sv1S ≠ sv1V)
       if (ownJp.size === 1) { const qj = jpCodes(q.n); if (qj.size && !qj.has([...ownJp][0])) return false; }
       // ohne Katalogtreffer: nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein (iPhone 15.12.: Meloetta EX
@@ -1583,7 +1615,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.0.0';
+  const VERSION = 'v1.0.1';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2958,7 +2990,7 @@ const GM = (() => {
           [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
             sp ? h('div', { class: 'kpc-warn' }, `⚠ Preise uneinheitlich: Die letzten ${sp.n} Verkäufe liegen zwischen ${fmt(sp.min)} und ${fmt(sp.max)}, die meisten fallen als Ausreißer heraus. Vermutlich sind verschiedene Versionen dabei, die der Titel nicht nennt (z. B. Red Manga ohne „Red“). Deshalb kein Vergleich und kein max. Gebot: bitte die Verkäufe unten prüfen.`) : null,
             s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
-            few && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
+            few && !sp && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
             r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             s.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${s.drop.n} ältere Verkäufe lagen bei ${fmt(s.drop.min)} – ${fmt(s.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null,
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,

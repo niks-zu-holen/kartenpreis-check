@@ -13,6 +13,20 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // Chrome live 15.12. (v1.0.0): Set „151“ ohne Kartennummer zählte andere Glurak-Karten → „✓ lohnt“, max. Gebot 305 €
+  ['Pokémon TCG 151 Glurak SIR PSA 10 Deutsch', 'pokemon', [
+    ['Pokemon Go Strahlendes Glurak 011/078 Deutsch PSA 10', false],
+    ['MEGA CHARIZARD X EX POKEMON PHANTASMAL FLAMES SIR #125 DE 2025 PSA 10', false],
+    ['GLURAK EX POKEMON 234/091 PALDEAN FATES SIR GERMAN PSA 10 2024', false],
+    ['CHARIZARD POKEMON CELEB. CLASSIC COLLECTION BS RARE HOLO GER 4/102 2021 PSA 10', false],
+    ['CHARIZARD GLURAK VSTAR FA POKEMON ULTRA-PREMIUM COLL SWSH262 DE 2022 PSA 10', false],
+    ['GLURAK POKEMON 4/102 CELEBRATIONS 25TH HOLO GERMAN PSA 10 2021', false],
+    ['MEGA GLURAK X EX POKEMON 130/094 2025 FATALE FLAMMEN HOLOFOIL DEUTSCH PSA 10', false],
+    ['PSA 10 Glurak ex 234/091 Paldeas Schicksale Holo SIR DE 2024 Pokémon TCG', false],
+    ['Glurak ex Paldeas Schicksale SIR Deutsch PSA 10', false],
+    ['GLURAK EX POKEMON 199/165 151 SIR GERMAN PSA 10 2023', true],
+    ['Pokemon 151 Glurak ex 199/165 SIR Deutsch PSA 10', true],
+  ]],
   // iPhone 14.12. 02:46, Whatnot: Toedscool AR #080 PSA 10 (JP, Violet ex). Gezählt hatten Gastly, Magikarp, One Piece Luffy.
   ['2023 Pokemon Japanese Sv1V-Violet Ex Toedscool Art Rare PSA GEM MT 10 Violet ex 080 Japanese', 'pokemon', [
     ['2023 POKEMON JAPANESE SV1V-VIOLET EX ART RARE #080 TOEDSCOOL PSA 10', true],
