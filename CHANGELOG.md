@@ -3,6 +3,26 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.4 (15.12., Fehlersuche: 2 Meldungen vom iPhone, allgemein behoben; 1.4.3 war ein interner Zwischenstand)
+
+- **Jubiläums-Ausgabe nicht erkannt:** „2025 One Piece 3rd Ann Treasure … #ST10-006 BGS 10“ zählte für die normale ST10-006
+  (64 € statt keine passenden Verkäufe). „3rd Ann“ gilt jetzt wie „3rd Anniversary“/„3rd Anni“ als Jubiläumsdruck; außerdem
+  zählen Aktions-Drucke („Treasure Campaign Pack“, „One Piece Day“) nur unter sich, in den Details als „Aktions-/Promo-Druck“.
+- **PriceCharting öffnete die normale Karte statt der Alt Art:** „OP07-001 Monkey D. Dragon Alt Leader“ galt nicht als Alt
+  Art, weil „Alt“ ohne „Art“ dastand. Jetzt zählen bei One Piece auch „Alt“ und „Alternate“ allein als Alt Art (für
+  eBay-Verkäufe, Cardmarket-Preis und PriceCharting). Bei der automatischen Wahl auf PriceCharting/SportsCardsPro gelten
+  „[Alternate Art]“, „Parallel“, „Manga“, „Wanted Poster“, „SP“ und „Treasure Rare“ als genannt, wenn das Angebot die
+  Variante anders schreibt: Die richtige Karte öffnet sich direkt. Der falsch übernommene Wert wird nicht mehr angezeigt
+  (die gespeicherte Karte passt nicht zum Angebot).
+- **„BGS 10 Pristine Gold“:** Das goldene Beckett-Etikett galt bei One Piece als Gold-Version und hätte bei Topps als
+  Gold-Parallele gegolten; „Pristine Gold“ und „Gold Label“ zählen jetzt nur als Etikett.
+- Beim Nachprüfen in Chrome (Suchliste „OP07-001 dragon bgs 10“) zusätzlich gefunden und allgemein behoben:
+  „(V.2)“ (Cardmarkets Schreibweise der Parallele) gilt bei One Piece als Alt Art; „500 Years in the Future OP07“ wurde
+  als Karte „OP07-500“ gelesen (Zahl vor „Years“/„Jahre“ ist keine Kartennummer); in der Ansicht „andere Sprache“ fehlten
+  die Knöpfe für PriceCharting und 130point.
+- Tests 381/381 (10 neue Fälle), Titel-Diff leer; PriceCharting-Suchliste „OP07-001“ als Testseite nachgebaut
+  (`test/pc/suche.html`): öffnet „Monkey.D.Dragon [Alternate Art] OP07-001“ (englisch) automatisch.
+
 ## 1.4.2 (15.12., Funktionsumfang eingefroren, ab jetzt Fehlersuche; 1.4.0 und 1.4.1 waren interne Zwischenstände)
 
 **PriceCharting/SportsCardsPro mit Einzelverkäufen** (Nutzer 15.12.: „die letzten 3 bis 5 Verkäufe mitziehen mit Datum

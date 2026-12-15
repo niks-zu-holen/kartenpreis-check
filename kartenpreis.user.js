@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.2
+// @version      1.4.4
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.2 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.4 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -132,9 +132,9 @@
     const sm = /\b(op|eb|prb|st)\s?-?(\d{2})\b(?!\s?-\s?\d)/.exec(n);
     if (!sm || (sm[1] === 'st' && !/one\s*piece/.test(n))) return null; // „ST“ allein ist zu allgemein
     const rest = n.slice(0, sm.index) + ' ' + n.slice(sm.index + sm[0].length);
-    const adj = new RegExp(`\\b${sm[1]}\\s?-?${sm[2]}\\s+(\\d{3})\\b`).exec(n); // „OP01 016“
+    const adj = new RegExp(`\\b${sm[1]}\\s?-?${sm[2]}\\s+(\\d{3})\\b(?!\\s*(?:years?|jahre)\\b)`).exec(n); // „OP01 016“, nicht „OP07 500 Years“
     // sonst eine einzige allein stehende dreistellige Zahl (PSA-Etikett „NAMI … OP05 AWAKENING … 2023 016“, Chrome-Test 14.12.)
-    const solo = [...new Set([...rest.replace(/\bpop\s*\d+/g, ' ').matchAll(/(?:^|[^\d\/.,#-])(\d{3})(?![\d\/.,]|\s?\/)/g)].map(x => x[1]))];
+    const solo = [...new Set([...rest.replace(/\bpop\s*\d+/g, ' ').matchAll(/(?:^|[^\d\/.,#-])(\d{3})(?![\d\/.,]|\s?\/|\s*(?:years?|jahre)\b)/g)].map(x => x[1]))];
     const nm = adj || /(?:#\s?|\bno\.?\s?|\bnr\.?\s?)(\d{3})\b/.exec(rest) || /(?:^|[|\s])(\d{3})(?=\s*(?:\||$))/.exec(rest) || (solo.length === 1 ? [null, solo[0]] : null);
     return nm ? `${sm[1].toUpperCase()}${sm[2]}-${nm[1]}` : null;
   }
@@ -261,6 +261,7 @@
   }
   // „CGC 10 Deoxys … Pristine 185/172“ (Chrome-Test 14.12.): „Pristine“ irgendwo im Titel einer 10 genügt
   const PRISTINE_RE = /\bpristine\b(?!\s*(?:condition|zustand|cond\b|state|centering|corners|edges|surface|look))/;
+  const GRADE_GOLD = /\b(?:pristine\s*gold|gold\s*(?:label|pristine))\b/g; // Beckett-Etikett (Pristine 10 = goldenes Etikett)
   const tierFlags = n => ({ pristine: PRISTINE_RE.test(n) && !/\b(?:not|no|kein\w*|nicht)\s+pristine\b/.test(n), blackLabel: /black\s*label/.test(n), perfect: /\bperfect\s*10\b|\b10\s*perfect\b/.test(n) });
   // Sondernoten (Nutzer 14.12.): CGC/TAG „Pristine 10“ und CGC „Perfect 10“ liegen über „Gem Mint 10“, BGS „Black Label“
   // über der normalen BGS 10 (BGS „Pristine 10“ ist die normale BGS 10, SGC hat wie CGC eine Pristine 10). Schlüssel 10,2/10,3/10,4: eigene Stufe im Filter, beim Ersatzwert „nächste Note“ = die normale 10.
@@ -350,17 +351,19 @@
       p.variant = {
         red,
         manga: red || /\bmanga\b|\bsuper\s*(?:parallel|alt\w*|aa)\b|\bsaa\b|\bcomic\s*parallel\b|\bsp\s*manga/.test(n),
-        // auch „Alt.Art“ (Chrome-Test 14.12.) und japanische Kürzel „SR-P“, „SEC-P“ (= Parallel)
-        alt: /\b(alt\s*[-.]?\s*art|alternat\w*\s*art|aa|parallel)\b|\b(?:sr|sec|uc|r|l|c)-p\b|\b(?:srp|secp)\b/.test(n),
+        // auch „Alt.Art“ (Chrome-Test 14.12.), japanische Kürzel „SR-P“, „SEC-P“ (= Parallel) und „Alt“/„Alternate“ allein
+        // (iPhone 15.12.: „OP07-001 Monkey D. Dragon Alt Leader“ galt als normale Karte, PriceCharting öffnete die normale);
+        // „(V.2)“ = Cardmarkets Schreibweise der Parallele (Chrome 15.12.)
+        alt: /\b(alt\s*[-.]?\s*art|alternat\w*(?:\s*art)?|alt|aa|parallel|v\.?\s?2)\b|\b(?:sr|sec|uc|r|l|c)-p\b|\b(?:srp|secp)\b/.test(n),
         // Nachdruck im Premium Booster „The Best“ (PRB-01, PRB-02): null = keiner, 0 = ohne Nummer
         prb: prbNo ? +prbNo[1] : /\bpremium\s*booster\b|\bthe\s*best\b/.test(n) ? (/\bvol(?:ume)?\.?\s*2\b/.test(n) ? 2 : 0) : null,
         sp: /\bsp\b|\bspecial\b/.test(n),
         wanted: /\bwanted\b/.test(n),
         tr: /\b(treasure\s*rare|tr)\b/.test(n),
-        gold: /\bgold\b/.test(n),
+        gold: /\bgold\b/.test(n.replace(GRADE_GOLD, ' ')), // „BGS 10 Pristine Gold“ = Beckett-Etikett, keine Gold-Version
         // Jubiläums-/Nachdruck-Ausgaben liegen in anderen Sets (Chrome-Test 14.12.: „Zoro OP01-001 Leader Alt Art 25th Anniversary“
         // bekam den Wert der normalen EN-Parallel 565,92 € → Grün −93 %)
-        anniv: /\b(?:\d+\s*(?:st|nd|rd|th)\s*anni(?:v\w*)?\b|anniversary|jubil\w*|premium\s*card\s*collection|reprint|nachdruck)\b/.test(n),
+        anniv: /\b(?:\d+\s*(?:st|nd|rd|th)\s*ann(?:iv\w*|i)?\b|anniversary|jubil\w*|premium\s*card\s*collection|reprint|nachdruck)\b/.test(n),
       };
     }
     if (game === 'pokemon') {
@@ -1044,7 +1047,7 @@
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
     const serial = toppsSerial(pn);
     const auto = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/.test(pn);
-    const cn = pn.replace(/\b(red\s*bull|red\s*star|red\s*devils|black\s*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
+    const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red\s*bull|red\s*star|red\s*devils|black\s*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
@@ -1143,8 +1146,8 @@
     [/\bchampion(?:ship)?s?\b/, 'Championship', 'championship'], [/\bfinalist\b/, 'Finalist', 'finalist'], [/\bone\s*piece\s*day\b|\bop\s*day\b/, 'One Piece Day', 'one piece day']];
   // Jubiläumsdrucke („2nd Anniversary“) sind eigene Karten (Gesamttest 15.12.: Teach 2nd Anniversary OP09-081 PSA 10 bekam
   // ST-27-Verkäufe für 24–40 € dazu, nur als Ausreißer aussortiert)
-  const OP_ANNIV = /\b\d+\s*(?:st|nd|rd|th)\s*anni(?:v\w*)?\b|\banniversary\b|\bjubil\w*/; // auch „2nd Anni Set“ (Stichprobe 15.12.)
-  const annivNo = n => { const m = /\b(\d+)\s*(?:st|nd|rd|th)\s*anni/.exec(n); return m ? +m[1] : null; };
+  const OP_ANNIV = /\b\d+\s*(?:st|nd|rd|th)\s*ann(?:iv\w*|i)?\b|\banniversary\b|\bjubil\w*/; // auch „2nd Anni Set“ (Stichprobe 15.12.), „3rd Ann“ (iPhone 15.12.)
+  const annivNo = n => { const m = /\b(\d+)\s*(?:st|nd|rd|th)\s*(?:ann\b|anni)/.exec(n); return m ? +m[1] : null; };
   // Englische Set-Namen: nennt ein Verkauf ein anderes Set als das der Kartennummer, ist es ein Nachdruck/SP aus diesem Set
   // (Chrome-Stichprobe 15.12.: „Shirahoshi EB01-057 Alt Art“ zählte „2025 … A Fist of Divine Speed … Alternate Art“ = SP aus OP11)
   const OP_SET_NAMES = [['OP01', /\bromance\s*dawn\b/], ['OP02', /\bparamount\s*war\b/], ['OP03', /\bpillars?\s*of\s*strength\b/],
@@ -1159,7 +1162,8 @@
   };
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
-  const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/];
+  const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/,
+    /\bcampaign\b/, /\bone\s*piece\s*day\b/]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
   // Wie unterscheidet sich ein Verkauf (gleiche Karte) vom Angebot? Kurzer Name für „nicht gezählt“ im Etikett (D, Nutzer 15.12.)
   const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'ohne Versionsangabe im Titel' };
   function versionDiff(p, title) {
@@ -1173,7 +1177,7 @@
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
-      if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push('Turnier-/Pre-Release-Druck');
+      if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push(/\bcampaign\b|\bone\s*piece\s*day\b/.test(q.n) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
       if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);
       // „ohne Versionsangabe, Jubiläum“ (Chrome-Test 15.12.): der genauere Grund genügt; Treasure Cup ist schon ein Turnierdruck
@@ -1629,7 +1633,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.2';
+  const VERSION = 'v1.4.4';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2526,7 +2530,10 @@
     const hits = rows.filter(x => fits(x.text));
     // mehrere Treffer: die Parallele ohne zusätzliche Wörter („Gold Refractor“ statt „Gold Lava Refractor“)
     const lc = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : '');
+    // Varianten-Wörter der Seite gelten als genannt, wenn das Angebot die Variante anders schreibt („Alt Leader“ → „[Alternate Art]“)
+    const ov = r.p.game === 'onepiece' ? (r.p.variant || {}) : {};
+    const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : '') + (ov.alt ? ' alternate art parallel' : '') + (ov.manga ? ' manga super alternate art' : '')
+      + (ov.wanted ? ' wanted poster' : '') + (ov.sp ? ' sp special' : '') + (ov.tr ? ' treasure rare' : '');
     const bw = x => lc((/\[([^\]]+)\]/.exec(x.text) || [])[1] || '').split(/\s+/).filter(Boolean);
     const extra = x => bw(x).filter(w => w !== 'refractor' && !own.includes(w)).length;
     // bei Gleichstand die Variante, deren Wörter im Angebot stehen (Live-Test 15.12.: „Crobat 14/95 League Promo Crosshatch Holo“
@@ -3186,7 +3193,8 @@
           [`${label} · `, h('b', null, `eBay ${fmtP(s.alt.value)}`), ` (${s.alt.n}) · andere Sprache`],
           [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
             h('div', null, `Zum Vergleich: Durchschnitt der letzten ${s.alt.n} Verkäufe derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
-            h('table', { class: 'kpc-sold' }, rows(s.alt.items)), verBox(), L.note ? h('div', { class: 'kpc-note' }, L.note) : null, certEl(), links, footer(`Suche „${s.query}“`)]);
+            h('table', { class: 'kpc-sold' }, rows(s.alt.items)), verBox(), L.note ? h('div', { class: 'kpc-note' }, L.note) : null, certEl(), links,
+            usNote, extLinks(), footer(`Suche „${s.query}“`)]); // US-Quellen auch hier (Chrome 15.12.: Dragon Alt Art EN nur mit JP-Verkauf, kein PriceCharting-Knopf)
         if (!s.n) {
           const gPill = h('span', null), gPanel = h('div', { class: 'kpc-note' });
           rawGuide().then(g => {

@@ -19,6 +19,23 @@ const FAELLE = [
     ['Pokémon Crobat HG & SS #14 Holo Pokémon League PSA 10 2010 Anglais', true],
     ['2010 Crobat Hg Ss Pokémon League Crosshatch Holo #14 PSA 10', true],
   ]],
+  // iPhone 15.12. (v1.4.2): „3rd Ann Treasure“ (3rd Anniversary Treasure Campaign Pack) zählte für die normale ST10-006
+  ['Bandai One Piece Card Game 2024 JP Monkey D. Luffy ST10-006 SR BGS 10', 'onepiece', [
+    ['2025 One Piece 3rd Ann Treasure Japanese Monkey D. Luffy Rare #ST10-006 BGS 10', false],
+    ['2023 ONE PIECE PROMOS JAPANESE #ST10-006 MONKEY.D.LUFFY SR 3RD ANNIVERSARY TREASURE CAMPAIGN PACK BGS 10', false],
+    ['One Piece Treasure Campaign Monkey D Luffy ST10-006 Japanese BGS 10', false],
+    ['One Piece Day 24 Monkey D Luffy ST10-006 Japanese BGS 10', false],
+    ['One Piece Monkey.D.Luffy ST10-006 SR Japanese BGS 10 Pristine', true],
+  ]],
+  // iPhone 15.12. (v1.4.2): „Alt Leader“ ist die Alt Art; „Pristine Gold“ ist das Beckett-Etikett, keine Gold-Version
+  ['2024 One Piece OP07-001 Monkey D. Dragon Alt Leader – BGS 10 Pristine Gold', 'onepiece', [
+    ['One Piece OP07-001 Monkey D Dragon Leader Parallel BGS 10', true],
+    ['Monkey.D.Dragon Alternate Art OP07-001 500 Years in the Future BGS 10 Pristine', true],
+    ['Monkey D Dragon OP07-001 Leader BGS 10 Pristine', false],
+    ['One Piece Monkey D. Dragon OP07-001 Leader Alt BGS 10 Gold Label', true],
+    ['One Piece TCG BGS 10 Monkey.D.Dragon (OP07-001) (V.2) 500 Years into the Future', true],
+    ['One Piece TCG BGS 10 Monkey.D.Dragon (OP07-001) (V.1) 500 Years into the Future', false],
+  ]],
   // Chrome-Test 15.12. (v1.4.0, PriceCharting-Verkäufe): ST04-003 Kaido Wanted ist eine Parallele in OP03, PSA schreibt „OP03 … #003 KAIDO“
   ['One Piece TCG Kaido OP03 Wanted Alt Art ST04-003 Japan Foil PSA 10', 'onepiece', [
     ['2023 ONE PIECE JAPANESE OP03-PILLARS OF STRENGTH #003 KAIDO PSA 10', true],

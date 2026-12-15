@@ -901,7 +901,10 @@
     const hits = rows.filter(x => fits(x.text));
     // mehrere Treffer: die Parallele ohne zusätzliche Wörter („Gold Refractor“ statt „Gold Lava Refractor“)
     const lc = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : '');
+    // Varianten-Wörter der Seite gelten als genannt, wenn das Angebot die Variante anders schreibt („Alt Leader“ → „[Alternate Art]“)
+    const ov = r.p.game === 'onepiece' ? (r.p.variant || {}) : {};
+    const own = lc(job.t) + (r.p.reverse ? ' reverse mirror holo' : '') + (ov.alt ? ' alternate art parallel' : '') + (ov.manga ? ' manga super alternate art' : '')
+      + (ov.wanted ? ' wanted poster' : '') + (ov.sp ? ' sp special' : '') + (ov.tr ? ' treasure rare' : '');
     const bw = x => lc((/\[([^\]]+)\]/.exec(x.text) || [])[1] || '').split(/\s+/).filter(Boolean);
     const extra = x => bw(x).filter(w => w !== 'refractor' && !own.includes(w)).length;
     // bei Gleichstand die Variante, deren Wörter im Angebot stehen (Live-Test 15.12.: „Crobat 14/95 League Promo Crosshatch Holo“
@@ -1561,7 +1564,8 @@
           [`${label} · `, h('b', null, `eBay ${fmtP(s.alt.value)}`), ` (${s.alt.n}) · andere Sprache`],
           [h('div', { class: 'kpc-h' }, `Keine Verkäufe auf ${LANG[p.lang] || 'Englisch'} gefunden`),
             h('div', null, `Zum Vergleich: Durchschnitt der letzten ${s.alt.n} Verkäufe derselben Karte und Note in anderen Sprachen, Spanne ${fmt(s.alt.min)} – ${fmt(s.alt.max)}.${p.lang === 'de' ? ' Englische Slabs sind meist teurer als deutsche.' : ''}`),
-            h('table', { class: 'kpc-sold' }, rows(s.alt.items)), verBox(), L.note ? h('div', { class: 'kpc-note' }, L.note) : null, certEl(), links, footer(`Suche „${s.query}“`)]);
+            h('table', { class: 'kpc-sold' }, rows(s.alt.items)), verBox(), L.note ? h('div', { class: 'kpc-note' }, L.note) : null, certEl(), links,
+            usNote, extLinks(), footer(`Suche „${s.query}“`)]); // US-Quellen auch hier (Chrome 15.12.: Dragon Alt Art EN nur mit JP-Verkauf, kein PriceCharting-Knopf)
         if (!s.n) {
           const gPill = h('span', null), gPanel = h('div', { class: 'kpc-note' });
           rawGuide().then(g => {

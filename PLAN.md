@@ -221,6 +221,9 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v1.4.2 (Nutzer 15.12.: Ideen 1–3 „noch umsetzen … dann einfrieren und auf Fehlersuche gehen“): PriceCharting/
    SportsCardsPro mit Einzelverkäufen und Durchschnitt, Kartenseite für alle Noten gemerkt, Preisverlauf ↑/↓ mit
    aufklappbaren Monatswerten; Anleitung für Tester. **Eingefroren: nur noch Fehlersuche** (siehe unten).
+   v1.4.4 (iPhone 15.12., 2 Meldungen): „3rd Ann“ = Jubiläum, Aktions-Drucke getrennt, „Alt Leader“/„(V.2)“ = Alt Art
+   (PriceCharting wählte die normale Karte), „Pristine Gold“ = Beckett-Etikett, „500 Years“ keine Nummer, US-Knöpfe bei
+   „andere Sprache“.
 
 ### Funktionsumfang final (15.12.2026, v1.3.1)
 Neue Funktionen nur noch auf ausdrücklichen Wunsch. Weiterentwickeln auf dieser Basis: Aufbau und Erweiterungspunkte im
