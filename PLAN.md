@@ -201,13 +201,15 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    „Seit v0.9.5–0.9.8“.
    v0.9.9–0.9.10 (Nutzer 15.12.: beide Quellen übernommen → 130point Hauptwert, SportsCardsPro als Vergleich, ab 25 % Abstand
    Warnung und niedrigerer Wert): siehe README „Seit v0.9.9–0.9.10“.
+   v0.9.11–0.9.12 (Nutzer 15.12.: Optimierung starten, erst Teil A „falsche Werte“ abschließen): A1–A6 erledigt, siehe README
+   „Seit v0.9.11–0.9.12“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
 Getestet: eBay-Suchlisten (Pokémon DE/EN/JP RAW + Slabs, One Piece RAW + Slab, Topps), eBay-Artikelseite, Beobachtungsliste,
 Kleinanzeigen, Vinted (Liste + Artikel), Whatnot, 9 Shops, Konsole, Rechenzeit, Datenmengen. 274/274 Tests, Titel-Diff leer.
 
-A – falsche Werte (zuerst):
+A – falsche Werte (zuerst) – ERLEDIGT in v0.9.11–0.9.12:
 1. Vintage-WOTC ohne „1st Edition“: Cardmarket-Trend mischt 1. Edition/Shadowless/Unlimited und Sprachen
    (Dragonir 18/102 DE 20,95 €, Digdri 19/102 14,67 € bei ab-Preis 0,49 €) → „✓ lohnt“, max. Gebot 15 € zu hoch.
 2. Pokémon ohne Katalogtreffer (Trainer, JP-Lücken): Verkaufsfilter prüft nur die Nummer → Jacq SAR 104/078 sv1S zählte
@@ -224,6 +226,8 @@ B – fehlende Etiketten:
 8. Listen: Einzelkarte ohne Nummer („Glurak VMAX 330 KP Holo Deutsch“) bekommt still nichts → evtl. kleines „? Nr. fehlt“.
 9. Kleinigkeiten: Cardcat-Startseiten-Karussell ohne Etiketten; „Coin Set“ (Cardcosmos) zeigt „Sprache nicht unterstützt“
    statt nichts; „ST13-003L“ nicht erkannt; Vinted „Glurak ex (MEW 199) Glutexo und Glumanda“ als Einzelkarte.
+   Neu beim A-Test: Kleinanzeigen-Sammelanzeigen „Pokemon Karten Slabs PSA 9/10 CGC 10“ (→ „PSA 9“), „Pokemon Karten CGC graded
+   Slabs“ (→ „Grader/Note unklar“), „CGC 10 – Bisasam Schiggy …“ (2 Pokémon) als Einzelkarte statt Sammelangebot.
 
 C – Tempo/Datenmenge:
 10. Slab-Werte: 8 s Abstand + 2–3 Abfragen je Karte → 3 Karten nacheinander 1,5 / 25 / 33 s. Idee: Wert nach der

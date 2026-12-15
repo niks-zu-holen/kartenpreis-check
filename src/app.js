@@ -141,7 +141,7 @@
   }
   function tcgdexCard(id, lang) {
     return cached(`tcgdex:${lang}:${id}`, 12 * H, () => limit(() => get(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(id)}`, 'json'))
-      .then(c => ({ cm: (c.pricing && c.pricing.cardmarket) || null, rarity: c.rarity || null })));
+      .then(c => ({ cm: (c.pricing && c.pricing.cardmarket) || null, rarity: c.rarity || null, firstEd: !!(c.variants && c.variants.firstEdition) })));
   }
 
   // eBay „verkaufte Artikel“ (nur eingeloggt sichtbar → im eigenen Safari, gleiche Domain)
@@ -956,26 +956,32 @@
     if (r.kind === 'raw' && p.game === 'pokemon' && r.pokemon && r.pokemon.ok && !r.pokemon.noCatalog && !r.rawSpecial) {
       const m = r.pokemon;
       const card = await tcgdexCard(m.tcgdexId, m.tcgdexLang);
-      const pr = E.pokemonPrice(card.cm, p);
+      // WOTC-Ära (Gesamttest 15.12.): Sets mit 1. Edition führt Cardmarket als ein Produkt → vorsichtiger Wert (siehe pokemonPrice)
+      const old = !!(m.set.released && m.set.released < '2004');
+      const mixed = old && !p.firstEd && card.firstEd !== false;
+      const pr = E.pokemonPrice(card.cm, p, mixed);
       const cardTxt = `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${m.card.localId}`;
       if (!pr) return ui.set('wait', ['Cardmarket: kein Preis', m.unsure ? ' ?' : ''], [h('div', { class: 'kpc-h' }, cardTxt), h('div', null, 'Für diese Karte liefert Cardmarket aktuell keinen Preis.'), footer()]);
-      const value = pr.ref * factor;
+      // Vintage ohne Zustandsangabe: alte Karten sind selten Near Mint → Excellent angenommen (Gesamttest 15.12.: Digdri 19/102 DE
+      // „max. Gebot 10 €“, verkauft werden Unlimited-Karten für 5–8 €)
+      const vintage = old && !p.cond;
+      const value = pr.ref * (vintage ? E.COND_FACTOR.EX : factor);
       const v = E.verdict(offerVal, value);
-      const vintage = !p.cond && m.set.released && m.set.released < '2004'; // WOTC-Ära: selten Near Mint
       const b = buy(value);
-      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', vintage ? ' · NM?' : '', m.unsure ? ' ?' : '', b && b.max, b && b.mark, sub([sellerTxt, pctSub(v), b && b.sub])];
+      const pill = [h('b', null, `CM ${fmt(value)}`), p.cond && p.cond !== 'NM' ? ` ${p.cond}` : '', vintage ? ' EX?' : '', m.unsure ? ' ?' : '', b && b.max, b && b.mark, sub([sellerTxt, pctSub(v), b && b.sub])];
       return ui.set(paint(v, b) || 'wait', pill, [
         h('div', { class: 'kpc-h' }, cardTxt),
         h('table', null,
-          h('tr', null, h('td', null, `Trend${pr.variant ? ' (' + pr.variant + ')' : ''}`), h('td', null, fmt(pr.trend))),
-          h('tr', null, h('td', null, 'Ø 30 Tage'), h('td', null, fmt(pr.avg30))),
+          h('tr', null, h('td', null, `Trend${pr.variant ? ' (' + pr.variant + ')' : ''}${mixed && pr.refFrom === 'trend' ? ' ← gerechnet' : ''}`), h('td', null, fmt(pr.trend))),
+          h('tr', null, h('td', null, `Ø 30 Tage${pr.refFrom === 'avg30' ? ' ← gerechnet' : ''}`), h('td', null, fmt(pr.avg30))),
           h('tr', null, h('td', null, 'Ø 7 Tage'), h('td', null, fmt(pr.avg7))),
           h('tr', null, h('td', null, 'ab-Preis'), h('td', null, fmt(pr.low))),
-          h('tr', null, h('td', null, 'Wert für Zustand'), h('td', null, fmt(value))),
+          h('tr', null, h('td', null, vintage ? 'Wert für Excellent' : 'Wert für Zustand'), h('td', null, fmt(value))),
           offerVal != null ? h('tr', null, h('td', null, L.auction ? 'aktuelles Gebot' : 'Angebot'), h('td', null, `${fmt(offerVal)}${v ? ' (' + pctTxt(v) + ')' : ''}`)) : null),
-        h('div', null, `Zustand: ${condLine}`),
+        h('div', null, `Zustand: ${vintage ? 'nicht angegeben → Excellent angenommen (−15 %, Vintage)' : condLine}`),
         ...shipNote, b && b.panel,
-        vintage ? h('div', { class: 'kpc-note' }, 'Vintage-Karte ohne Zustandsangabe: Der Wert gilt für Near Mint. Alte Karten sind selten NM, bitte die Bilder prüfen.') : null,
+        vintage ? h('div', { class: 'kpc-note' }, `Vintage-Karte ohne Zustandsangabe: Alte Karten sind selten Near Mint, darum rechnet das Skript mit Excellent. In Near Mint wären es ${fmt(pr.ref)}. Bitte die Bilder prüfen.`) : null,
+        mixed ? h('div', { class: 'kpc-note' }, `Cardmarket führt 1. Edition und Unlimited dieser Karte als ein Produkt, die Werte enthalten also auch teure 1.-Edition-Verkäufe. ${pr.refFrom === 'avg30' ? 'Gerechnet wird darum mit dem niedrigeren Ø 30 Tage.' : 'Der Wert kann darum etwas zu hoch sein.'}`) : null,
         p.firstEd ? h('div', { class: 'kpc-note' }, '1st Edition: Der Cardmarket-Wert gilt meist für die normale Auflage, echte 1st Editions liegen oft deutlich höher.') : null,
         m.unsure ? h('div', { class: 'kpc-note' }, `Zuordnung unsicher. Weitere Kandidaten: ${m.alternatives.join(' · ') || '–'}`) : null,
         h('div', { class: 'kpc-links' },
@@ -986,7 +992,7 @@
     }
 
     // RAW One Piece → Cardmarket-Preisliste
-    if (r.kind === 'raw' && p.game === 'onepiece' && r.onepiece && r.onepiece.ok) {
+    if (r.kind === 'raw' && p.game === 'onepiece' && r.onepiece && r.onepiece.ok && !r.rawSpecial) {
       const m = r.onepiece;
       const head = h('div', { class: 'kpc-h' }, `${m.name} ${m.code} · ${m.lang === 'ja' ? 'Japanisch' : 'Englisch'}${m.assumedLang ? ' (angenommen)' : ''}`);
       const versions = h('table', null, m.versions.map(x => h('tr', null, h('td', null, x.label), h('td', null, fmt(x.trend)))));
@@ -1239,7 +1245,7 @@
             sub([sellerTxt, range, s.mixed ? 'Nr. unklar' : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
           [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
             few && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
-            r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben Auflage auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
+            r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             s.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${s.drop.n} ältere Verkäufe lagen bei ${fmt(s.drop.min)} – ${fmt(s.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null,
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
             h('div', null, `Spanne ${fmt(s.min)} – ${fmt(s.max)}${s.newest ? `, neuester Verkauf ${ago(s.newest)}` : ''}`), mixedNote(s.mixed), h('table', null, list),
@@ -1545,8 +1551,18 @@
       const pp = kaPrice(pr.textContent);
       const anchor = pr.closest('.aditem-main--middle--price-shipping') || (pr.parentElement.matches('div.flex') ? pr.parentElement : pr);
       const L = { title, priceText: pp.priceText, shipText: null, anchor, mode: 'list', hint, vb: pp.vb };
+      const desc = el.querySelector('.aditem-main--middle--description, .adlist--item--description, p.mb-xsmall');
+      if (desc && desc !== pr) kaDescGrade(L, desc.textContent);
       if (io) { el.__kpc = L; io.observe(el); } else run(L);
     }
+  }
+  // Slab nur in der Beschreibung genannt (Gesamttest 15.12.): Grader und Note von dort übernehmen, wenn der Titel keine nennt
+  function kaDescGrade(L, text) {
+    if (E.parse(L.title).grading) return;
+    const g = E.gradingFromText(text, L.title);
+    if (!g) return;
+    L.override = { grading: g };
+    L.note = `${E.gradeName(g.firm, E.gradeKey(g))} steht nur in der Beschreibung, nicht im Titel. Bitte auf den Bildern prüfen, ob es wirklich ein Slab ist.`;
   }
   let kaKey = null;
   function kaItem() {
@@ -1560,7 +1576,10 @@
     const shipEl = document.querySelector('.ad-keydetails--shipping-header, .boxedarticle--details--shipping');
     const anchor = (pEl && pEl.closest('.ad-keydetails--price-and-shipping, .boxedarticle--flex--container')) || pEl || tEl;
     const pp = kaPrice(pEl ? pEl.textContent : '');
-    run({ title: tEl.textContent.replace(/\s+/g, ' ').trim(), priceText: pp.priceText, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', vb: pp.vb, hint: kaHint() });
+    const L = { title: tEl.textContent.replace(/\s+/g, ' ').trim(), priceText: pp.priceText, shipText: shipEl ? shipEl.textContent : null, anchor, mode: 'item', vb: pp.vb, hint: kaHint() };
+    const desc = document.querySelector('#viewad-description-text, #vip-ad-description, [itemprop="description"]');
+    if (desc) kaDescGrade(L, desc.textContent);
+    run(L);
   }
 
   // ───────────── Vinted ─────────────

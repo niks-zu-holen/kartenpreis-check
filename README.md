@@ -83,6 +83,20 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.11–0.9.12 (15.12., Gesamttest vor 1.0, Teil A „falsche Werte“, Nutzer: mit A beginnen und abschließen):
+- A1 Vintage: `pokemonPrice(cm, p, mixed)` – WOTC-Sets mit 1. Edition (TCGdex `variants.firstEdition`, Set vor 2004) ohne
+  1st Edition im Titel → min(Trend, Ø 30). Ohne Zustand vor 2004 Excellent (0,85) statt NM, Etikett „EX?“, NM-Wert im Hinweis.
+  Abgleich eBay DE: Digdri 19/102 Unlimited 5–8 €, NM 11–20 € → vorher max. Gebot 10,64 €, jetzt 5,93 €.
+- A2 Pokémon ohne Katalogtreffer: `soldFilter` verlangt eins der ersten zwei Namenswörter (`pokeNameWords`) im Verkauf und
+  lehnt fremde JP-Set-Kürzel ab (`jpCodes`, sv1S ≠ sv1V; „SV9/SV94“ zählt nicht als Kürzel).
+- A3 Grader: Gradify, HGA, KSA, BCCG, BVG, CSG, ARS (ARS wie ACE nur mit Note dahinter).
+- A4 Kleinanzeigen: `gradingFromText(desc, title)` aus Listen-Vorschau (`p.mb-xsmall` u. a.) bzw. `#viewad-description-text`,
+  nur wenn der Titel keinen Grader nennt; nichts Vermutetes (`DESC_SPEC_RE`). Als `override.grading` + Hinweis `L.note`.
+- A5 One Piece RAW-Preiskarten (`OP_PRIZE`, auch nur „Prize Card“/„Preiskarte“): `rawSpecial` → eBay-Verkäufe
+  „<Code> treasure cup“ statt Cardmarket-Normalpreis; nicht bei P-Codes und nicht bei zh/ko/fr. Filter: gleiche Turnierart,
+  „Prize Card“/„Preiskarte“ genügt; „Top 64“ & Co. als lockere Angabe. „Sealed with … sleeves“ ist kein Sealed-Produkt.
+- A6 One Piece Jubiläum: `OP_ANNIV` ja/nein muss gleich sein, Jubiläumsnummer (2nd/4th) auch.
+
 Seit v0.9.9–0.9.10 (15.12., Nutzer: was gilt, wenn SportsCardsPro und 130point übernommen sind?):
 - Beide bleiben getrennt gespeichert (`man:` / `p130:`). 130point = Hauptwert, SportsCardsPro als Vergleich im 130point-Zweig
   (`scpBox`). Kein gemeinsamer Durchschnitt (meist dieselben eBay.com-Verkäufe). Abstand ≤ 25 % (max/min ≤ 1,25) = „✓“;
