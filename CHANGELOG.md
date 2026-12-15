@@ -29,7 +29,7 @@ JAPANESE OP03-PILLARS OF STRENGTH #003 KAIDO“ = Kaido ST04-003 Wanted), manche
 STRENGTH … #003 KAIDO“). Solche Verkäufe zählen jetzt, wenn das Angebot dieses Set selbst nennt, Nummer und Name passen.
 Ebenso Verkäufe mit Set-Namen statt Code bei normalen Karten („AWAKENING OF THE NEW ERA MANGA #119 MONKEY.D.LUFFY“ für
 OP05-119); die Version (Manga, Alt Art …) wird dabei weiter geprüft. Chrome-Test Kaido: vorher 4 von 12 PriceCharting-
-Verkäufen gezählt (139 €), jetzt 11 von 12, Wert aus den 5 neuesten 106 € (PriceCharting selbst: 105 $ ≈ 98 €).
+Verkäufen gezählt (139 €), jetzt alle 12, Wert aus den 5 neuesten 106 € (PriceCharting selbst: 105 $ ≈ 98 €).
 
 **Chrome-Erweiterung:** Die Wecker für „neue Version im Ordner“ (alle 2 Min.) und „neue Version auf GitHub“ (täglich)
 wurden bei jedem Neustart des Hintergrunddienstes neu gestellt und dadurch immer wieder hinausgeschoben; jetzt nur, wenn
