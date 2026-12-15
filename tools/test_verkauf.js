@@ -13,6 +13,13 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // Chrome live 15.12. (v1.2.1): japanische Reverse-Variante heißt auf eBay.com/PriceCharting „Mirror (Holo)“
+  ['Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo PSA 10 Japanese', 'pokemon', [
+    ['PSA 10 Mega Meganium ex Mirror 018/742 Japanese Start Deck 100', true],
+    ['PSA 10 Mega Meganium ex Reverse Holo 018/742 2025 Pokemon Card Japanese', true],
+    ['PSA10 Mega Meganium EX 018/742 Pokemon Card Japanese', false],
+    ['Mega Meganium ex PSA 10 2026 Pokemon Ascended Heroes #272/217 SIR', false],
+  ]],
   // Chrome live 15.12. (v1.0.0): Set „151“ ohne Kartennummer zählte andere Glurak-Karten → „✓ lohnt“, max. Gebot 305 €
   ['Pokémon TCG 151 Glurak SIR PSA 10 Deutsch', 'pokemon', [
     ['Pokemon Go Strahlendes Glurak 011/078 Deutsch PSA 10', false],
