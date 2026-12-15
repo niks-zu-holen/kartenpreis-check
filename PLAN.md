@@ -208,6 +208,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.9.19 (Nutzer 15.12., vor D): One-Piece-Versionen mit derselben Nummer global getrennt, siehe README „Seit v0.9.19“.
    v0.9.20 (Nutzer 15.12.: „Alles aus D bitte optimal umsetzen“): D1–D6 erledigt, siehe README „Seit v0.9.20“.
    v0.9.21 (iPhone 15.12.): neue eBay-Merkmalnamen (Zertifikat, Grader, Note), Versionsgrund in der Liste.
+   v0.9.22 (Chrome live 15.12.): „Preise uneinheitlich“ bei zwei Preisgruppen, „Portgas D. Ace PSA 10“ nicht mehr Grader ACE.
    Danach: E (Design, Anleitung straffen, README als Beschreibung, 1.0.0), dann F (iPhone-Prüfungen).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 

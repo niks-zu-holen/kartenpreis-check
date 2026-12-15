@@ -625,6 +625,17 @@ for (const [titel, soll] of [
   if (ist === soll) ok++; else bad++;
   console.log(`\nStamp RAW: → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
+// „Ace“ als Figur, nicht als Grader ACE (Chrome-Test 15.12.: „PORTGAS D. ACE PSA 10 … MANGA ALTERNATE ART“ fiel heraus)
+for (const [titel, soll] of [
+  ['PORTGAS D. ACE PSA 10 2025 ONE PIECE OP13 EN #OP13-119 MANGA ALTERNATE ART 5251', 'PSA 10'],
+  ['One Piece Ace PSA 10 OP13-119 Alt Art', 'PSA 10'],
+  ['Portgas D Ace OP13-119 SEC Alt Art One Piece Card Game TCG - ACE 10', 'ACE 10'],
+  ['Ace & Sabo ACE 10 graded OP13-007', 'ACE 10'],
+]) {
+  const g = E.parse(titel, { game: 'onepiece' }).grading, ist = g ? `${g.firm} ${g.grade}` : null;
+  if (ist === soll) ok++; else bad++;
+  console.log(`\nGrader: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
 // D (Nutzer 15.12.): aussortierte Verkäufe anderer Versionen benennen (zählen nie), Zertifikatsnummer aus dem Titel
 for (const [angebot, verkauf, soll] of [
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', 'Wanted Poster'],

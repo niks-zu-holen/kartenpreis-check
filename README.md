@@ -83,6 +83,14 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.22 (15.12., Live-Test in Chrome: Ace OP13-119 Super Alternate Art PSA 10 zeigte „eBay 6.750 € (1) · ✓ lohnt, max. Gebot 5.393 €“):
+- Ursache 1: Ausreißer-Regel bei zwei Preisgruppen (288 / 1.610 / 6.750 / 7.600 €, die hohen vermutlich Red Manga ohne „Red“):
+  Median dazwischen, gezählt blieb nur 6.750 €. Neu `stats().spread`: fällt die Mehrheit der neuesten (≤ 10) Verkäufe als
+  Ausreißer heraus (ohne Preisfall-Fall), Etikett grau „eBay 288–7.600 € · ⚠ Preise uneinheitlich“, kein Vergleich, kein max. Gebot.
+- Ursache 2: „PORTGAS D. ACE PSA 10 …“ galt als Grader ACE (Wort-Grader). `parseGrading`: „ace“ nach „d“/„portgas“ oder direkt
+  vor einem anderen Grader ist kein Grader („TCG - ACE 10“ bleibt ACE).
+- Versionen-Kopfzeile: höchstens 4 Gruppen, dann „…“.
+
 Seit v0.9.21 (15.12., iPhone-Bildschirmfotos Mega Meganium ex 018/742 PSA 10):
 - eBay.de-Artikelmerkmale heißen im neuen Aufbau (`dl`/`dt`) „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“
   → Grader, Note und Zertifikat werden jetzt auch daraus gelesen (vorher fehlte der Zertifikat-Link).

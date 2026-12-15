@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.9.21
+// @version      0.9.22
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -53,7 +53,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.9.21 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.22 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -190,6 +190,9 @@
       const t = w[i];
       if (NEG.has(t)) { neg = true; continue; }
       const firm = GRADERS[t];
+      // „PORTGAS D. ACE PSA 10“ (Chrome-Test 15.12.: galt als ACE-Slab, Verkauf für 1.228 € fiel heraus): „Ace“ nach „D“/„Portgas“
+      // ist die Figur; ein Wort-Grader direkt vor einem anderen Grader („One Piece Ace PSA 10“) ebenso
+      if (firm && WORD_GRADERS.has(t) && ((t === 'ace' && /^(d|portgas)$/.test(w[i - 1] || '')) || GRADERS[w[i + 1]])) { neg = false; continue; }
       if (firm) { occ.push({ i, firm, neg }); continue; }
       if (isGrade(t) || GRADE_FILL.has(t)) continue; // Note nach verneintem Grader beendet die Verneinung nicht
       neg = false;
@@ -1535,7 +1538,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.9.21';
+  const VERSION = 'v0.9.22';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -1932,6 +1935,12 @@
         for (const h of lowFresh) h.outlier = false;
       }
       const counted = arr.filter(h => !h.offer && !h.outlier && !h.other && !h.older);
+      // Preise uneinheitlich (Chrome-Test 15.12., Ace OP13-119 Super Alt Art PSA 10: 288 €, 1.610 €, 6.750 €, 7.600 € → der Median
+      // lag zwischen den Gruppen, gezählt blieb nur 6.750 €, vermutlich Red Manga ohne „Red“ im Titel → „✓ lohnt“, max. Gebot 5.393 €):
+      // fällt die Mehrheit der neuesten Verkäufe als Ausreißer heraus, ist der Wert unsicher → kein Vergleich, kein max. Gebot
+      const winItems = arr.filter(h => !h.offer && !h.other).slice(0, 10);
+      const spread = !drop && winItems.length >= 3 && winItems.filter(h => !h.outlier).length * 2 < winItems.length
+        ? { min: Math.min(...winItems.map(h => h.price)), max: Math.max(...winItems.map(h => h.price)), n: winItems.length } : null;
       const recent = counted.slice(0, SOLD_RECENT), prices = recent.map(h => h.price);
       const value = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length * 100) / 100 : null;
       const lastUsed = recent.length ? arr.indexOf(recent[recent.length - 1]) : -1;
@@ -1939,7 +1948,7 @@
       let items = arr.slice(0, Math.max(lastUsed + 1, 3));
       if (items.length > 8) { const keep = new Set(recent); let room = Math.max(0, 8 - recent.length); items = items.filter(h => keep.has(h) || room-- > 0); }
       return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
-        newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, mixed: E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title)) };
+        newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, spread, mixed: E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title)) };
     };
     // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
     const markOther = arr => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
@@ -2766,7 +2775,7 @@
         const list = rows(s.items);
         // Verkäufe anderer Versionen derselben Karte (D, Nutzer 15.12.): nicht gezählt, zum Aufklappen
         const verBox = () => (s.ver && s.ver.n ? h('details', { class: 'kpc-ver' },
-          h('summary', null, `${s.ver.n} ${s.ver.n === 1 ? 'Verkauf einer anderen Version' : 'Verkäufe anderer Versionen'} nicht gezählt (${s.ver.groups.map(([k, n]) => `${k} ${n}×`).join(', ')})`),
+          h('summary', null, `${s.ver.n} ${s.ver.n === 1 ? 'Verkauf einer anderen Version' : 'Verkäufe anderer Versionen'} nicht gezählt (${s.ver.groups.slice(0, 4).map(([k, n]) => `${k} ${n}×`).join(', ')}${s.ver.groups.length > 4 ? ', …' : ''})`),
           h('table', null, rows(s.ver.items))) : null);
         // Angebot ohne Kartennummer, gezählt wurden verschiedene Nummern (Chrome-Test 14.12.: Haaland Topps Now #144 und #173)
         const mixedNote = m => m ? h('div', { class: 'kpc-note' }, `Im Angebot steht keine Kartennummer, die gezählten Verkäufe sind verschiedene Karten (${m.join(', ')}). Der Wert ist deshalb nur grob: die Nummer auf den Bildern prüfen.`) : null;
@@ -2874,17 +2883,19 @@
           s.ersatzMissing ? h('div', { class: 'kpc-note' }, 'Der Ersatzwert mit anderer Note ließ sich gerade nicht laden (eBay-Pause oder Stundenlimit). Später „Neu laden“ antippen.') : null,
           usNote, list.length ? h('table', null, list) : null, verBox(), certEl(), links, extLinks(), stand, footer()]);
         }
-        const v = E.verdict(offerVal, s.value);
+        const sp = s.spread; // Preise uneinheitlich: nur Hinweis, kein Vergleich und kein max. Gebot
+        const v = sp ? null : E.verdict(offerVal, s.value);
         const few = s.n < 3;
         // wenig Daten: Ankauf-Grenze vom billigsten Verkauf (Chrome-Test 14.12.: Josh King Red /5 mit 358 € und 910 € ergab
         // max. Gebot 500 €, mehr als der billigere Verkauf)
-        const b = buy(few ? Math.min(s.value, s.min) : s.value);
+        const b = sp ? null : buy(few ? Math.min(s.value, s.min) : s.value);
         // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
         const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
-        ui.set(colorFor(v, b, few, s.mixed),
-          [`${label} · `, h('b', null, `eBay ${fmt(s.value)}`), ` (${s.n})`, s.partial ? ' · lädt weiter …' : few ? ' · wenig Daten' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+        ui.set(sp ? 'wait' : colorFor(v, b, few, s.mixed),
+          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmt(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : '', s.partial ? ' · lädt weiter …' : few && !sp ? ' · wenig Daten' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
             sub([sellerTxt, range, s.mixed ? 'Nr. unklar' : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
           [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
+            sp ? h('div', { class: 'kpc-warn' }, `⚠ Preise uneinheitlich: Die letzten ${sp.n} Verkäufe liegen zwischen ${fmt(sp.min)} und ${fmt(sp.max)}, die meisten fallen als Ausreißer heraus. Vermutlich sind verschiedene Versionen dabei, die der Titel nicht nennt (z. B. Red Manga ohne „Red“). Deshalb kein Vergleich und kein max. Gebot: bitte die Verkäufe unten prüfen.`) : null,
             s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
             few && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
             r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,

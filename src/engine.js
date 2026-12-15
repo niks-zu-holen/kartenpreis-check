@@ -134,6 +134,9 @@
       const t = w[i];
       if (NEG.has(t)) { neg = true; continue; }
       const firm = GRADERS[t];
+      // „PORTGAS D. ACE PSA 10“ (Chrome-Test 15.12.: galt als ACE-Slab, Verkauf für 1.228 € fiel heraus): „Ace“ nach „D“/„Portgas“
+      // ist die Figur; ein Wort-Grader direkt vor einem anderen Grader („One Piece Ace PSA 10“) ebenso
+      if (firm && WORD_GRADERS.has(t) && ((t === 'ace' && /^(d|portgas)$/.test(w[i - 1] || '')) || GRADERS[w[i + 1]])) { neg = false; continue; }
       if (firm) { occ.push({ i, firm, neg }); continue; }
       if (isGrade(t) || GRADE_FILL.has(t)) continue; // Note nach verneintem Grader beendet die Verneinung nicht
       neg = false;
