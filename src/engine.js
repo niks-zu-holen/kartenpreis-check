@@ -1076,6 +1076,9 @@
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push('Turnier-/Pre-Release-Druck');
+      // „ohne Versionsangabe, Jubiläum“ (Chrome-Test 15.12.): der genauere Grund genügt; Treasure Cup ist schon ein Turnierdruck
+      if (out.length > 1 && out[0] === OP_VNAME.normal) out.shift();
+      if (out.includes('Turnier-/Pre-Release-Druck') && out.length > 1) out.splice(out.indexOf('Turnier-/Pre-Release-Druck'), 1);
     } else if (p.game === 'pokemon') {
       // fehlt das Wort nur im Verkaufstitel, kann es dieselbe Karte sein: so benennen (iPhone 15.12.: „ohne Reverse“ war unklar)
       if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne „1st Edition“ im Titel');

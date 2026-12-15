@@ -192,24 +192,26 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v0.8.3 (14.12.): nur Versionssprung als Test. Nach dem Hand-Neuladen auf 0.8.2 lokal gebaut, nach 2½ min lief im
    echten Chrome 0.8.3 (Etikett-Fußzeile auf eBay) → Selbst-Neuladen geprüft.
    v0.8.4 (Nutzer 14.12.: Limit erhöhen, wenn unproblematisch): 100 eBay-Abfragen/h. v0.8.5 (Nutzer 14.12.: voller Testlauf
-   eBay, Fehler festhalten und optimieren): Korrekturen aus dem Chrome-Testlauf (siehe README „Seit v0.8.4/0.8.5“).
+   eBay, Fehler festhalten und optimieren): Korrekturen aus dem Chrome-Testlauf (siehe CHANGELOG „v0.8.4/0.8.5“).
    v0.8.6–0.8.11 (Nutzer 14.12.: Ideen 1–5 umsetzen, dann gezielt genauste Tests aller Karten/Varianten, Gefundenes gleich
-   breit mit optimieren): siehe README „Seit v0.8.6–0.8.11“.
+   breit mit optimieren): siehe CHANGELOG „v0.8.6–0.8.11“.
    v0.9.0 (Nutzer 14.12.: SportsCardsPro-Preis per Klick übernehmen und zurück zu eBay, 5 Tage speichern): siehe README
    „Seit v0.9.0“.
    v0.9.5–0.9.8 (Nutzer 15.12.: 130point genauso übernehmen, Prüfung hat der Nutzer selbst bestätigt): siehe README
    „Seit v0.9.5–0.9.8“.
    v0.9.9–0.9.10 (Nutzer 15.12.: beide Quellen übernommen → 130point Hauptwert, SportsCardsPro als Vergleich, ab 25 % Abstand
-   Warnung und niedrigerer Wert): siehe README „Seit v0.9.9–0.9.10“.
+   Warnung und niedrigerer Wert): siehe CHANGELOG „v0.9.9–0.9.10“.
    v0.9.11–0.9.12 (Nutzer 15.12.: Optimierung starten, erst Teil A „falsche Werte“ abschließen): A1–A6 erledigt, siehe README
    „Seit v0.9.11–0.9.12“.
-   v0.9.13–0.9.15 (Nutzer 15.12.: weiter mit B „fehlende Etiketten“): B7–B9 erledigt, siehe README „Seit v0.9.13–0.9.15“.
-   v0.9.16–0.9.18 (Nutzer 15.12.: „weiter mit C“): C10 + C11 erledigt, siehe README „Seit v0.9.16–0.9.18“.
-   v0.9.19 (Nutzer 15.12., vor D): One-Piece-Versionen mit derselben Nummer global getrennt, siehe README „Seit v0.9.19“.
-   v0.9.20 (Nutzer 15.12.: „Alles aus D bitte optimal umsetzen“): D1–D6 erledigt, siehe README „Seit v0.9.20“.
+   v0.9.13–0.9.15 (Nutzer 15.12.: weiter mit B „fehlende Etiketten“): B7–B9 erledigt, siehe CHANGELOG „v0.9.13–0.9.15“.
+   v0.9.16–0.9.18 (Nutzer 15.12.: „weiter mit C“): C10 + C11 erledigt, siehe CHANGELOG „v0.9.16–0.9.18“.
+   v0.9.19 (Nutzer 15.12., vor D): One-Piece-Versionen mit derselben Nummer global getrennt, siehe CHANGELOG „v0.9.19“.
+   v0.9.20 (Nutzer 15.12.: „Alles aus D bitte optimal umsetzen“): D1–D6 erledigt, siehe CHANGELOG „v0.9.20“.
    v0.9.21 (iPhone 15.12.): neue eBay-Merkmalnamen (Zertifikat, Grader, Note), Versionsgrund in der Liste.
    v0.9.22 (Chrome live 15.12.): „Preise uneinheitlich“ bei zwei Preisgruppen, „Portgas D. Ace PSA 10“ nicht mehr Grader ACE.
-   Danach: E (Design, Anleitung straffen, README als Beschreibung, 1.0.0), dann F (iPhone-Prüfungen).
+   v1.0.0 (Nutzer 15.12.: E starten, alles selbst live in Chrome testen): Etikett/Details kompakter, Anleitung gestrafft,
+   README als Beschreibung, Änderungen in CHANGELOG.md (früher „Seit v…“-Abschnitte im README).
+   Danach: F (iPhone-Prüfungen).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
@@ -253,8 +255,9 @@ D5. Cardmarket-Link: direkt zur Karte geht nicht (keine Adresse je Produkt-ID, p
     → Pokémon-Suche mit Name + Kartennummer, „nur Name“ als Rückfall. Am iPhone prüfen, ob Cardmarket die Nummer findet.
 D6. „? Nr. fehlt“ nur auf Angebotsseiten.
 
-E – 1.0-Feinschliff: Design Etikett/Details, Anleitung (38 KB, 15 Abschnitte) straffen, README von Änderungsliste zu
-    Beschreibung, Version 1.0.0.
+E – 1.0-Feinschliff – ERLEDIGT in v1.0.0: Etikett am iPhone 3 statt 4 Zeilen (ab 100 € ohne Cent, „wenig Daten“ in Zeile 2),
+    Verkaufsliste kompakt (Datum kurz, Titel max. 2 Zeilen, Grund eigene Zeile), Anleitung 4.894 → 2.874 Wörter (Einzelheiten
+    aufklappbar), README als Beschreibung, CHANGELOG.md.
 
 F – nur am iPhone prüfbar / ungetestet: iPhone-Ansicht und Userscripts-Freigabe für sportscardspro.com/130point.com;
     SCP+130point „✓ übereinstimmend“ noch nicht live gesehen; Gate to the Games zeigt ohne Cookie-Zustimmung keinen Inhalt;

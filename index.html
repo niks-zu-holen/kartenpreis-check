@@ -44,6 +44,7 @@ tr:last-child td{border-bottom:0}
 table.card{border-collapse:separate;border-spacing:0;padding:4px 16px}
 table.card td:first-child{padding-right:14px}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:0 0 10px}
+details .small{font-size:14.5px}
 summary{cursor:pointer;font-weight:600}
 details[open] summary{margin-bottom:8px}
 .steps{counter-reset:s;list-style:none;padding:0}
@@ -58,9 +59,9 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 .ex .what{font-size:14px;color:var(--sub)}
 .offer{font-size:15px;font-weight:600}
 .offer span{font-weight:400;color:var(--sub)}
-.kp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;border-radius:11px;padding:4px 10px;font:500 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#eceef1;color:#3a3a3c}
+.kp{display:inline-block;text-align:left;max-width:100%;border-radius:11px;padding:4px 10px;font:500 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:#eceef1;color:#3a3a3c}
 .kp b{font-weight:700}
-.kp .sub{flex-basis:100%;font-size:12px;opacity:.85}
+.kp .sub{display:block;margin-top:1px;font-size:12px;opacity:.85}
 .kp .ok{font-weight:800;color:#0b5a1f}
 .kp.green{background:#d6f5de;color:#0b5a1f}
 .kp.lightgreen{background:#f0fbec;color:#2c6e1e;box-shadow:inset 0 0 0 1.5px #b3e3a8}
@@ -91,77 +92,85 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 </header>
 
 <nav aria-label="Inhalt"><div class="wrap">
-  <a href="#was">Was es kann</a><a href="#wo">Wo</a><a href="#installation">Installation</a><a href="#werte">Woher die Werte kommen</a>
-  <a href="#pc">Am PC</a><a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a>
+  <a href="#was">Was es kann</a><a href="#wo">Wo</a><a href="#installation">Installation</a><a href="#pc">Am PC</a>
+  <a href="#werte">Woher die Werte kommen</a><a href="#abfragen">Abfragen</a><a href="#datenschutz">Datenschutz</a><a href="#probleme">Probleme</a>
 </div></nav>
 
 <main class="wrap">
 
 <section id="was">
   <h2>Was es kann</h2>
-  <p>Unter jedem erkannten Angebot erscheint ein kleines Etikett mit dem Marktwert und dem höchsten Gebot bzw. Preis, bei dem sich der Ankauf noch lohnt. Antippen klappt die Details auf: welche Verkäufe gezählt wurden, die Spanne, Links zu Cardmarket und eBay. Bei Pokémon RAW sucht „Cardmarket (diese Karte)“ mit Name und Kartennummer (z. B. „Charizard ex 199“), „Cardmarket (nur Name)“ wie bisher nur mit dem Namen (seit v0.9.20; Cardmarket hat keine feste Adresse je Karte, die sich verlinken ließe).</p>
+  <p>Unter jedem erkannten Angebot erscheint ein Etikett mit dem Marktwert und dem höchsten Gebot bzw. Preis, bei dem sich der Ankauf noch lohnt. Antippen öffnet die Details: gezählte Verkäufe, Links zu Cardmarket (bei Pokémon „diese Karte“ mit Name und Nummer, sonst „nur Name“) und eBay.</p>
   <div class="demo">
     <div class="card ex">
       <div class="what">Slab-Auktion mit eBay-Verkäufen</div>
       <div class="offer">Pikachu 261/SV-P · PSA 10 <span>· Gebot 100,00 € + 6,19 € Versand</span></div>
-      <div><span class="kp green">PSA 10 · <b>eBay 192,72 €</b> (5) · <b>max.&nbsp;Gebot&nbsp;147&nbsp;€</b> · <span class="ok">✓ lohnt</span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · −48 % (Gebot) · Ankauf bis 144–&#8288;154&nbsp;€</span></span></div>
+      <div><span class="kp green">PSA 10 · <b>eBay 193&nbsp;€</b> (5) · <b>max.&nbsp;Gebot&nbsp;147&nbsp;€</b> · <span class="ok">✓&nbsp;lohnt</span><span class="sub">179–&#8288;220&nbsp;€ · neuester vor 4 Tagen · −48&nbsp;% (Gebot) · Ankauf bis 144–&#8288;154&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">RAW-Karte mit Cardmarket-Preis</div>
       <div class="offer">Glurak ex 199/165 · Near Mint <span>· 290,00 €</span></div>
-      <div><span class="kp yellow"><b>CM 314,49 €</b> · <b>max.&nbsp;Preis&nbsp;251&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">−8 % · Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
+      <div><span class="kp yellow"><b>CM 314&nbsp;€</b> · <b>max.&nbsp;Preis&nbsp;251&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">−8&nbsp;% · Ankauf bis 235–&#8288;251&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Zu teuer</div>
       <div class="offer">Mew ex 152/128 · PSA 10 <span>· 449,00 €</span></div>
-      <div><span class="kp red">PSA 10 · <b>eBay 353,33 €</b> (3) · <b>max.&nbsp;Preis&nbsp;282&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · +27 % · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
+      <div><span class="kp red">PSA 10 · <b>eBay 353&nbsp;€</b> (3) · <b>max.&nbsp;Preis&nbsp;282&nbsp;€ abzgl.&nbsp;Versand</b><span class="sub">300–&#8288;380&nbsp;€ · neuester vor 11 Tagen · +27&nbsp;% · Ankauf bis 264–&#8288;282&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Lohnt, aber nur 1–2 Verkäufe</div>
       <div class="offer">Haaland Chrome Purple /299 · PSA 10 <span>· Gebot 1,00 € + 6,99 € Versand</span></div>
-      <div><span class="kp lightgreen">PSA 10 · <b>eBay 176,54 €</b> (1) · wenig Daten · <b>max.&nbsp;Gebot&nbsp;134&nbsp;€</b> · <span class="ok">✓ lohnt</span><span class="sub">neuester vor 9 Tagen · −99 % (Gebot) · Ankauf bis 132–&#8288;141&nbsp;€</span></span></div>
+      <div><span class="kp lightgreen">PSA 10 · <b>eBay 177&nbsp;€</b> (1) · <b>max.&nbsp;Gebot&nbsp;134&nbsp;€</b> · <span class="ok">✓&nbsp;lohnt</span><span class="sub">wenig Daten · neuester vor 9 Tagen · −99&nbsp;% (Gebot) · Ankauf bis 132–&#8288;141&nbsp;€</span></span></div>
     </div>
     <div class="card ex">
       <div class="what">Keine Verkäufe mit dieser Note: Ersatzwert</div>
       <div class="offer">Pikachu 261/SV-P · PSA 10 <span>· 210,00 €</span></div>
-      <div><span class="kp ersatz">PSA 10 · keine Verkäufe · <b>⚠ Ersatz PSA 9: 115,00 €</b> (2)<span class="sub">nur Anhaltspunkt, echte PSA 10 meist teurer</span></span></div>
+      <div><span class="kp ersatz">PSA 10 · keine Verkäufe · <b>⚠ Ersatz PSA 9: 115&nbsp;€</b> (2)<span class="sub">nur Anhaltspunkt, echte PSA 10 meist teurer</span></span></div>
+    </div>
+    <div class="card ex">
+      <div class="what">Verkäufe verschiedener Versionen</div>
+      <div class="offer">Ace OP13-119 Super Alternate Art · PSA 10 <span>· 249,00 €</span></div>
+      <div><span class="kp wait">PSA 10 · <b>eBay 288–&#8288;7.600&nbsp;€</b> · ⚠ Preise uneinheitlich<span class="sub">gezählt 1.229–&#8288;1.610&nbsp;€ · neuester vor 13 Tagen</span></span></div>
     </div>
   </div>
 
   <h3>Die Farben</h3>
   <div class="card legend">
-    <span class="kp green">grün</span><span>Angebot liegt mehr als 10 % unter dem Marktwert. Ist der Versand bekannt, nur wenn es mit Versand (und Einfuhrkosten) auch „✓ lohnt“, sonst gelb. Bei „Nr. unklar“ höchstens gelb</span>
-    <span class="kp lightgreen">hellgrün</span><span>lohnt laut Ankauf-Grenze, aber weniger als 3 Verkäufe („wenig Daten“): Wert auf den Bildern und in den Verkäufen prüfen</span>
-    <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber</span>
+    <span class="kp green">grün</span><span>mehr als 10 % unter dem Marktwert und mit Versand „✓ lohnt“</span>
+    <span class="kp lightgreen">hellgrün</span><span>lohnt, aber nur 1–2 Verkäufe („wenig Daten“): Bilder und Verkäufe prüfen</span>
+    <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber; auch grün ohne „✓ lohnt“ (Versand zu hoch) und bei „Nr. unklar“</span>
     <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
-    <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, wenig Daten, Startpreis einer Auktion, „? Nr. fehlt“ auf der Angebotsseite einer Einzelkarte ohne Kartennummer im Titel; in Listen bleibt so ein Angebot seit v0.9.20 ohne Etikett)</span>
-    <span class="kp ersatz">gestrichelt</span><span>Ersatzwert aus einer anderen Note: nur grober Anhaltspunkt, ohne Vergleich</span>
+    <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, Preise uneinheitlich, keine passenden Verkäufe, Startpreis einer Auktion)</span>
+    <span class="kp ersatz">gestrichelt</span><span>Ersatzwert aus einer anderen Note: nur grober Anhaltspunkt</span>
   </div>
 
   <h3>Im Etikett</h3>
   <ul>
-    <li><b>Marktwert</b> und in Klammern, aus wie vielen Verkäufen er berechnet ist. „wenig Daten“ heißt: weniger als 3.</li>
-    <li><b>max. Gebot</b> bzw. <b>max. Preis</b> steht gleich in der ersten Zeile (fett), bei jedem Angebot: so viel darfst du höchstens bieten oder zahlen (Erklärung unten).</li>
-    <li><b>Zweite Zeile</b>: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs, Abstand des Angebots zum Marktwert in Prozent („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und die Ankauf-Grenze.</li>
-    <li><b>⚠ Verkäufer …</b>: Der Verkäufer hat keine oder weniger als 10 Bewertungen oder unter 97 % positive. Vor dem Kauf seine Bewertungen ansehen.</li>
-    <li><b>Ankauf bis …</b>: 75–80 % des Marktwerts, also der Preis, bis zu dem sich ein Kauf zum Weiterverkaufen noch lohnt. <b>✓ lohnt</b> erscheint, wenn Angebot plus Versand darunter liegen. Ist der Versand nicht bekannt, zählt nur der Preis (steht dann in den Details). „Versand: Gratis“ auf der Artikelseite zählt als 0 €. In der Suchliste nennt eBay bei Auslandsangeboten manchmal einen anderen Versand als auf der Artikelseite (z. B. 15 € statt 40 €). Deshalb merkt sich das Skript Versand und Einfuhrgebühren jeder geöffneten Artikelseite 5 Tage lang, und die Suchliste rechnet dann mit diesen Werten. Bei Auslandsangeboten ohne geöffnete Artikelseite steht in den Details „Versand laut Suchliste“.</li>
-    <li><b>Angebote aus dem Ausland</b> (z. B. Großbritannien): Einfuhrumsatzsteuer („+ EUR 5,69 MwSt.“ in der Suchliste) und Einfuhrgebühren („Einfuhrgebühren: Ca. EUR 5,94“ auf der Artikelseite) rechnet das Skript zum Preis dazu, für ✓ lohnt und für das max. Gebot. Auf der Artikelseite steht die Steuer nicht, dort schätzt das Skript 19 % (steht in den Details). Preis und Versand in Pfund oder Dollar nimmt es auf der Artikelseite mit eBays eigenem Euro-Betrag („Ca. EUR …“), das max. Gebot ist dann in Euro: in der Pfund-Auktion entsprechend weniger bieten.</li>
-    <li><b>max. Gebot</b> (Auktionen) bzw. <b>max. Preis</b> (Sofortkauf, Preisvorschlag, Vinted): so viel darfst du höchstens bieten oder zahlen, damit es mit Versand (bei Vinted plus Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze von 80 % bleibt. Die Details nennen auch den Wert für 75 %. Ist der Versand nicht bekannt, steht „abzgl. Versand“ dabei. Bei „wenig Daten“ (1–2 Verkäufe) rechnet das Skript vorsichtig vom <b>billigsten</b> Verkauf, nicht vom Durchschnitt. Lohnt sich die Karte gar nicht (unter 1 €, z. B. weil der Versand mehr kostet als die Karte wert ist), steht dort „lohnt nicht“ bzw. „lohnt nicht (Versand zu hoch)“.</li>
-    <li><b>⚠ Preise uneinheitlich</b> (seit v0.9.22): Fällt die Mehrheit der neuesten Verkäufe als Ausreißer heraus (z. B. 288 €, 1.610 €, 6.750 €, 7.600 € für dieselbe Karte), steht grau die Spanne da, ohne Vergleich und ohne max. Gebot. Meist sind verschiedene Versionen dabei, die der Titel nicht nennt (z. B. Red Manga ohne „Red“). Die Verkäufe in den Details prüfen.</li>
-    <li><b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren (z. B. heute 441 € und 482 €, vorher 800 – 1.692 €). Dann zählen nur die neuesten, die älteren stehen in der Liste als „älter und teurer, nicht gezählt“.</li>
-    <li><b>?</b> am Ende: Die Karte wurde nicht ganz sicher erkannt, in den Details stehen die anderen Kandidaten.</li>
-    <li><b>Preise in Yen, Dollar, Pfund oder Franken</b> (z. B. japanische Verkäufer auf Whatnot) rechnet das Skript mit dem Tageskurs der Europäischen Zentralbank in Euro um und vergleicht dann. Die Details nennen Kurs und Datum, Gebühren für die Umrechnung sind nicht drin.</li>
+    <li><b>Marktwert</b>: „CM“ = Cardmarket, „eBay“ = Durchschnitt der letzten 5 passenden Verkäufe, in Klammern deren Anzahl. Ab 100 € ohne Cent, die Details nennen den genauen Wert.</li>
+    <li><b>max. Gebot</b> (Auktion) bzw. <b>max. Preis</b>: so viel darfst du höchstens bieten oder zahlen, damit Preis und Versand (bei Vinted plus Käuferschutz) unter 80 % des Marktwerts bleiben. „abzgl. Versand“: Versand nicht bekannt. „lohnt nicht“: unter 1 €.</li>
+    <li><b>✓ lohnt</b>: Angebot plus Versand liegen unter dieser Ankauf-Grenze.</li>
+    <li><b>Zweite Zeile</b>: „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts).</li>
+    <li><b>⚠ Verkäufer …</b>: unter 10 Bewertungen oder unter 97 % positiv. <b>⚠ Preise uneinheitlich</b>: Die meisten neuesten Verkäufe fallen als Ausreißer heraus, meist verschiedene Versionen ohne Angabe im Titel (z. B. Red Manga ohne „Red“), deshalb kein Vergleich. <b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren, gezählt werden nur die neuesten. <b>Nr. unklar</b>: Die Verkäufe nennen verschiedene Kartennummern, Nummer auf den Bildern prüfen.</li>
+    <li><b>?</b> am Ende: Karte nicht ganz sicher erkannt, die Details nennen die anderen Kandidaten.</li>
   </ul>
+  <details>
+    <summary>Versand, Ausland und fremde Währungen</summary>
+    <ul class="small">
+      <li>„Versand: Gratis“ zählt als 0 €. Die Suchliste nennt bei Auslandsangeboten manchmal einen anderen Versand als die Artikelseite. Deshalb merkt sich das Skript Versand und Einfuhrgebühren jeder geöffneten Artikelseite 5 Tage und rechnet in der Liste damit; sonst steht in den Details „Versand laut Suchliste“.</li>
+      <li>Angebote aus dem Ausland: Einfuhrumsatzsteuer („+ EUR 5,69 MwSt.“ in der Suchliste) und Einfuhrgebühren („Ca. EUR 5,94“ auf der Artikelseite) kommen zum Preis dazu. Auf der Artikelseite schätzt das Skript die Steuer mit 19 %. Preise in Pfund oder Dollar nimmt es mit eBays eigenem Euro-Betrag; das max. Gebot ist in Euro.</li>
+      <li>Preise in Yen, Dollar, Pfund oder Franken (z. B. auf Whatnot) rechnet das Skript mit dem Tageskurs der Europäischen Zentralbank um. Kurs und Datum stehen in den Details, Umrechnungsgebühren sind nicht drin.</li>
+    </ul>
+  </details>
 </section>
 
 <section id="wo">
   <h2>Wo es funktioniert</h2>
   <table class="card">
     <tr><th>Seite</th><th>Was</th></tr>
-    <tr><td><b>eBay.de</b></td><td>Suchliste, Angebot und Mein eBay (Beobachtungsliste, zuletzt angesehen; baut eBay die Liste nach dem Laden neu auf, hängt das Skript die Etiketten wieder an, seit v0.9.13)</td></tr>
+    <tr><td><b>eBay.de</b></td><td>Suchliste, Angebot und Mein eBay (Beobachtungsliste, zuletzt angesehen)</td></tr>
     <tr><td><b>Kleinanzeigen</b></td><td>Suchliste und Anzeige</td></tr>
     <tr><td><b>Vinted</b></td><td>Katalog, Artikel, „Artikel des Mitglieds“. Verglichen wird der Artikelpreis, den Preis mit Käuferschutz nennen die Details.</td></tr>
-    <tr><td><b>Whatnot</b></td><td>Sofortkauf-Produkte: in Safari suchen, Reiter „Produkte“. Live-Shows laufen nur in der Whatnot-App, dort gibt es keine Etiketten.</td></tr>
+    <tr><td><b>Whatnot</b></td><td>Sofortkauf-Produkte: in Safari suchen, Reiter „Produkte“. Live-Shows laufen nur in der App, dort gibt es keine Etiketten.</td></tr>
     <tr><td><b>Online-Shops</b></td><td>KaraCardz, Bayzing, Lotticards, Cardcat, Yugimon, Gate to the Games, Card-Corner, Cardcosmos, TRADER</td></tr>
   </table>
   <p class="small muted">In Suchlisten erscheinen Cardmarket-Werte sofort. eBay-Werte für Slabs lädst du per Antippen („Verkaufswert laden ▸“), damit nicht jede Liste viele eBay-Abfragen auslöst. Auf einer Angebotsseite lädt der Wert von selbst.</p>
@@ -181,91 +190,91 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h2>Installation am iPhone</h2>
   <ol class="steps">
     <li><b>Userscripts</b> aus dem App Store laden (kostenlos) und einmal öffnen.</li>
-    <li><b>Einstellungen → Apps → Safari → Erweiterungen → Userscripts</b> einschalten. Unter „Berechtigungen“ <b>„Andere Websites: Erlauben“</b> wählen. Alternativ einzeln für eBay, Kleinanzeigen, Vinted, Whatnot und die Shops.</li>
+    <li><b>Einstellungen → Apps → Safari → Erweiterungen → Userscripts</b> einschalten. Unter „Berechtigungen“ <b>„Andere Websites: Erlauben“</b> wählen (oder einzeln für eBay, Kleinanzeigen, Vinted, Whatnot und die Shops).</li>
     <li>In Safari diese Adresse öffnen (oder einfach <a href="https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js">hier tippen</a>):<br><code>https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js</code><br>Dann das Erweiterungen-Symbol in der Adressleiste antippen → <b>Userscripts</b> → <b>Installieren</b>.</li>
-    <li>In Safari bei <b>eBay.de anmelden</b>. eBay zeigt verkaufte Artikel nur angemeldet an, ohne Anmeldung gibt es keine Slab-Werte.</li>
-    <li>Für Topps zusätzlich bei <b>ebay.com</b> anmelden (gleiches eBay-Konto). Nur nötig für USA-Verkäufe als Ersatz, wenn es auf eBay.de keine gibt.</li>
+    <li>In Safari bei <b>eBay.de anmelden</b>. eBay zeigt verkaufte Artikel nur angemeldet, ohne Anmeldung gibt es keine Slab-Werte. Für Topps auch bei <b>ebay.com</b> (gleiches Konto, nur für USA-Verkäufe als Ersatz).</li>
     <li>Fertig. <b>Updates kommen automatisch</b> über dieselbe Adresse.</li>
   </ol>
 </section>
 
 <section id="pc">
   <h2>Am PC: Chrome-Erweiterung</h2>
-  <p>Dasselbe Skript gibt es als Erweiterung für Chrome (auch Edge und Brave). Es zeigt am PC dieselben Etiketten, auf denselben Seiten.</p>
+  <p>Dasselbe Skript gibt es als Erweiterung für Chrome (auch Edge und Brave), mit denselben Etiketten auf denselben Seiten.</p>
   <ol class="steps">
     <li><a href="https://github.com/niks-zu-holen/kartenpreis-check/raw/main/kartenpreis-check-chrome.zip">kartenpreis-check-chrome.zip</a> herunterladen und entpacken. Darin liegt der Ordner <b>kartenpreis-check-chrome</b>.</li>
     <li>In Chrome <code>chrome://extensions</code> öffnen und oben rechts den <b>Entwicklermodus</b> einschalten.</li>
     <li><b>„Entpackte Erweiterung laden“</b> und den Ordner <b>kartenpreis-check-chrome</b> auswählen. Den Ordner danach nicht löschen, Chrome lädt die Erweiterung von dort.</li>
-    <li>In Chrome bei <b>eBay.de anmelden</b>, wie am iPhone (für Topps auch bei ebay.com).</li>
+    <li>In Chrome bei <b>eBay.de anmelden</b> (für Topps auch bei ebay.com).</li>
   </ol>
   <div class="card small">
-    <b>Updates:</b> Gibt es eine neue Version, steht am Symbol der Erweiterung <b>„neu“</b>. Dann die ZIP-Datei neu laden und den Inhalt des Ordners <b>kartenpreis-check-chrome</b> ersetzen (gleicher Ordner). Ab Version 0.8.2 merkt die Erweiterung das selbst und lädt sich innerhalb von etwa 2 Minuten neu, der Klick in <code>chrome://extensions</code> entfällt. Nur beim Wechsel von einer älteren Version auf 0.8.2 dort noch einmal auf den Pfeil zum Neuladen tippen. Schon offene Seiten zeigen nach dem Update oben <b>„Kartenpreis-Check wurde aktualisiert“</b>: antippen lädt die Seite mit der neuen Version neu.
+    <b>Updates:</b> Gibt es eine neue Version, steht am Symbol der Erweiterung <b>„neu“</b>. Dann die ZIP-Datei neu laden und den Inhalt des Ordners <b>kartenpreis-check-chrome</b> ersetzen. Die Erweiterung merkt das und lädt sich innerhalb von etwa 2 Minuten selbst neu. Offene Seiten zeigen danach <b>„Kartenpreis-Check wurde aktualisiert“</b>: antippen lädt die Seite neu.
   </div>
-  <p class="small muted">Am PC fragt die Erweiterung eBay über deine Anmeldung in Chrome ab, mit denselben Regeln wie am iPhone (eigene Zählung je Gerät). Gespeicherte Werte und Pausen gelten nur auf dem jeweiligen Gerät.</p>
+  <p class="small muted">Am PC fragt die Erweiterung eBay über deine Anmeldung in Chrome ab, mit denselben Regeln wie am iPhone. Gespeicherte Werte, Zählung und Pausen gelten je Gerät.</p>
 </section>
 
 <section id="werte">
   <h2>Woher die Werte kommen</h2>
   <table class="card">
     <tr><th>Karte</th><th>Quelle</th><th>Wert</th></tr>
-    <tr><td><b>Pokémon RAW</b></td><td>Cardmarket-Preise über die offene Schnittstelle TCGdex</td><td>Trend (Details: Ø 30 Tage, Ø 7 Tage, ab-Preis)</td></tr>
-    <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste (täglich als kompakte Datei auf GitHub, ~0,3 statt 5,3 MB; fällt sie aus, direkt von Cardmarket)</td><td>Trend der passenden Version</td></tr>
-    <tr><td><b>Pokémon RAW 1st Edition / Shadowless / Stamp / Prerelease / Staff</b></td><td>verkaufte ungegradete Karten derselben Auflage auf eBay.de (Cardmarket hat für diese Auflagen keinen eigenen Preis)</td><td>Durchschnitt der letzten 5 passenden Verkäufe, Zustand unterschiedlich: nur grob</td></tr>
-    <tr><td><b>One Piece RAW Turnier-/Preiskarten</b> (Treasure Cup, Winner, Judge, Championship, Finalist, One Piece Day, „Prize Card“)</td><td>verkaufte ungegradete Karten derselben Preiskarte auf eBay.de (seit v0.9.11; Cardmarket führt sie nicht erkennbar getrennt)</td><td>Durchschnitt der letzten 5 passenden Verkäufe, nur grob</td></tr>
+    <tr><td><b>Pokémon RAW</b></td><td>Cardmarket über die offene Schnittstelle TCGdex</td><td>Trend (Details: Ø 30 Tage, Ø 7 Tage, ab-Preis)</td></tr>
+    <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste (täglich als kompakte Datei auf GitHub)</td><td>Trend der passenden Version</td></tr>
+    <tr><td><b>Sonderauflagen RAW</b>: Pokémon 1st Edition, Shadowless, Stamp, Prerelease, Staff; One-Piece-Turnier- und Preiskarten</td><td>verkaufte ungegradete Karten derselben Auflage auf eBay.de (Cardmarket hat dafür keinen eigenen Preis)</td><td>Durchschnitt der letzten 5 passenden Verkäufe, Zustand unterschiedlich: nur grob</td></tr>
     <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de (Topps ersatzweise eBay.com, USA)</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
   </table>
-  <p class="small muted">One Piece: Cardmarket führt die englische und die japanische Ausgabe als eigene Sets. Bei OP01 bis OP04 hat Cardmarket die japanischen Sets erst später angelegt; das Skript berücksichtigt das (seit v0.8.8). „Alt Art“ ohne weitere Angabe (auch „Alternate Art“, „SR-P“) = Parallel-Version, „SP“/„Special“ = Sonderdruck (nur Drucke, die teurer sind als die normale Alt Art). „Super Alternate Art“ = Manga-Version: Cardmarket sagt nicht, welche der teuren Versionen welche ist (Manga, Red Manga, Wanted Poster), deshalb zeigt das Skript dafür ehrlich die Spanne statt eines geratenen Preises (seit v0.9.19, vorher bekam „Super Alternate Art“ fälschlich den Alt-Art-Preis). Nachdrucke im Premium Booster „The Best“ (PRB-01, PRB-02, auch nur „The Best“) bekommen den Preis aus dem PRB-Set statt aus dem Original-Set. Jubiläums- und Sammel-Ausgaben („25th Anniversary“, „2nd Anniversary Set“, „Premium Card Collection“) zeigen die Spanne ihrer Drucke, nie den Preis der normalen Alt Art.</p>
-  <p class="small muted">Alte Pokémon-Sets mit 1. Edition (Base Set, Jungle, Fossil, Team Rocket, Gym, Neo): Cardmarket führt 1. Edition und Unlimited derselben Karte als ein Produkt, der Trend enthält also auch teure 1.-Edition-Verkäufe. Ohne „1st Edition“ im Titel rechnet das Skript deshalb mit dem niedrigeren Wert aus Trend und Ø 30 Tage (seit v0.9.11).</p>
-  <p class="small muted">Erkannt wird die Karte über Name, Nummer und Set im Titel, mit dem Kartenkatalog von TCGdex (Pokémon) und Cardmarket (One Piece). Für etwa 80 ältere oder besondere japanische Sets (z. B. Eevee Heroes, Shiny Star V, Blue Sky Stream, 25th Anniversary, japanische Promos „S-P“ und „SM-P“) hat TCGdex keine Kartenliste. Dort erkennt das Skript die Karte am Set-Kürzel oder Set-Namen, der Nummer und dem Pokémon-Namen im Titel und holt den Wert aus eBay-Verkäufen. Einen Cardmarket-Preis gibt es für diese Karten nicht. One-Piece-Codes dürfen auch getrennt stehen („OP07 · #109“ = OP07-109). Japanische Sets heißen in den Details mit ihrem englischen Namen (z. B. „Shiny Treasure ex (SV4a)“), und auch diese Namen erkennt das Skript im Titel.</p>
+  <p class="small muted">Erkannt wird die Karte über Name, Nummer und Set im Titel, mit dem Katalog von TCGdex (Pokémon) und Cardmarket (One Piece). Für etwa 80 ältere oder besondere japanische Sets ohne Kartenliste (z. B. Eevee Heroes, Shiny Star V, Promos „S-P“, „SM-P“) erkennt das Skript die Karte an Set-Kürzel, Nummer und Pokémon-Namen und holt den Wert aus eBay-Verkäufen.</p>
+  <details>
+    <summary>Besonderheiten bei One Piece und alten Pokémon-Sets</summary>
+    <ul class="small">
+      <li>Cardmarket führt englische und japanische One-Piece-Ausgaben als eigene Sets (bei OP01–OP04 wurden die japanischen später angelegt, das Skript berücksichtigt das). Codes dürfen getrennt stehen („OP07 · #109“).</li>
+      <li>„Alt Art“ (auch „Alternate Art“, „SR-P“) = Parallel-Version, „SP“/„Special“ = Sonderdruck. „Super Alternate Art“ = Manga: Cardmarket sagt nicht, welcher teure Druck welcher ist (Manga, Red Manga, Wanted Poster), deshalb steht ehrlich die Spanne da statt eines geratenen Preises. Ebenso bei Jubiläums- und Sammel-Ausgaben („25th Anniversary“, „Premium Card Collection“).</li>
+      <li>Nachdrucke aus „The Best“ (PRB-01, PRB-02) bekommen den Preis aus dem PRB-Set.</li>
+      <li>Alte Pokémon-Sets mit 1. Edition (Base Set bis Neo): Cardmarket führt 1. Edition und Unlimited als ein Produkt. Ohne „1st Edition“ im Titel rechnet das Skript deshalb mit dem niedrigeren Wert aus Trend und Ø 30 Tage.</li>
+    </ul>
+  </details>
 
   <h3>Zustand bei RAW-Karten</h3>
-  <p>Steht der Zustand im Titel, gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %. Ohne Angabe wird Near Mint angenommen. Bei alten Karten (vor 2004) wird ohne Angabe <b>Excellent</b> angenommen (−15 %), weil sie selten wirklich Near Mint sind; im Etikett steht dann „EX?“, in den Details der Near-Mint-Wert (seit v0.9.11, vorher „NM?“ mit vollem Wert). „NM/EX“ zählt als Excellent. Auf der eBay-Artikelseite nimmt das Skript auch den Zustand aus den Artikelangaben („Artikelzustand: Nicht bewertet – Leicht bespielt (Exzellent)“), wenn im Titel keiner steht.</p>
-  <h3>Zertifikat prüfen (seit v0.9.20)</h3>
-  <p>Steht im Titel, in den eBay-Artikelmerkmalen („Zertifikationsnummer“, seit v0.9.21 auch im neuen eBay-Aufbau) oder in der Kleinanzeigen-Beschreibung eine Zertifikatsnummer (z. B. „Cert 83635367“), steht in den Details ein Link wie „PSA-Zertifikat 83635367 prüfen“. Er öffnet die Prüfseite des Graders (PSA, CGC oder Beckett/BGS) mit Note, Karte und meist Bildern. So siehst du, ob Slab und Angebot zusammenpassen. Das Skript fragt dort selbst nichts ab, es ist nur ein Link.</p>
+  <p>Steht der Zustand im Titel (auf der eBay-Artikelseite auch in den Artikelangaben), gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %; „NM/EX“ zählt als Excellent. Ohne Angabe gilt Near Mint, bei Karten vor 2004 Excellent („EX?“ im Etikett, den Near-Mint-Wert nennen die Details).</p>
 
-  <h3>Slabs anderer Firmen</h3>
-  <p>PSA, BGS, CGC, SGC, TAG, AOG, PGS und viele kleinere Grader (z. B. GSG, ACE, Rubin, PG, Gradify, HGA, KSA, Beckett BCCG/BVG, CSG, ARS) erkennt das Skript. Auf Kleinanzeigen nimmt es Grader und Note auch aus der Beschreibung, wenn sie nicht im Titel stehen („Slab CGC 10 Pristine“), aber nichts Vermutetes wie „könnte eine PSA 10 werden“ (seit v0.9.11). Steht im Titel „NO PSA/BGS“ oder ähnlich bei einem unbekannten Grader („GG 10 – NO PSA“), zeigt das Etikett <b>„anderer Grader · kein Vergleich“</b>, weil es dafür keine vergleichbaren Verkäufe gibt. Panini-Karten, die nur als Suchwort „Topps“ im Titel tragen, bewertet es nicht als Topps.</p>
+  <h3>Grader und Zertifikat</h3>
+  <p>Erkannt werden PSA, BGS, CGC, SGC, TAG, AOG, PGS und viele kleinere Grader (GSG, ACE, Rubin, Gradify, HGA, KSA, CSG, ARS …), auf Kleinanzeigen auch aus der Beschreibung, aber nichts Vermutetes wie „könnte eine PSA 10 werden“. Bei unbekannten Gradern mit „NO PSA“ im Titel steht „anderer Grader · kein Vergleich“.</p>
+  <p>Steht eine <b>Zertifikatsnummer</b> im Titel, in den eBay-Artikelmerkmalen oder in der Kleinanzeigen-Beschreibung, gibt es in den Details einen Link wie „PSA-Zertifikat 83635367 prüfen“ zur Prüfseite von PSA, CGC oder Beckett. So siehst du, ob Slab und Angebot zusammenpassen.</p>
 
   <h3>Welche eBay-Verkäufe zählen</h3>
   <div class="card">
-    <p><b>Gezählt</b> wird nur dieselbe Karte mit demselben Grader und derselben Note:</p>
-    <ul>
-      <li>gleicher Pokémon-Name (deutsch oder englisch), gleiche Nummer, gleiches Spiel</li>
-      <li>gleiches Set: Nennt ein Verkauf eine andere Gesamtzahl („4/130“ statt „4/102“), ein anderes Jahr (laut Slab-Etikett) oder ein anderes Set mit derselben Karte, zählt er nicht</li>
-      <li>gleiche Variante: 1. Edition (auch „1 Edition“, „1. Auflage“, „Erstauflage“), Shadowless, Reverse Holo, gestempelt (Stamp), Prerelease, Staff, Box-Topper/Jumbo und Fehldruck, bei One Piece Manga, Alt Art, SP</li>
-      <li>ohne Katalogtreffer: Nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein („011/020“ ≠ „025/020“)</li>
-      <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname, Jobe ≠ Jude Bellingham), gleiche Produktlinie (Stadium Club Chrome ≠ Chrome ≠ Topps Now ≠ Living ≠ Joga Bonito …), gleiche Kartennummer („#54“), gleicher Jahrgang („2020-21“, „20/21“), gleiche Liga (UCL ≠ Bundesliga), gleiche Parallele (Refractor, Farbe, Wave …), gleiche Nummerierung („/50“, „12/50“, „#/50“, „1/1“) und Autogramm/Patch. Nennt der Verkauf keine Produktlinie, zählt er nur mit derselben Kartennummer. Die Nummer darf auch ohne „#“ dastehen („BULI 2021 83“, „099“ = #99). Bei Topps Now (jede Nummer ein anderes Ereignis) zählt ein Verkauf ohne Nummer nicht, wenn das Angebot eine hat. Hat das Angebot keine Nummer, nutzt das Skript den Ereignistext („Derby Win“, „Hat-Trick“): Es sucht damit zuerst und zählt nur Verkäufe mit der Nummer, die bei diesem Ereignis steht. Inserts (Wonderkids, Youthquake, Cup Hunters, Say Cheese, That UCL Feeling, Beast Mode, Future Stars, Progression, Moon Ballers, Members Only …) und Insert-Codes (WK-8, YQ-8) müssen übereinstimmen, außer die Kartennummer ist gleich. Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“) erkennt das Skript genauso. Insert-Namen wie „Die-Cut“, „Helix“, „Radiating Rookies“, „60 Jahre“ hält es nicht für den Spielernamen, Doppelnamen mit Bindestrich („Son Heung-Min“) findet es auch ohne Bindestrich. Farb-Parallelen: „Green Auto“ zählt auch als „Green Refractor Auto“. Nennt das Angebot eine Farbe, aber keine Nummerierung, zählen Verkäufe derselben Farbe auch mit Nummerierung, aber nur die, die die meisten Verkäufe nennen (z. B. /99, nicht /25)</li>
-      <li>gleiche Sprache: Deutsch und Japanisch nur bei ausdrücklicher Angabe. Steht beim Angebot keine Sprache, gibt es die Karte aber nur auf Japanisch (z. B. Promos „SV-P“, „S-P“, Sets nur aus Japan), nimmt das Skript Japanisch an und sagt das in den Details</li>
-      <li>gleiche Sonderstufe: CGC, SGC und TAG „Pristine 10“, CGC „Perfect 10“ und BGS „Black Label“ zählen nur unter sich, nicht zusammen mit der normalen 10 (BGS „Pristine 10“ ist die normale BGS 10). „CGC Pristine“ ohne Zahl gilt als Pristine 10, „PSA Gem Mint“ ohne Zahl als PSA 10; „pristine condition“ ist nur eine Zustandsbeschreibung</li>
-    </ul>
-    <p><b>Nicht gezählt</b> werden:</p>
-    <ul>
-      <li>Verkäufe per Preisvorschlag: eBay zeigt dort nur den alten Angebotspreis, nicht den gezahlten</li>
-      <li>Sammelverkäufe mit mehreren Karten (auch „3 Set“, „Sequential“, drei verschiedene Pokémon im Titel ohne „&amp;“)</li>
-      <li>Slabs mit Sprung („cracked slab“) und Verkäufe mit zwei Haupt-Gradern im Titel („PSA 10 CGC“)</li>
-      <li>Nachbildungen: Proxy, Replik, Metallkarte, Fan-Art. Solche Angebote bekommen selbst das graue Etikett „Nachbildung (Proxy/Replik) · kein Originalwert“</li>
-      <li><b>One Piece:</b> Verkäufe mit einem Jahr mehr als 1 Jahr neben dem Angebot (Neudrucke), andere Promo-Art (Winner, Judge, Championship, Finalist, One Piece Day, Treasure Cup bzw. Pre-Release, Storage Box, Standard Battle, Flagship, „Top 64“ …; nennt eine Seite nur „Prize Card“/„Preiskarte“, genügt das), Jubiläumsdruck ja/nein („2nd Anniversary“) bzw. anderes Jubiläum (2nd ≠ 4th), anderer voller Code. Seit v0.9.19 auch jede andere Version derselben Nummer: Normal, Alt Art, Super Alternate Art/Manga, Red Manga, Wanted Poster, SP, Treasure Rare zählen nur unter sich („Wanted SP“ passt zu beiden, da Bandai ältere Wanted-Poster „SP CARD“ nennt), PRB-Nachdruck („PRB-01“, „The Best“) nur zu PRB-Nachdruck, signierte Karten nur zu signierten. Steht im Angebot nur „OP05 … 016“ (PSA-Etikett-Stil), muss der Verkauf den Figurennamen und dieselbe Nummer nennen. „Alt Art“ ohne passende Parallel-Version im Katalog nimmt nicht mehr den Normal-Preis, sondern zeigt alle Drucke</li>
-      <li><b>Pokémon ohne Katalogtreffer</b> (Trainer, Lücken im japanischen Katalog): Der Name aus dem Angebot muss im Verkauf stehen, und ein anderes japanisches Set-Kürzel zählt nicht (Jacq SAR 104/078 sv1S ≠ Pepper SAR 104/078 sv1V, seit v0.9.11)</li>
-      <li>„PSA 10 Kandidat“, „PSA ready“, „PSA-10-Qualität“ und Ähnliches: keine echte Note</li>
-      <li>andere Ausgabe derselben Karte: Fehlt im Angebot Jahrgang, Kartennummer oder Produktlinie, gilt, was die meisten Verkäufe nennen. Verkäufe mit anderem Jahrgang oder anderer Nummer zählen dann nicht. Gibt es keine klare Mehrheit (z. B. Topps Now Haaland #144 und #173 gleich oft), steht im Etikett <b>„Nr. unklar“</b> und in den Details, welche Nummern gezählt wurden. Dann die Nummer auf den Bildern prüfen</li>
-      <li>Ausreißer: mehr als das 1,8-Fache oder weniger als die Hälfte des Mittelwerts (Median) der letzten 10 Verkäufe, ab 4 Verkäufen. Bei 3 Verkäufen nur grobe Ausreißer (mehr als das 2,5-Fache oder weniger als 40 %). Ausnahme: Sind mindestens 2 der 3 neuesten Verkäufe „zu billig“ und liegen nah beieinander, ist der Preis gefallen (siehe „⚠ zuletzt gefallen“).</li>
-    </ul>
-    <p class="small muted">Die Details listen die gefundenen Verkäufe auf, auch die nicht gezählten mit Grund. Gezählte Verkäufe stehen immer in der Liste, nicht gezählte nur bis 8 Zeilen insgesamt.</p>
-    <p class="small muted"><b>Andere Versionen (seit v0.9.20):</b> Verkäufe derselben Karte mit gleicher Note und Sprache, aber anderer Version, stehen in den Details aufklappbar als z. B. „5 Verkäufe anderer Versionen nicht gezählt (Wanted Poster 3×, Alt Art 2×)“. Genannt werden bei One Piece Red Manga, Super Alt Art / Manga, Wanted Poster, SP, Treasure Rare, Alt Art, „ohne Versionsangabe im Titel“, PRB-Nachdruck, signiert, Jubiläum und Preiskarten, bei Pokémon 1. Edition, Reverse Holo, Shadowless und Stempel/Prerelease. Fehlt nur ein Wort im Verkaufstitel, steht z. B. „ohne „Reverse“ im Titel“: Das kann dieselbe Karte sein, der Verkäufer hat es nur nicht dazugeschrieben, deshalb zählt der Verkauf vorsichtshalber nicht. So siehst du, warum ein Verkauf nicht zählt. Sie zählen nie, und dafür gibt es keine zusätzliche eBay-Abfrage. Gibt es gar keine passenden Verkäufe, steht die Anzahl auch am Etikett („· 5 andere Versionen“).</p>
+    <p><b>Gezählt</b> wird nur dieselbe Karte: gleicher Name, gleiche Nummer, gleiches Set, gleiche Sprache, gleiche Version (1. Edition, Reverse Holo, Manga, Alt Art …), gleicher Grader und gleiche Note.</p>
+    <p><b>Nicht gezählt</b> werden Preisvorschläge (eBay zeigt nur den alten Angebotspreis), Sammelverkäufe, Nachbildungen, Slabs mit Sprung, Pseudo-Noten wie „PSA 10 Kandidat“ und Ausreißer (mehr als das 1,8-Fache oder weniger als die Hälfte des Medians der letzten 10 Verkäufe).</p>
+    <p class="small muted">Die Details listen die gefundenen Verkäufe mit Grund, warum einer nicht zählt. Verkäufe derselben Karte in <b>anderer Version</b> stehen aufklappbar darunter, z. B. „5 Verkäufe anderer Versionen nicht gezählt (Wanted Poster 3×, Alt Art 2×)“. „ohne „Reverse“ im Titel“ heißt: Kann dieselbe Karte sein, der Verkäufer hat es nur nicht dazugeschrieben, deshalb zählt sie vorsichtshalber nicht.</p>
   </div>
+  <details>
+    <summary>Alle Regeln im Einzelnen</summary>
+    <ul class="small">
+      <li><b>Set:</b> Eine andere Gesamtzahl („4/130“ statt „4/102“), ein anderes Jahr laut Slab-Etikett oder der Name eines anderen Sets mit derselben Karte schließt den Verkauf aus. Ohne Katalogtreffer müssen Name und Nummer passen, ein anderes japanisches Set-Kürzel zählt nicht (sv1S ≠ sv1V).</li>
+      <li><b>Sprache:</b> Deutsch und Japanisch nur bei ausdrücklicher Angabe. Gibt es eine Karte nur auf Japanisch (z. B. „SV-P“-Promos), nimmt das Skript Japanisch an und sagt das in den Details.</li>
+      <li><b>Sonderstufen:</b> CGC/SGC/TAG „Pristine 10“, CGC „Perfect 10“ und BGS „Black Label“ zählen nur unter sich. „PSA Gem Mint“ ohne Zahl gilt als PSA 10.</li>
+      <li><b>One Piece:</b> Normal, Alt Art, Super Alternate Art/Manga, Red Manga, Wanted Poster, SP und Treasure Rare zählen nur unter sich, ebenso PRB-Nachdrucke, signierte Karten, Jubiläumsdrucke und Turnier-/Preiskarten (Treasure Cup, Winner, Judge, Championship, „Top 64“ …). Neudrucke mit mehr als 1 Jahr Abstand zählen nicht.</li>
+      <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname), gleiche Produktlinie (Chrome ≠ Stadium Club Chrome ≠ Topps Now …), Kartennummer, Jahrgang, Liga, Parallele (Refractor, Farbe, Wave …), Nummerierung („/50“, „1/1“), Autogramm/Patch und Insert (Wonderkids, Cup Hunters …). Topps Now ohne Nummer: Das Skript sucht mit dem Ereignistext („Hat-Trick“) und nimmt die Nummer, die die Verkäufe dazu nennen.</li>
+      <li><b>Fehlt etwas im Angebot</b> (Jahrgang, Nummer, Produktlinie), gilt, was die meisten Verkäufe nennen; ohne klare Mehrheit steht „Nr. unklar“ am Etikett.</li>
+      <li><b>Ausreißer</b> erst ab 4 Verkäufen, bei 3 nur grobe (über das 2,5-Fache, unter 40 %). Sind mindestens 2 der 3 neuesten Verkäufe „zu billig“ und liegen nah beieinander, ist der Preis gefallen („⚠ zuletzt gefallen“).</li>
+    </ul>
+  </details>
 
   <h3>Wenn es keine passenden Verkäufe gibt</h3>
   <ul>
-    <li><b>Richtwert ohne Note (seit v0.9.20):</b> Bei Pokémon- und One-Piece-Slabs ohne passende Verkäufe steht grau der Cardmarket-Preis der ungegradeten Karte (Near Mint) am Etikett, z. B. „· ohne Note: CM 228 €“. Nur zur Orientierung: Ein Slab kostet je nach Note meist deutlich mehr, darum gibt es keinen Vergleich und kein max. Gebot. Ist die One-Piece-Version nicht eindeutig, steht die Spanne der Versionen da. Bei 1. Edition, Shadowless und gestempelten Karten gibt es keinen Richtwert (Cardmarket hat dafür keinen eigenen Preis).</li>
-    <li><b>Andere Sprache:</b> Gibt es die Karte nur in anderen Sprachen verkauft, steht dieser Wert grau als Hinweis da, ohne Vergleich.</li>
-    <li><b>Topps: USA-Verkäufe.</b> Findet das Skript auf eBay.de keinen passenden Verkauf, sucht es einmal auf eBay.com mit denselben strengen Regeln. Dollar-Preise rechnet es mit dem EZB-Kurs in Euro um. Das Etikett zeigt dann <b>„eBay USA …“</b>, die Details nennen Kurs und Originalpreise. US-Preise enthalten keinen Versand nach Europa, keinen Zoll und keine Einfuhrumsatzsteuer, der europäische Markt kann deutlich abweichen. Klappt nur, wenn du auch bei ebay.com angemeldet bist. Sonst steht ein Hinweis da, und das Skript versucht es erst nach 6 Stunden wieder. Weist eBay.com ab, ruhen nur die USA-Abfragen 24 Stunden. Die Details nennen dann Zeitpunkt und Grund (z. B. „Status 403“). Über den Link <b>„Verkäufe auf eBay.com (USA)“</b> siehst du die US-Verkäufe trotzdem selbst. Stand 14.12.: eBay.com weist diese Abfragen bisher ab, am iPhone wie in der Chrome-Erweiterung am PC. Der Link funktioniert trotzdem.</li>
-    <li><b>Ersatzwert:</b> Gibt es keine Verkäufe mit genau dieser Note, sucht das Skript einmal ohne Note und nimmt die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10). Das Etikett ist dann gestrichelt orange mit ⚠, ohne Vergleich und ohne Ankauf-Grenze. Eine bessere Note ist meist deutlich mehr wert, eine schlechtere deutlich weniger. Bei Topps kommt der Ersatzwert erst, wenn auch eBay.com nichts hat.</li>
-    <li><b>130point auch für Pokémon und One Piece (seit v0.9.20):</b> Slabs ohne eBay.de-Wert haben in den Details ebenfalls „130point: Verkäufe übernehmen ▸“. Gesucht wird mit dem englischen Kartennamen und der Nummer bzw. dem Kartencode und der Note, bei japanischen und deutschen Karten mit „japanese“ bzw. „german“ (gezählt werden nur Verkäufe in der Sprache des Angebots). Die Verkäufe werden mit denselben Regeln geprüft wie auf eBay, Version und Note inklusive. Nur auf Antippen, nie automatisch.</li>
-    <li><b>Weitere Preisquellen (Topps):</b> Ohne eBay.de-Wert stehen in den Details Links zu <b>SportsCardsPro</b>, <b>130point</b> (zeigt auch die echten Preise bei Preisvorschlägen, siehe unten) und bei PSA-Slabs zu den <b>PSA-Auktionspreisen</b> (kostenloses PSA-Konto nötig). Die Suchwörter enthalten Jahr, Produkt, bei Vereins-Sets den Verein, den ganzen Spielernamen, Farbe, Nummerierung und Auto (z. B. „2022 Topps Chrome Bayern Joshua Kimmich green auto“). Diese Seiten fragt das Skript nicht selbst ab, sie sperren Skripte. Die Werte dort stammen meist aus US-Verkäufen in Dollar.</li>
-    <li><b>SportsCardsPro: Preis übernehmen ▸</b> (seit v0.9): Antippen öffnet SportsCardsPro im selben Tab. Das Skript sucht dort die passende Karte (Jahr, Produkt, Nummer, Parallele, Auflage) und öffnet sie. Passen mehrere, sind sie grün markiert: die richtige antippen. Auf der Kartenseite liest es den Preis für die Note des Angebots (ungegradet, PSA 10, BGS 10, CGC 10, CGC 10 Pristine …; andere Noten wie PSA 9 aus „Grade 9“ = alle Grader zusammen), rechnet ihn mit dem EZB-Kurs in Euro um und springt von selbst zurück zum Angebot. Dort steht der Wert dann wie ein eBay-Wert am Etikett („SportsCardsPro 12,08 €“, mit max. Gebot und Farbe), 5 Tage gespeichert. Passt die geöffnete Karte nicht zum Angebot, warnt das Skript und übernimmt nur nach „Trotzdem übernehmen“. Hat SportsCardsPro für die Note keinen Preis, sagt es das und übernimmt nichts. „Übernommenen Wert löschen“ in den Details entfernt ihn wieder. Fragt Safari bzw. die Userscripts-App beim ersten Mal, ob das Skript auf sportscardspro.com laufen darf: erlauben. Zeigt SportsCardsPro eine Sicherheitsprüfung, bestätigst du sie selbst; danach geht es weiter.</li>
-    <li><b>130point: Verkäufe übernehmen ▸</b> (seit v0.9.5): Antippen öffnet 130point im selben Tab. Das Skript trägt dort die Suchwörter ein (bei Slabs mit Note, z. B. „… PSA 10“), sucht einmal, liest die verkauften Angebote und springt von selbst zurück. 130point zeigt bei angenommenen Preisvorschlägen den <b>echten Verkaufspreis</b> – genau die Verkäufe, die auf eBay.de nicht zählen. Am Etikett steht dann „130point 86,66 € (5)“: Durchschnitt der letzten 5 passenden Verkäufe (gleiche Karte und Note, Ausreißer wie bei eBay nicht gezählt), Dollar mit dem EZB-Kurs in Euro, 5 Tage gespeichert. In den Details steht jeder Verkauf mit Originalpreis, Art (Auktion, Sofortkauf, Preisvorschlag angenommen mit altem Angebotspreis) und Datum. Passt keiner der gelesenen Verkäufe, bleibt 130point offen: Suche oben anpassen (z. B. ohne Nummer), das Skript liest die neue Liste von selbst – oder „Trotzdem alle übernehmen“, wenn die Liste sicher stimmt (Etikett dann „von Hand“). „Übernommene Verkäufe löschen“ in den Details entfernt sie wieder. Beim ersten Mal auf 130point.com das Skript erlauben; eine Sicherheitsprüfung dort bestätigst du selbst.</li>
-    <li><b>Beide übernommen (seit v0.9.9):</b> Nichts wird überschrieben, jeder Wert läuft nach seinen 5 Tagen einzeln ab. Hauptwert ist 130point (einzelne Verkäufe, gleiche Regeln wie bei eBay, echte Preise bei Preisvorschlägen); SportsCardsPro steht als Vergleich daneben. Einen gemeinsamen Durchschnitt gibt es bewusst nicht: Beide rechnen meist mit denselben eBay.com-Verkäufen, die sonst doppelt zählen würden. Liegen beide höchstens 25 % auseinander, steht „SCP 92 € ✓“ am Etikett; hat 130point nur 1–2 Verkäufe und SportsCardsPro selbst genug Handel (ab 3 Verkäufen im Monat), entfällt „wenig Daten“. Liegen sie weiter auseinander, steht „⚠ SCP 60 € (−31 %)“ am Etikett, und max. Gebot und Farbe werden vorsichtig mit dem niedrigeren Wert gerechnet. In den Details steht der Vergleich mit Spalte, Datum, Handelsvolumen und Link; jeder Wert hat seinen eigenen Lösch-Knopf.</li>
+    <li><b>Richtwert ohne Note</b> (Pokémon, One Piece): grau „· ohne Note: CM 228 €“, der Cardmarket-Preis der ungegradeten Karte. Ein Slab kostet meist deutlich mehr, darum ohne Vergleich.</li>
+    <li><b>Andere Sprache:</b> Wert derselben Karte in anderen Sprachen, grau als Hinweis.</li>
+    <li><b>Ersatzwert:</b> die nächstliegende Note desselben Graders (z. B. PSA 9 statt PSA 10), gestrichelt orange, ohne Vergleich.</li>
+    <li><b>Topps:</b> einmal eBay.com (USA) mit denselben Regeln, Dollar mit EZB-Kurs („eBay USA …“, ohne Versand und Zoll nach Europa). Klappt nur angemeldet; weist eBay.com ab, ruhen die USA-Abfragen 24 Stunden. Der Link „Verkäufe auf eBay.com (USA)“ geht immer.</li>
+    <li><b>130point: Verkäufe übernehmen ▸</b> (Slabs aller Spiele) und <b>SportsCardsPro: Preis übernehmen ▸</b> (Topps) in den Details, nur auf Antippen. 130point zeigt auch den echten Preis bei Preisvorschlägen.</li>
   </ul>
+  <details>
+    <summary>So funktionieren 130point und SportsCardsPro</summary>
+    <ul class="small">
+      <li><b>130point:</b> Antippen öffnet 130point im selben Tab, das Skript sucht dort einmal (englischer Name, Nummer bzw. Code, Note; bei japanischen und deutschen Karten mit „japanese“/„german“), prüft die Verkäufe mit denselben Regeln wie auf eBay und springt zurück. Am Etikett steht dann z. B. „130point 87 € (5)“, 5 Tage gespeichert. Passt kein Verkauf, bleibt 130point offen: Suche anpassen oder „Trotzdem alle übernehmen“ (Etikett dann „von Hand“).</li>
+      <li><b>SportsCardsPro:</b> Das Skript sucht die passende Karte (Jahr, Produkt, Nummer, Parallele, Auflage), liest den Preis für die Note, rechnet ihn in Euro um und springt zurück („SportsCardsPro 12 €“). Passen mehrere Karten, sind sie grün markiert: die richtige antippen. Passt die Karte nicht, übernimmt es nur nach „Trotzdem übernehmen“.</li>
+      <li><b>Beide übernommen:</b> 130point ist der Hauptwert, SportsCardsPro der Vergleich. Bis 25 % Abstand steht „SCP 92 € ✓“ am Etikett, sonst „⚠ SCP 60 € (−31 %)“ und das Skript rechnet vorsichtig mit dem niedrigeren Wert.</li>
+      <li>Weitere Links in den Details: PSA-Auktionspreise (bei PSA-Slabs, kostenloses PSA-Konto nötig). Jeder übernommene Wert hat in den Details einen Lösch-Knopf. Beim ersten Mal fragt die Userscripts-App, ob das Skript auf der Seite laufen darf: erlauben. Eine Sicherheitsprüfung dort bestätigst du selbst.</li>
+    </ul>
+  </details>
 </section>
 
 <section id="abfragen">
@@ -273,13 +282,11 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <p>Es gibt <b>keinen Server</b>. Alles läuft in deinem Safari: Die eBay-Verkäufe fragt das Skript mit deiner eigenen eBay-Anmeldung ab, so wie wenn du die Verkaufsliste selbst öffnest.</p>
   <div class="card">
     <ul>
-      <li>höchstens eine eBay-Abfrage gleichzeitig, mindestens 8 Sekunden Abstand</li>
-      <li>höchstens 100 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist. Angetippte Karten werden dann vorgemerkt und laden von selbst, sobald wieder eine Abfrage frei ist (Seite offen lassen). Wie viele der 100 schon verbraucht sind, steht in den Details jedes eBay-Werts</li>
-      <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte. Bringt schon die 1. Suche Verkäufe, steht der Wert sofort mit „lädt weiter …“ am Etikett; die 2. Suche verfeinert ihn danach (seit v0.9.16, gleich viele Abfragen)</li>
-      <li>geladene eBay-Werte bleiben <b>5 Tage</b> gespeichert und kosten danach keine Abfrage. <b>„Neu laden“</b> in den Details holt frische Werte</li>
-      <li>Status 403 ist oft nur eine kurze Störung: Dann fragt das Skript nach etwa 8 Sekunden genau einmal nach. Klappt das, merkst du nichts davon. Die Wiederholung zählt zu den 100 Abfragen pro Stunde</li>
-      <li>weist eBay auch die Wiederholung ab, oder kommt eine Prüfseite (Captcha), Status 429 oder eine Sperrseite, macht das Skript sofort eine Pause: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden</li>
-      <li>auf der Artikelseite fragt das Skript erst 2–3 Sekunden nach dem vollständigen Laden der Seite. Direkt beim Seitenaufbau weist eBay eher ab</li>
+      <li>höchstens eine eBay-Abfrage gleichzeitig, mindestens 8 Sekunden Abstand, höchstens 100 pro Stunde (Stand in den Details). Angetippte Karten warten dann und laden von selbst, sobald wieder eine Abfrage frei ist.</li>
+      <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte. Bringt schon die 1. Suche Verkäufe, steht der Wert sofort da („lädt weiter …“).</li>
+      <li>geladene Werte bleiben <b>5 Tage</b> gespeichert, <b>„Neu laden“</b> in den Details holt frische.</li>
+      <li>Status 403 ist oft nur eine kurze Störung: Das Skript fragt nach etwa 8 Sekunden genau einmal nach. Weist eBay wieder ab oder kommt eine Prüfseite (Captcha), pausiert es: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden.</li>
+      <li>auf der Artikelseite fragt das Skript erst 2–3 Sekunden nach dem vollständigen Laden.</li>
     </ul>
   </div>
   <div class="card warn small">
@@ -296,7 +303,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <ul>
     <li>Das Skript sammelt <b>keine Daten</b> und schickt nichts an eigene Server. Es gibt keine.</li>
     <li>Gespeichert wird nur auf deinem Gerät: geladene Preise, der Kartenkatalog und die Abfrage-Pausen.</li>
-    <li>Abrufe gehen nur an: eBay.de (Verkäufe), eBay.com (nur Topps, wenn eBay.de nichts hat), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste, nur als Ersatz), GitHub (Kartenkatalog, One-Piece-Preise und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei Preisen in fremder Währung).</li>
+    <li>Abrufe gehen nur an: eBay.de (Verkäufe), eBay.com (nur Topps, wenn eBay.de nichts hat), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste, nur als Ersatz), GitHub (Kartenkatalog, One-Piece-Preise und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei fremder Währung).</li>
     <li>Der Quelltext ist offen: <a href="https://github.com/niks-zu-holen/kartenpreis-check">github.com/niks-zu-holen/kartenpreis-check</a>.</li>
   </ul>
 </section>
@@ -304,14 +311,13 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 <section id="probleme">
   <h2>Probleme</h2>
   <details><summary>Es erscheint gar kein Etikett</summary>
-    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist. Seite neu laden. Sealed-Produkte, Zubehör (auch Münz-Sets) und Sammelangebote bekommen absichtlich kein Etikett. Als Sammelangebot gelten auch „Sequential“-Slabs, „Complete Set“, „Slabs“ (Mehrzahl), drei Pokémon im Titel ohne Tag-Team-Karte („Glurak ex … Glutexo und Glumanda“), Nummernbereiche wie „223-232/193“ und „Einzelkarten zur Auswahl“ ohne Kartennummer. Eine Einzelkarte ohne Kartennummer im Titel bekommt seit v0.9.13 das graue „? Nr. fehlt · kein Wert“ (One Piece: „? Code fehlt“), außer bei „Karten“/„Cards“ in der Mehrzahl. „Cert Auswahl“ (dieselbe Karte, Zertifikat wählbar) gilt dagegen als eine Karte, ebenso eine „ETB Promo“. Steht im Titel weder „Pokémon“, „One Piece“ noch „Topps“, braucht das Skript einen Pokémon-Namen und eine Kartennummer oder ein Set-Kürzel (z. B. „Wattrel 232/SV-P“, „Bulbasaur MEG“), sonst bleibt das Angebot ohne Etikett.</p></details>
+    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist, und lade die Seite neu. Sealed-Produkte, Zubehör und Sammelangebote („Sequential“, „Complete Set“, „Slabs“, Nummernbereiche wie „223-232/193“) bekommen absichtlich kein Etikett, ebenso Einzelkarten ohne Kartennummer in Listen (auf der Angebotsseite steht grau „? Nr. fehlt“). Steht im Titel weder „Pokémon“, „One Piece“ noch „Topps“, braucht das Skript einen Pokémon-Namen mit Kartennummer oder Set-Kürzel.</p></details>
   <details><summary>„bei eBay einloggen“</summary>
     <p>In Safari bei eBay.de anmelden und die Seite neu laden. Verkaufte Artikel zeigt eBay nur angemeldet.</p></details>
   <details><summary>„eBay-Abfragen pausiert bis …“</summary>
-    <p>Entweder ist das Stundenlimit erreicht (100 Abfragen) oder eBay hat abgewiesen, bei Status 403 auch die Wiederholung („auch beim 2. Versuch“). Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
+    <p>Entweder ist das Stundenlimit erreicht (100 Abfragen) oder eBay hat abgewiesen. Gespeicherte Werte bleiben sichtbar. Nach einer Abweisung kann man die Pause im Etikett aufheben, aber nur, wenn eBay in Safari normal funktioniert.</p></details>
   <details><summary>Der Wert ist falsch</summary>
-    <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Den Titel des Angebots und die falschen Verkäufe am besten als Bildschirmfoto melden, dann wird die Erkennung angepasst.</p>
-    <p>Bei unsicheren Treffern prüft das Skript, ob der Name im Titel zur gefundenen Karte passt (z. B. „Pikachu 190/SV-P“ ist keine Energie-Karte). Passt er nicht, sucht es mit den Wörtern aus dem Titel. Bei One Piece gilt das auch, wenn Set und Nummer getrennt stehen („Ms. All Sunday OP06 #064“): Passt der Name nicht zum Code, nimmt das Skript den Code nicht.</p></details>
+    <p>Antippen und in den Details prüfen, welche Verkäufe gezählt wurden. Den Titel des Angebots und die falschen Verkäufe am besten als Bildschirmfoto melden, dann wird die Erkennung angepasst.</p></details>
   <details><summary>„Karte nicht erkannt“ oder „?“</summary>
     <p>Ohne Kartennummer, Set oder Pokémon-Namen im Titel lässt sich die Karte oft nicht sicher zuordnen. Im Zweifel zeigt das Skript lieber nichts oder ein „?“ als einen falschen Wert.</p></details>
 </section>
@@ -323,7 +329,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 
 </main>
 <footer class="wrap">
-  Kartenpreis-Check · <a href="https://github.com/niks-zu-holen/kartenpreis-check">Quelltext auf GitHub</a>
+  Kartenpreis-Check · <a href="https://github.com/niks-zu-holen/kartenpreis-check">Quelltext auf GitHub</a> · <a href="https://github.com/niks-zu-holen/kartenpreis-check/blob/main/CHANGELOG.md">Änderungen</a>
 </footer>
 <script>
 // aktuelle Version direkt aus dem Skript lesen (bleibt so ohne Pflege aktuell)

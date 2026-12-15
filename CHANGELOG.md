@@ -1,0 +1,287 @@
+# Änderungen
+
+Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
+Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
+
+## 1.0.0 (15.12., Feinschliff E: Design, Anleitung, README)
+
+- Etikett kompakter (am iPhone vorher bis 4 Zeilen): Werte ab 100 € ohne Cent (Details mit Cent), „wenig Daten“ in der
+  2. Zeile, „−77 %“ bricht nicht mehr zwischen Zahl und Prozentzeichen um. Bei „Preise uneinheitlich“ steht „gezählt …“
+  vor der Spanne der gezählten Verkäufe. Alle Angaben bleiben (max. Gebot/Preis, ✓ lohnt, Ankauf bis …).
+- Details: Zeile „Spanne … neuester Verkauf …“ entfällt (steht im Etikett), Verkaufsliste mit kurzem Datum („12.12.26“),
+  Titel höchstens 2 Zeilen, Grund („Ausreißer, nicht gezählt“) in eigener Zeile; „mit Versand …“ entfällt, wenn darunter
+  „Angebot + Versand: … % vom Marktwert“ steht; Fußzeile kürzer („eBay-Abfragen letzte Stunde: 3/100“).
+- Andere Versionen: „ohne Versionsangabe im Titel, Jubiläum“ heißt nur noch „Jubiläum“, Turnierdruck nicht doppelt.
+- Anleitung gestrafft (4.894 → 2.874 Wörter, ohne Aufklappen 4.373 → 1.775): Kern oben, Einzelheiten aufklappbar,
+  keine Versionshinweise mehr. README beschreibt das Projekt, die Änderungen stehen hier.
+
+## 0.9.22 (15.12., Live-Test in Chrome: Ace OP13-119 Super Alternate Art PSA 10 zeigte „eBay 6.750 € (1) · ✓ lohnt, max. Gebot 5.393 €“)
+
+- Ursache 1: Ausreißer-Regel bei zwei Preisgruppen (288 / 1.610 / 6.750 / 7.600 €, die hohen vermutlich Red Manga ohne „Red“):
+  Median dazwischen, gezählt blieb nur 6.750 €. Neu `stats().spread`: fällt die Mehrheit der neuesten (≤ 10) Verkäufe als
+  Ausreißer heraus (ohne Preisfall-Fall), Etikett grau „eBay 288–7.600 € · ⚠ Preise uneinheitlich“, kein Vergleich, kein max. Gebot.
+- Ursache 2: „PORTGAS D. ACE PSA 10 …“ galt als Grader ACE (Wort-Grader). `parseGrading`: „ace“ nach „d“/„portgas“ oder direkt
+  vor einem anderen Grader ist kein Grader („TCG - ACE 10“ bleibt ACE).
+- Versionen-Kopfzeile: höchstens 4 Gruppen, dann „…“.
+
+## 0.9.21 (15.12., iPhone-Bildschirmfotos Mega Meganium ex 018/742 PSA 10)
+
+- eBay.de-Artikelmerkmale heißen im neuen Aufbau (`dl`/`dt`) „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“
+  → Grader, Note und Zertifikat werden jetzt auch daraus gelesen (vorher fehlte der Zertifikat-Link).
+- Liste „andere Versionen“: Zeile nennt die Version (vorher „Preisvorschlag“ bei Kopfzeile „ohne Reverse“), z. B.
+  „(ohne „Reverse“ im Titel, Preisvorschlag, nicht gezählt)“; OP „Normal“ heißt „ohne Versionsangabe im Titel“.
+
+## 0.9.20 (15.12., Nutzer: „Alles aus D bitte optimal umsetzen“)
+
+- D1 andere Versionen: `E.soldFilter(…, { anyVariant: true })` prüft Karte, Note und Sprache, aber keine Version (OP-Klasse,
+  PRB, signiert, Jubiläum, Preiskarte, Pokémon 1st Ed./Reverse/Shadowless/Stempel, Topps-Parallele). In `soldValue` landen
+  solche Verkäufe in `ver` (zählen nie), `E.versionDiff(p, titel)` benennt den Unterschied. Details: aufklappbar
+  „N Verkäufe anderer Versionen nicht gezählt (Wanted Poster 3×, Alt Art 2×)“; ohne passende Verkäufe auch am Etikett.
+  Keine zusätzliche eBay-Abfrage (dieselben Antworten).
+- D2 Zertifikat: `E.certNo(text)` („Cert 83635367“, „Cert#: …“, „Zertifikat-Nr. …“, 7–10 Ziffern), dazu eBay-Merkmal
+  „Zertifizierungsnummer“/„Certification Number“ und Kleinanzeigen-Beschreibung. Link: PSA `psacard.com/cert/N`,
+  CGC `cgccards.com/certlookup/N/`, BGS `beckett.com/grading/card-lookup?item_type=BGS&item_id=N`. Nur Link, keine Abfrage.
+- D3 Richtwert ohne Note: Slab ohne passende Verkäufe → Cardmarket-Preis der ungegradeten Karte grau am Etikett
+  („· ohne Note: CM …“), Pokémon über TCGdex, One Piece aus der Tagesdatei (Spanne, wenn die Version offen ist). Kein
+  Vergleich, kein max. Gebot. Nicht bei 1st Edition/Shadowless/Stempel/Prerelease/Staff.
+- D4 130point auch für Pokémon/One Piece-Slabs (nur auf Antippen): Suchwörter = eBay-Suche mit englischem Namen bzw.
+  Kartencode + Note, „japanese“/„german“ bei JP/DE. Auf 130point lädt das Skript jetzt den Kartenkatalog (Pokémon-Index bzw.
+  One-Piece-Daten) und übernimmt Note/Sprache aus den eBay-Merkmalen (`job.o`), damit dort genauso gefiltert wird wie am Etikett.
+- D5 Cardmarket-Link: Cardmarket hat keine Adresse je Produkt-ID; geprüft wurde auch die Weiterleitung von pokemontcg.io
+  (richtige Kartenseite, aber ~40 % Fehler 5xx, keine japanischen Karten) → nicht genutzt. Stattdessen Pokémon RAW:
+  „Cardmarket (diese Karte)“ = Suche Name + Kartennummer, „Cardmarket (nur Name)“ als Rückfall (JP: nur Name).
+  One Piece bleibt die Suche mit dem Kartencode (listet alle Versionen der Nummer).
+- D6 „? Nr. fehlt“ / „? Code fehlt“ nur noch auf der Angebotsseite, in Listen kein Etikett (Vinted: 28 von 156).
+- Tests: test_verkauf 322 (neu: andere Versionen, Zertifikat), Testseite `test/itm/versionen.html?fall=ace|ace9|ace2|glurak`,
+  `test/ka/liste.html?ohne-io&zusatz=<Titel>`.
+
+## 0.9.19 (15.12., Nutzer vor D: „One Piece … falsche Zuordnung, weil es sie in mehreren Varianten mit der selben Nummer gibt … nicht nur diese Beispiele, sondern One Piece global“)
+
+- Beispiele iPhone: „Romance Dawn OP01-024 PSA 10 Japanese“ zählte PRB-01-Nachdrucke („Premium The Best“, „SR-P … The Best“) mit;
+  „Ace OP13-119 (Super Alternate Art)“ zählte Wanted-Poster- und Alt-Art-Verkäufe (130–394 €; SAA roh ~1.000 €).
+- `p.variant`: neu `red` (Red Super Alternate Art / Red Manga / Red Comic), `manga` auch „Super Alternate Art“, „SAA“, „Comic Parallel“,
+  `alt` auch „SR-P“, „SEC-P“; `prb` (null / 0 ohne Nummer / 1, 2). `opVariant`: red, manga, wanted, sp, tr, alt, normal (Wanted bisher
+  nicht unterschieden). „Wanted SP“ passt zu beiden. Filter: PRB nur zu PRB, `OP_SIGN` (signiert) nur unter sich.
+- eBay-Suche mit dem Versionswort des Angebots („super“, „red“, „wanted“, „prb“/„best“).
+- Cardmarket: `prepareOnePiece` erkennt die PRB-Sets (≥150 Karten, ≥10 Präfixe, ≥75 % in 45 Tagen angelegt, JP/EN-Paare über gleiche
+  Codes) → `op.prb` = PRB-01 5804/5805, PRB-02 6233/6242. PRB-Angebote nehmen das PRB-Set als Heimat; Wanted Poster ab OP13 liegt im
+  eigenen Set (3. Version und höher); „Super Alternate Art“ zeigt die Spanne der Sonderversionen statt des Parallel-Preises.
+- Tests: 36 neue Prüfungen in `tools/test_verkauf.js` (310 richtig).
+
+## 0.9.16–0.9.18 (15.12., Gesamttest vor 1.0, Teil C „Tempo/Datenmenge“, Nutzer: weiter mit C)
+
+- C10 Zwischenwert: `soldValue(r, cacheOnly, fresh, onPartial)` meldet nach der 1. Suche einen Wert (`partial: true`), wenn die 2. Suche
+  wirklich bei eBay fragt und schon Verkäufe zählen; Etikett „lädt weiter …“, Hinweis in den Details. Testseite `test/sch/zwischenwert.html`:
+  3 Slabs angetippt → Werte nach 0,5 / 8 / 16 s statt 25 / 33 s, Abfragen unverändert (8 s Abstand).
+- C11 One-Piece-Daten: `tools/baue_op_daten.mjs` + `.github/workflows/op-daten.yml` legen täglich `onepiece.json` (Katalog + Preise,
+  1 MB, 0,26 MB gepackt) in den Zweig `daten` (ein Stand, ohne Verlauf). `opRows()` (Adresse mit 6-h-Zeitstempel gegen alte Zwischenspeicher) nimmt sie bis 3 Tage alt, sonst wie früher Cardmarket
+  (5,3 MB). Hinweis: Cardmarket aktualisiert die One-Piece-Preisliste nicht täglich (15.12.: Stand 12.12.).
+
+## 0.9.13–0.9.15 (15.12., Gesamttest vor 1.0, Teil B „fehlende Etiketten“, Nutzer: mit B weitermachen)
+
+- B7 Beobachtungsliste: eBay baut sie ~1–4 s nach dem Laden neu auf. `ebayCards` merkt sich die Blöcke (`__kpcMye`, `L.el`);
+  gezeigt, aber Etikett weg und nicht absichtlich entfernt (`__kpcGone` aus `ui.remove`) → `data-kpc` weg, neu bearbeiten.
+  Rahmen-Suche ignoriert Links in eigenen Etiketten (verkaufte Angebote in den Details). Live: 14/14 statt 9/17.
+- B8 Einzelkarte ohne Nummer/Code in Listen (nicht in Shops/Whatnot): graues „? Nr. fehlt · kein Wert“ / „? Code fehlt“, nur mit
+  Pokémon-Name bzw. One Piece + Kartenwort und ohne „Karten“/„Cards“.
+- B9: Cardcat-Startseite (Flatsome `.product-small` in `SHOP_CARDS`, 9 Slabs statt 0); Münz-Sets = Sealed; „ST13-003L“ = ST13-003;
+  „Slabs“ (Mehrzahl) = Sammelangebot; drei Pokémon mit „und“ bei sicherem Treffer nur Tag Team, wenn die Karte sie im Namen trägt.
+- Vinted/Whatnot/Shops: absichtlich entfernte Etiketten werden beim Neuzeichnen nicht neu bewertet (`__kpcGone`).
+
+## 0.9.11–0.9.12 (15.12., Gesamttest vor 1.0, Teil A „falsche Werte“, Nutzer: mit A beginnen und abschließen)
+
+- A1 Vintage: `pokemonPrice(cm, p, mixed)` – WOTC-Sets mit 1. Edition (TCGdex `variants.firstEdition`, Set vor 2004) ohne
+  1st Edition im Titel → min(Trend, Ø 30). Ohne Zustand vor 2004 Excellent (0,85) statt NM, Etikett „EX?“, NM-Wert im Hinweis.
+  Abgleich eBay DE: Digdri 19/102 Unlimited 5–8 €, NM 11–20 € → vorher max. Gebot 10,64 €, jetzt 5,93 €.
+- A2 Pokémon ohne Katalogtreffer: `soldFilter` verlangt eins der ersten zwei Namenswörter (`pokeNameWords`) im Verkauf und
+  lehnt fremde JP-Set-Kürzel ab (`jpCodes`, sv1S ≠ sv1V; „SV9/SV94“ zählt nicht als Kürzel).
+- A3 Grader: Gradify, HGA, KSA, BCCG, BVG, CSG, ARS (ARS wie ACE nur mit Note dahinter).
+- A4 Kleinanzeigen: `gradingFromText(desc, title)` aus Listen-Vorschau (`p.mb-xsmall` u. a.) bzw. `#viewad-description-text`,
+  nur wenn der Titel keinen Grader nennt; nichts Vermutetes (`DESC_SPEC_RE`). Als `override.grading` + Hinweis `L.note`.
+- A5 One Piece RAW-Preiskarten (`OP_PRIZE`, auch nur „Prize Card“/„Preiskarte“): `rawSpecial` → eBay-Verkäufe
+  „<Code> treasure cup“ statt Cardmarket-Normalpreis; nicht bei P-Codes und nicht bei zh/ko/fr. Filter: gleiche Turnierart,
+  „Prize Card“/„Preiskarte“ genügt; „Top 64“ & Co. als lockere Angabe. „Sealed with … sleeves“ ist kein Sealed-Produkt.
+- A6 One Piece Jubiläum: `OP_ANNIV` ja/nein muss gleich sein, Jubiläumsnummer (2nd/4th) auch.
+
+## 0.9.9–0.9.10 (15.12., Nutzer: was gilt, wenn SportsCardsPro und 130point übernommen sind?)
+
+- Beide bleiben getrennt gespeichert (`man:` / `p130:`). 130point = Hauptwert, SportsCardsPro als Vergleich im 130point-Zweig
+  (`scpBox`). Kein gemeinsamer Durchschnitt (meist dieselben eBay.com-Verkäufe). Abstand ≤ 25 % (max/min ≤ 1,25) = „✓“;
+  dann entfällt „wenig Daten“ bei 1–2 130point-Verkäufen nur, wenn SportsCardsPro selbst ≥ 3 Verkäufe/Monat hat (`scpThin`,
+  sonst vermutlich dieselben Verkäufe). Abstand > 25 % = „⚠ SCP x € (±y %)“, Bewertung/max. Gebot mit dem niedrigeren Wert.
+
+## 0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen)
+
+- Link „130point: Verkäufe übernehmen ▸“ (selber Tab, `ext_job` mit `src:'130'` und Suchwörtern; bei Slabs + Grader und Note).
+  130point (neues `@match`, React-Seite, Suche ohne eigene Adresse): `p130Start` wartet den Seitenaufbau ab, trägt die Suche
+  über den nativen `value`-Setter + `input`-Ereignis ins Suchfeld ein und klickt „Search“ (eine Suche, wie von Hand).
+  `p130Cards` liest die Karten `a.group/card` (Titel `p`, Preis ohne Durchstreichung = echter Preis bei angenommenem
+  Preisvorschlag, Art, Datum „25 Nov 26“, Marktplatz); laufende Angebote ohne Datum zählen nicht. Liste gilt als fertig,
+  wenn sie 3-mal gleich ist. Gespeichert wird die ganze Liste (`p130:<Suche>`, 5 Tage, Euro per EZB); gefiltert und gerechnet
+  wird beim Angebot in `soldValue` mit denselben Regeln wie bei eBay (Karte, Note, Ausreißer, letzte 5, Preisfall).
+- Passt nichts: Seite bleibt offen und beobachtet die Liste (Suche ändern → neu lesen, ≤ 20 min); „Trotzdem alle übernehmen“
+  speichert `forced` (dann ungefiltert, Etikett „von Hand“). Hinweisfeld unten fest (oben liegt das Suchfeld; React baut
+  eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
+- Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
+
+## 0.9.0–0.9.4 (14.12., Nutzer: manuelle SportsCardsPro-Abfrage direkt übernehmen)
+
+- Topps ohne eBay-Wert: Link „SportsCardsPro: Preis übernehmen ▸“ (selber Tab, Auftrag `ext_job` im gemeinsamen Speicher).
+  Auf sportscardspro.com (neues `@match`) liest `scpStart` nur die vom Nutzer geöffnete Seite: Suchliste → passende Zeile
+  über `E.soldFilter` (Note egal, „SSP“ entfernt, Auflage neben dem Link, „/10 #46“-Reihenfolge), eindeutig → öffnen, sonst
+  grün markieren; Kartenseite `#full-prices` → Spalte zur Note (`scpColumn`), USD per EZB in Euro, `man:<Suche>` 5 Tage.
+  Rücksprung per `history.go` (Ausgangspunkt `base` = erste SportsCardsPro-Seite; keine Adresse öffnen, am iPhone startet
+  sonst die eBay-App), `ext_back` lässt Zwischenseiten weiter zurückspringen. Etikett „SportsCardsPro x €“ wie ein eBay-Wert,
+  wenig Daten außer bei „per day/week“ bzw. ≥ 3 „per month“; „Übernommenen Wert löschen“.
+
+## 0.8.6–0.8.11 (14.12., Nutzer-Entscheide zu den Verbesserungsideen 1–5 + zweiter, gezielter Chrome-Testlauf über Pokémon Reverse/1st Edition/Vintage, One Piece Alt Art/SP/Manga, Topps Chrome-Parallels/Autos/Serien)
+
+- max. Gebot bzw. max. Preis immer fett in der ersten Zeile; unter 1 € „lohnt nicht“ / „lohnt nicht (Versand zu hoch)“.
+- Hellgrün (`lightgreen`): lohnt, aber weniger als 3 Verkäufe; dann Ankauf-Grenze vom billigsten Verkauf statt vom Durchschnitt.
+- Versand in Suchlisten: nach einmal geöffneter Artikelseite deren Versand + Einfuhrgebühren (`ship:<id>`, 5 Tage);
+  Hinweis „Versand laut Suchliste“ bei Verkäufern aus dem Ausland.
+- Verkäufer-Warnung (`sellerWarn`): 0 Bewertungen, unter 10 Bewertungen, unter 97 % positiv.
+- Topps Now ohne Nummer: Ereignis-Wörter („Derby Win“) in der Suche und als Mehrheits-Filter (`toppsEventWords`).
+- Stundenlimit: Karte wird nach Ablauf automatisch geladen („Vorgemerkt“), Anzeige „eBay-Abfragen in der letzten Stunde: N von 100“.
+- Preis gefallen: mind. 2 der 3 neuesten Verkäufe „zu billig“ und nah beieinander → nur sie zählen (`drop`, „⚠ zuletzt gefallen“).
+- Pokémon: „Glurak ex 006/165“ landete bei Expedition #6 (Kürzel EX, ebenfalls 165 Karten) → Kartenzusatz ex/GX/V/VMAX/VSTAR
+  zählt beim Treffer (`SUFFIX`), „ex“ hinter einem Pokémon-Namen ist kein Set-Kürzel; Set-Name „151“ ist keine Kartennummer
+  („Evoli … (Mew 151)“ wurde Mew ex); Tippfehler „Reserve Holo“; 1st Edition ab 2003 = Japanisch; RAW 1st Edition/Shadowless
+  → eBay-Verkäufe derselben Auflage (`rawSpecial`, Cardmarket hat dafür keinen eigenen Preis), ebenso Stamp/Prerelease/Staff;
+  1st Edition Base Set gilt als Shadowless.
+- Grader: „CGC 10 … Pristine“ getrennt, „PSA CGC Pristine 10“ (erster Grader ohne Note) = CGC, „CGC Pristine“/„PSA Gem Mint“
+  ohne Zahl = 10; „x220“ (Artikelnummer) kein Sammelangebot.
+- One Piece: Heimat-Sets nur die zwei vollen Ausgaben (vorher zählten 75-Karten-Nebensets → „alle Drucke 0,84–5.033 €“);
+  OP01–OP04 JP/EN vertauscht (Cardmarket legte die JP-Sets nachträglich an, `OP_JP_LATE`; Abgleich der Anlagedaten mit den
+  Erscheinungsterminen, danach ist EN in allen Sets meist teurer); SP als 3. Version im eigenen Set, SP-Spanne ohne billige
+  Nachdrucke; Jubiläums-/Nachdruck-Ausgaben („25th Anniversary“, „Premium Card Collection“) nie zum Parallel-Preis; „Alt.Art“;
+  Versionen ohne Preis werden nicht gewählt.
+- Topps: „Chrome Black“ als Produkt, Farbe White, Insert „Last Dance“, Grader CRG.
+- Nachbildungen (Proxy, Replik, Metallkarte, Fan-Art) → „Nachbildung · kein Originalwert“, zählen nicht als Verkauf;
+  „Pick your Card“/„wählen“ = Auswahl-Angebot.
+
+## 0.8.4/0.8.5 (14.12., Chrome-Testlauf „wie der Nutzer“: je 3 Pokémon/One Piece/Topps RAW + Slabs mit grünem Etikett auf die Beobachtungsliste, alle Werte von Hand nachgeprüft; Befunde A–NN)
+
+- Stundenlimit 100 statt 50 (bei 100/h keine Abweisung von eBay.de).
+- Farbe: bei bekanntem Versand grün nur mit „✓ lohnt“ (`paint`), bei „Nr. unklar“ höchstens gelb.
+- Ausland: Einfuhrumsatzsteuer aus der Suchliste („+ EUR x MwSt.“, `vatText`) und Einfuhrgebühren der Artikelseite
+  (`.ux-labels-values--importCharges`, `importText`; Steuer dort geschätzt 19 %) im Gesamtpreis und max. Gebot.
+  Artikelseite mit £/$: Preis aus `.x-price-approx__price`, Versand aus „(ca. EUR x)“.
+- Suchliste: Versand „+EUR 6,19 · 2-3 Tage Lieferung“ / „Gratis 2-3 Tage Lieferung“ erkannt.
+- Zustand aus „Artikelzustand: Nicht bewertet – … (Exzellent)“; „nm/ex“ = Excellent.
+- Grader ACE, Rubin, PG; verneinter Haupt-Grader + Note („GG 10 – NO PSA“) → „anderer Grader · kein Vergleich“.
+  Grader-Wörter, die auch Namen sind (Portgas D. **Ace**, Tag), bleiben ohne Note dahinter in der Suche.
+- Verkaufsfilter: cracked slab, zweiter Haupt-Grader; Pokémon „PSA 10 - 226/217“ kein Nummernbereich; drei verschiedene
+  Pokémon ohne „&“ = Sammelangebot (außer Tag-Team-Kartenname).
+- Topps: „…RC“ angeklebt, BULI, SCC, Nummer ohne „#“ (`soft`), Topps Now mit Nr. braucht Nr. im Verkauf, Insert-Liste
+  + Insert-Codes müssen passen, „#3/10“ und „Red 7/10“ = Auflage (nur „PSA 9/10“ o. ä. ist eine Note).
+  Panini vor „Topps“ im Titel → Spiel `panini`, nicht bewertet.
+- One Piece: Name muss zum Code passen (auch volle Codes), getrennter Code „OP05 … 016“, 2-stellige Nummer „OP08-23“,
+  Jahr ±1, Promo-Wörter streng/locker, Alt Art ohne Parallel-Version → alle Drucke statt Normal.
+- Tests: `tools/test_verkauf.js` 242 Fälle (lädt jetzt auch den One-Piece-Katalog aus `cache/`).
+
+## 0.8.2 (14.12., Nutzer: kein Klick in chrome://extensions mehr, Claude kann chrome:// nicht öffnen)
+
+- `src/chrome/background.js`: Alarm `ordner` alle 2 min liest `manifest.json` der entpackt geladenen Erweiterung von der
+  Festplatte; neuere Version als die laufende → 10 s warten, nochmal lesen, `chrome.runtime.reload()`.
+  Der Bau schreibt `manifest.json` zuletzt.
+- `src/chrome/shim.js`: abgehängtes Inhaltsskript (Seite war vor dem Neuladen offen) zeigt oben „Kartenpreis-Check wurde
+  aktualisiert“, Antippen lädt die Seite neu. Test: `__kpcAbhaengen()` in `test/chrome_api.js`.
+- v0.8.3: reiner Versionssprung; damit im echten Chrome geprüft, dass sich die Erweiterung selbst neu lädt (nach ≤ 2½ min).
+
+## 0.8.1 (14.12., Nutzer: 403 am iPhone war nach dem Neuladen oft weg)
+
+- `ebayFetch`: bei Status 403 genau eine Wiederholung (≥ 5 s, wegen `EBAY_GAP` praktisch 8 s), zählt zum Stundenlimit; erst
+  wenn auch sie abgewiesen wird, Pause bzw. `us_off`/`offsite_off` mit Grund „Status 403 (auch beim 2. Versuch)“.
+  Captcha, 429, 5xx, Sperrseite: weiter sofort Pause. Test: `test/sperre.html?einmal` (nur Abfrage 3 abgewiesen).
+- Artikelseite: automatische Abfrage erst 2,5 s nach `load` (Etikett zeigt bis dahin „wird geladen“).
+
+## 0.8.0 (14.12., erster Testlauf mit der Chrome-Erweiterung am PC, ~240 echte eBay.de-Titel in `test/titel.txt`)
+
+- eBay.de-Abfragen aus der Erweiterung (Hintergrund-`fetch`) klappen am PC; eBay.com weist auch dort ab (403).
+- Sammelangebote: „Sequential“, „Complete (10) Set“, Nummernbereich „223-232/193“, „Einzelkarten“ ohne Nummer, mehrere
+  One-Piece-Promo-Codes (P-073 | P-074); „Cert Auswahl“ und „ETB Promo“ sind eine Karte.
+- Pokémon: unsicherer Treffer mit anderem/unlesbarem Namen wird verworfen (vorher Suchen wie „190 PSA 10“); 1st Edition auch
+  „1 Edition“, „1. Auflage“, „Erstauflage“; keine eBay-Suche für RAW ohne Nummer und ohne Pokémon-Namen; weitere Füllwörter
+  (carte, karten, nintendo, de/fr …) aus den Ersatz-Suchen.
+- One Piece: aus Set + Nummer zusammengesetzter Code („OP06 #064“) muss zum Namen passen, sonst kein Code (Ms. All Sunday ≠
+  Vinsmoke Niji); fehlt ein solcher Code im Katalog, Suche mit den Titelwörtern.
+- Topps: „ToppsNow“, „Stadium Club“ ohne „Topps“; Produkte Lineage, Reverence, Allen & Ginter, Paddock Pass; Insert-/Füllwörter
+  (Die-Cut, Helix, Gamers, Nucleus, Jahre/Years, Pokémon …) nicht im Namen; Kartencodes „BA-JI“ und Wortreste „R-“ kein Name;
+  Kürzel in gemischten Titeln nur 2–3 Buchstaben (LUKE LITTLER); Bindestrich-Doppelnamen im Filter auch getrennt.
+- Anzeige: gezählte Verkäufe immer in der Liste; `mixedNumbers` → „Nr. unklar“, wenn das Angebot keine Nummer nennt und die
+  gezählten Verkäufe verschiedene Nummern haben; Artikelseite liest „Versand: Gratis“ und `ux-labels-values-with-hints`.
+
+## 0.7.9 (15.12., iPhone-Bilder Neuer/Kimmich)
+
+- Topps-Titel ganz in Großbuchstaben: Kürzel-Regel nur noch für 2–3 Buchstaben (vorher waren MANUEL, NEUER, JOSHUA „Kürzel“
+  und SIMPLICIDAD bzw. „KIMMICH AUTO-GREEN“ der Spieler); Bindestrich-Wörter mit Fachbegriff („AUTO-GREEN“) sind kein Name.
+  Produkte Simplicidad, Gilt, Transcendent, Luminaries. `NO_NAME` (team, set, eng …) nur für die Namenserkennung.
+- Filter: Farbe ohne „Refractor“ = mit (außer Stadium Club Papier); Angebot mit Farbe ohne Auflage → Verkäufe derselben Farbe
+  mit Auflage zählen, Mehrheitsprüfung „andere Auflage“.
+- Links: Jahr, Produkt, Verein (`toppsTeam`, nur ohne Liga), ganzer Name, #Nummer, Farbe …; Link „Verkäufe auf eBay.com (USA)“;
+  Abweisung von eBay.com mit Zeitpunkt und Grund (`us_off`).
+
+## 0.7.8 (15.12.)
+
+- **Topps-Ersatz eBay.com (USA):** ohne gezählten eBay.de-Verkauf eine Suche auf ebay.com (gleicher Takt/Limit, GM-Abruf,
+  `@connect www.ebay.com`), Dollar per EZB-Kurs → €, Etikett „eBay USA“. Nicht angemeldet → 6 h Ruhe (`us_login`),
+  abgewiesen → 24 h (`us_off`), eBay.de wird nicht pausiert. Vor dem Ersatzwert (andere Note).
+- **Links** SportsCardsPro (`/search-products?q=…&type=prices`, Format ungeprüft: Cloudflare), 130point (Suchwörter in die
+  Zwischenablage) und PSA-Auktionspreise (`/auctionprices/search?q=`, Anmeldung nötig). Kein automatischer Abruf dort.
+
+## 0.7.7 (15.12., iPhone-Bilder Bellingham/Bisasam/Meloetta)
+
+- **Topps** nur noch dieselbe Karte: Produktlinie (Now/Living/Joga Bonito/Chrome/Stadium Club Chrome/Sapphire …),
+  Kartennummer, Jahrgang/Saison, Liga, Parallele (Refractor/Farbe/Textur), Nummerierung (/50, 12/50, #/50, 1/1), Auto,
+  Patch, Variation, Vorname. Suche ohne Jahr/Liga (Schreibweisen), dafür mit Produkt und Parallele.
+- **Pokémon:** gestempelt/Prerelease/Staff/Box-Topper/Fehldruck nur unter sich; „PSA 10 Kandidat/ready/Qualität“ = RAW;
+  ohne Katalogtreffer muss die Kartennummer stimmen.
+- **Mehrheitsprüfung** (`E.consensus`): fehlt im Angebot Jahr/Nummer/Produkt, zählen abweichende Verkäufe nicht.
+- **Ausreißer** schon ab 3 Verkäufen (2,5×/0,4× des Medians).
+
+## 0.7.6 (14.12.)
+
+- **Mein eBay** (Beobachtungsliste, zuletzt angesehen): Etiketten auch dort. Erkennung ohne feste eBay-Klassen über die
+  Artikel-Links (`/itm/<Nummer>`): Rahmen = größter Block mit nur diesem Angebot, Titel = längster Text ohne Preis.
+
+## 0.7.5 (14.12.)
+
+- **max. Gebot** (Auktion) bzw. **max. Preis** im Etikett: höchstens so viel bieten/zahlen, dass Preis + Versand
+  (Vinted: + Käuferschutz 5 % + 0,70 €) noch ≤ 80 % des Marktwerts; Details mit dem Wert für 75 %. Kostenloser
+  Versand in eBay-Listen wird als 0 € gerechnet.
+
+## 0.7.4 (14.12., iPhone-Bilder)
+
+- „Celebi“ galt als „Celebration“ (Nachdruck) → Vivid Voltage 009/185 wurde zur Shining Celebi der Classic Collection.
+- Ohne „Pokémon“ im Titel und ohne Suchbegriff: Pokémon-Name (jetzt alle Arten, auch ohne ex/V-Karte) + Kartennummer
+  oder Set-Kürzel genügt; „232/SV-P“ allein zeigt schon Pokémon an.
+- eBay-Suche mit der Nummer wie im Titel gedruckt („celebi 009“, „009/185“ statt „9/185“).
+
+## 0.7.3 (14.12.)
+
+- **Japanische Sets ohne Kartenliste** bei TCGdex (80 von 204, z. B. S6a Eevee Heroes, S4a Shiny Star V, S7R, S8a, CP6;
+  Promo-Reihen S-P/SM-P/XY-P/BW-P fehlen ganz): Set über Kürzel, englischen Set-Namen (Tabelle `JP_SET_EN` in
+  engine.js) oder Nummer/Gesamt, Karte über Nummer + Pokémon-Namen aus dem Titel (`emptySetMatch`, „Set ohne
+  Kartenliste“), nur eBay-Verkäufe. Japanische Promo-Reihen werden auseinandergehalten (227/S-P ≠ 227/SV-P).
+- Englische Namen für japanische Sets (`JP_SET_EN` erkennt sie auch im Titel, `JP_SET_LABEL` nur Anzeige, weil zu
+  allgemein oder gleichnamig mit einem englischen Set).
+- **One-Piece-Code getrennt** („Luffy #109 | OP07“, „OP01 016“) → OP07-109.
+- **Fremdwährung** (¥, $, £, CHF, CA$, A$; Whatnot) → Euro mit dem EZB-Tageskurs (12 h gespeichert), Hinweis in den Details.
+
+## 0.7.2 (14.12.)
+
+- **Sprache aus dem Set**: ohne Sprachangabe, aber Karte nur auf Japanisch (Set nur in JP, Promo-Kürzel SV-P, S-P,
+  SM-P …) → Japanisch; Verkäufe ohne Sprachangabe zählen dann mit, ausdrücklich andere Sprachen nicht.
+- **Sondernoten**: CGC/SGC/TAG Pristine 10, CGC Perfect 10, BGS Black Label eigene Stufe (Suche mit dem Zusatz,
+  Etikett z. B. „CGC 10 Pristine“); beim Ersatzwert ist die normale 10 die nächste Note.
+
+## 0.7.0 (14.12.)
+
+- Zweite Zeile im Etikett: Spanne der gezählten Verkäufe, Alter des neuesten Verkaufs und **Ankauf bis …**
+  (75–80 % des Marktwerts); **✓ lohnt**, wenn Angebot + Versand (bei Vinted mit Käuferschutz) darunter liegen.
+- **Ersatzwert**: keine Verkäufe mit dieser Note → eine Suche ohne Note, nächstliegende Note desselben Graders,
+  gestrichelt orange mit ⚠, ohne Vergleich und ohne Ankauf-Grenze.
+- **Set-Prüfung**: Verkäufe mit anderem Jahr (Slab-Etikett, ±1) oder mit dem Namen eines anderen Sets, das dieselbe
+  Karte unter derselben Nummer hat, zählen nicht.
+- eBay-Werte bleiben **5 Tage** gespeichert, **„Neu laden“** in den Details holt frische.
