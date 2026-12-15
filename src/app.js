@@ -1284,6 +1284,18 @@
     }
     // Zugeordnet, aber nicht bewertbar
     const why = (r.pokemon && r.pokemon.reason) || (r.onepiece && r.onepiece.reason) || 'nicht erkannt';
+    // Einzelkarte ohne Nummer bzw. Code (Gesamttest 15.12.: „Glurak VMAX 330 KP Holo Deutsch“ bekam in Listen still nichts):
+    // kleiner grauer Hinweis, wenn der Titel nach einer Karte aussieht (Pokémon-Name bzw. One Piece + Kartenwort)
+    // (Mehrzahl „Karten“/„Cards“ = meist mehrere Karten: dann nichts, Vinted „2 Glurak V und Vmax karten“)
+    const cardWord = /\b(karte|card|holo|reverse|ex|gx|v|vmax|vstar|rare|promo|full\s*art|alt\s*art|sar|ar|sr|ur|hr|chr|sec|leader|kp|hp)\b/.test(p.n) && !/\b(karten|cards)\b/.test(p.n);
+    if (L.mode !== 'item' && !L.quiet && r.kind === 'raw' && cardWord && ((/keine Kartennummer/.test(why) && p.species && p.species.length) || /kein Kartencode/.test(why))) {
+      const op = /kein Kartencode/.test(why);
+      return ui.set('wait', op ? '? Code fehlt · kein Wert' : '? Nr. fehlt · kein Wert', [
+        h('div', null, op ? 'Im Titel steht kein Kartencode (z. B. „OP05-119“). Ohne Code lässt sich die Karte nicht sicher bestimmen, darum gibt es keinen Wert.'
+          : 'Im Titel steht keine Kartennummer (z. B. „4/102“ oder „SV107“). Ohne Nummer lässt sich die Karte nicht sicher bestimmen, darum gibt es keinen Wert.'),
+        h('div', { class: 'kpc-note' }, 'Die Nummer steht unten auf der Karte: auf den Bildern ablesen und auf Cardmarket oder in den eBay-Verkäufen nachsehen.'),
+        footer()]);
+    }
     if ((L.mode !== 'item' || L.quiet) && /nicht erkannt|keine Kartennummer|kein Kartencode/.test(why)) return ui.remove();
     return ui.set('wait', `? ${why}`, [h('div', null, why), footer()]);
   }
@@ -1292,6 +1304,8 @@
     injectCss();
     if (L.el) L.el.__kpcShown = true; // (Vinted zeichnet Karten manchmal neu: dann Etikett wieder anhängen)
     const ui = mount(L.anchor, L.mode);
+    const rm = ui.remove;
+    ui.remove = () => { if (L.el) L.el.__kpcGone = true; rm(); }; // absichtlich ohne Etikett (Sealed, Sammelangebot …): nicht neu anhängen
     evaluate(L, ui).catch(e => ui.set('wait', 'Kartenpreis: Fehler (antippen)', [h('div', null, String(e && e.message || e)), footer()]));
   }
 
@@ -1315,6 +1329,11 @@
     if (!/^\/(mye|myb|myebay)\b/i.test(location.pathname) && typeof KPC_TEST_MYE === 'undefined') return;
     const hint = searchHint();
     const seen = new Set();
+    // eBay baut die Beobachtungsliste kurz nach dem Laden neu auf (Gesamttest 15.12.: die ersten 4–5 Angebote verloren ihr Etikett
+    // und bekamen keins mehr): Block mit gezeigtem, aber verschwundenem Etikett noch einmal bearbeiten
+    for (const b of document.querySelectorAll('[data-kpc]')) {
+      if (b.__kpcMye && b.__kpcShown && !b.__kpcGone && !b.querySelector('.kpc')) { b.removeAttribute('data-kpc'); b.__kpcShown = false; b.__kpc = null; }
+    }
     for (const a of document.querySelectorAll('a[href*="/itm/"]')) {
       const id = itmId(a);
       if (!id || seen.has(id) || a.closest('.kpc, [data-kpc]')) continue;
@@ -1322,7 +1341,8 @@
       const tLink = links.sort((x, y) => y.textContent.trim().length - x.textContent.trim().length)[0];
       let box = tLink;
       while (box.parentElement && box.parentElement !== document.body) {
-        const ids = new Set([...box.parentElement.querySelectorAll('a[href*="/itm/"]')].map(itmId).filter(Boolean));
+        // (Links in eigenen Etiketten – verkaufte Angebote in den Details – zählen nicht)
+        const ids = new Set([...box.parentElement.querySelectorAll('a[href*="/itm/"]')].filter(x => !x.closest('.kpc')).map(itmId).filter(Boolean));
         if (ids.size > 1) break;
         box = box.parentElement;
       }
@@ -1345,7 +1365,8 @@
       const auction = /\b\d+\s*Gebote?\b|\bGebote?:\s*\d/.test(box.textContent);
       const inLink = pEl.closest('a');
       const anchor = inLink && box.contains(inLink) ? inLink : priceBlock(pEl, box);
-      const L = { title: cleanTitle, priceText: pEl.textContent, shipText: ship || null, vatText: vat || null, anchor, mode: 'list', hint, auction, itemId: id };
+      const L = { title: cleanTitle, priceText: pEl.textContent, shipText: ship || null, vatText: vat || null, anchor, mode: 'list', hint, auction, itemId: id, el: box };
+      box.__kpcMye = true; box.__kpcGone = false;
       if (io) { box.__kpc = L; io.observe(box); } else run(L);
     }
   }
@@ -1597,7 +1618,7 @@
       const pre = a.dataset.testid.slice(0, -'--overlay-link'.length);
       const box = a.closest(`[data-testid="${pre}"]`);
       if (!box || box.closest('.kpc')) continue;
-      if (box.__kpc && !(box.__kpcShown && !box.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      if (box.__kpc && (box.__kpcGone || !(box.__kpcShown && !box.querySelector('.kpc')))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
       const title = vtTitle((a.querySelector('[title]') || {}).title || (box.querySelector('img[alt]') || {}).alt);
       const pr = box.querySelector(`[data-testid="${pre}--price-text"]`);
       if (!title || !pr) continue;
@@ -1632,7 +1653,8 @@
   // Listen: Produktkacheln (product-card, .productbox, li.product …), Preis = erster sichtbarer Preis ohne
   // durchgestrichenen Altpreis und ohne „Spare …“. Shops führen viel anderes (Sealed, Zubehör, andere Spiele): Was
   // keine erkannte Einzelkarte ist, bekommt kein Etikett (quiet).
-  const SHOP_CARDS = 'product-card, .product-card, .productbox, .product, .product-box, .card-wrapper, .product-item, .product-miniature, [itemtype*="schema.org/Product"]';
+  // .product-small: WooCommerce-Theme Flatsome, Kacheln in Karussells ohne „.product“ (Gesamttest 15.12.: Cardcat-Startseite ohne Etiketten)
+  const SHOP_CARDS = 'product-card, .product-card, .productbox, .product, .product-small, .product-box, .card-wrapper, .product-item, .product-miniature, [itemtype*="schema.org/Product"]';
   const PRICE_RE = /(\d[\d.,]*\d|\d)\s*(?:€|EUR)|(?:€|EUR)\s*(\d[\d.,]*\d|\d)/i;
   const NOT_PRICE = 'del, s, strike, button, select, option, compare-at-price, on-sale-badge, [class*="compare"], [class*="line-through"], [class*="badge"], [class*="old-price"], [class*="price--old"], [class*="was-price"], [class*="uvp"], [class*="saving"], .kpc';
   const NOT_PRICE_TXT = /spare|sparen|statt|uvp|versand|grundpreis|lieferung/i;
@@ -1686,7 +1708,7 @@
     for (const c of document.querySelectorAll(SHOP_CARDS)) {
       // nur die innerste Kachel; Hauptprodukt der Artikelseite (mit <h1>, z. B. itemtype=Product oder div.product) auslassen
       if (c.closest('.kpc') || c.querySelector('h1') || c.querySelector(SHOP_CARDS)) continue;
-      if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      if (c.__kpc && (c.__kpcGone || !(c.__kpcShown && !c.querySelector('.kpc')))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
       const pr = priceEls(c)[0], title = cardTitle(c);
       if (!pr || !title) continue; // evtl. noch nicht fertig geladen → nächster Durchlauf
       const link = [...c.querySelectorAll('a[href]')].map(a => a.href).find(u => /^https?:/.test(u) && !/#/.test(u));
@@ -1763,7 +1785,7 @@
     const q = new URLSearchParams(location.search).get('query') || '';
     for (const c of document.querySelectorAll('[data-testid="listing-card"]')) {
       if (c.closest('.kpc')) continue;
-      if (c.__kpc && !(c.__kpcShown && !c.querySelector('.kpc'))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
+      if (c.__kpc && (c.__kpcGone || !(c.__kpcShown && !c.querySelector('.kpc')))) continue; // schon dran (oder wartet aufs Sichtbarwerden)
       const a = [...c.querySelectorAll('a[href*="/listing/"]')].find(x => x.querySelector('strong[title]'));
       const [tEl, pEl] = a ? a.querySelectorAll('strong[title]') : [];
       const title = tEl && tEl.getAttribute('title').replace(/\s+/g, ' ').trim();

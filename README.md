@@ -83,6 +83,16 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.13–0.9.15 (15.12., Gesamttest vor 1.0, Teil B „fehlende Etiketten“, Nutzer: mit B weitermachen):
+- B7 Beobachtungsliste: eBay baut sie ~1–4 s nach dem Laden neu auf. `ebayCards` merkt sich die Blöcke (`__kpcMye`, `L.el`);
+  gezeigt, aber Etikett weg und nicht absichtlich entfernt (`__kpcGone` aus `ui.remove`) → `data-kpc` weg, neu bearbeiten.
+  Rahmen-Suche ignoriert Links in eigenen Etiketten (verkaufte Angebote in den Details). Live: 14/14 statt 9/17.
+- B8 Einzelkarte ohne Nummer/Code in Listen (nicht in Shops/Whatnot): graues „? Nr. fehlt · kein Wert“ / „? Code fehlt“, nur mit
+  Pokémon-Name bzw. One Piece + Kartenwort und ohne „Karten“/„Cards“.
+- B9: Cardcat-Startseite (Flatsome `.product-small` in `SHOP_CARDS`, 9 Slabs statt 0); Münz-Sets = Sealed; „ST13-003L“ = ST13-003;
+  „Slabs“ (Mehrzahl) = Sammelangebot; drei Pokémon mit „und“ bei sicherem Treffer nur Tag Team, wenn die Karte sie im Namen trägt.
+- Vinted/Whatnot/Shops: absichtlich entfernte Etiketten werden beim Neuzeichnen nicht neu bewertet (`__kpcGone`).
+
 Seit v0.9.11–0.9.12 (15.12., Gesamttest vor 1.0, Teil A „falsche Werte“, Nutzer: mit A beginnen und abschließen):
 - A1 Vintage: `pokemonPrice(cm, p, mixed)` – WOTC-Sets mit 1. Edition (TCGdex `variants.firstEdition`, Set vor 2004) ohne
   1st Edition im Titel → min(Trend, Ø 30). Ohne Zustand vor 2004 Excellent (0,85) statt NM, Etikett „EX?“, NM-Wert im Hinweis.

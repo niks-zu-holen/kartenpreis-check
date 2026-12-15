@@ -203,6 +203,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Warnung und niedrigerer Wert): siehe README „Seit v0.9.9–0.9.10“.
    v0.9.11–0.9.12 (Nutzer 15.12.: Optimierung starten, erst Teil A „falsche Werte“ abschließen): A1–A6 erledigt, siehe README
    „Seit v0.9.11–0.9.12“.
+   v0.9.13–0.9.15 (Nutzer 15.12.: weiter mit B „fehlende Etiketten“): B7–B9 erledigt, siehe README „Seit v0.9.13–0.9.15“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
@@ -220,7 +221,7 @@ A – falsche Werte (zuerst) – ERLEDIGT in v0.9.11–0.9.12:
    (OP16-015 Treasure Cup Top 64 für 1.000 € → 0,89 € rot). Als Sonderdruck behandeln.
 6. One Piece Jubiläum/Anniversary-Slabs: Verkäufe ohne „Anniversary“ zählen mit (hier nur als Ausreißer gerettet).
 
-B – fehlende Etiketten:
+B – fehlende Etiketten – ERLEDIGT in v0.9.13–0.9.15:
 7. Beobachtungsliste: eBay baut die Liste ~1–4 s nach dem Laden neu auf → erste sichtbare Angebote verlieren das Etikett
    und bekommen keins mehr (`data-kpc` bleibt am LI). Fehlende Etiketten neu setzen.
 8. Listen: Einzelkarte ohne Nummer („Glurak VMAX 330 KP Holo Deutsch“) bekommt still nichts → evtl. kleines „? Nr. fehlt“.

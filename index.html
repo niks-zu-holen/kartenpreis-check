@@ -134,7 +134,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <span class="kp lightgreen">hellgrün</span><span>lohnt laut Ankauf-Grenze, aber weniger als 3 Verkäufe („wenig Daten“): Wert auf den Bildern und in den Verkäufen prüfen</span>
     <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber</span>
     <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
-    <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, wenig Daten, Startpreis einer Auktion)</span>
+    <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, wenig Daten, Startpreis einer Auktion, „? Nr. fehlt“ bei einer Einzelkarte ohne Kartennummer im Titel)</span>
     <span class="kp ersatz">gestrichelt</span><span>Ersatzwert aus einer anderen Note: nur grober Anhaltspunkt, ohne Vergleich</span>
   </div>
 
@@ -157,7 +157,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h2>Wo es funktioniert</h2>
   <table class="card">
     <tr><th>Seite</th><th>Was</th></tr>
-    <tr><td><b>eBay.de</b></td><td>Suchliste, Angebot und Mein eBay (Beobachtungsliste, zuletzt angesehen)</td></tr>
+    <tr><td><b>eBay.de</b></td><td>Suchliste, Angebot und Mein eBay (Beobachtungsliste, zuletzt angesehen; baut eBay die Liste nach dem Laden neu auf, hängt das Skript die Etiketten wieder an, seit v0.9.13)</td></tr>
     <tr><td><b>Kleinanzeigen</b></td><td>Suchliste und Anzeige</td></tr>
     <tr><td><b>Vinted</b></td><td>Katalog, Artikel, „Artikel des Mitglieds“. Verglichen wird der Artikelpreis, den Preis mit Käuferschutz nennen die Details.</td></tr>
     <tr><td><b>Whatnot</b></td><td>Sofortkauf-Produkte: in Safari suchen, Reiter „Produkte“. Live-Shows laufen nur in der Whatnot-App, dort gibt es keine Etiketten.</td></tr>
@@ -297,7 +297,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 <section id="probleme">
   <h2>Probleme</h2>
   <details><summary>Es erscheint gar kein Etikett</summary>
-    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist. Seite neu laden. Sealed-Produkte, Zubehör und Sammelangebote bekommen absichtlich kein Etikett. Als Sammelangebot gelten auch „Sequential“-Slabs, „Complete Set“, Nummernbereiche wie „223-232/193“ und „Einzelkarten zur Auswahl“ ohne Kartennummer. „Cert Auswahl“ (dieselbe Karte, Zertifikat wählbar) gilt dagegen als eine Karte, ebenso eine „ETB Promo“. Steht im Titel weder „Pokémon“, „One Piece“ noch „Topps“, braucht das Skript einen Pokémon-Namen und eine Kartennummer oder ein Set-Kürzel (z. B. „Wattrel 232/SV-P“, „Bulbasaur MEG“), sonst bleibt das Angebot ohne Etikett.</p></details>
+    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist. Seite neu laden. Sealed-Produkte, Zubehör (auch Münz-Sets) und Sammelangebote bekommen absichtlich kein Etikett. Als Sammelangebot gelten auch „Sequential“-Slabs, „Complete Set“, „Slabs“ (Mehrzahl), drei Pokémon im Titel ohne Tag-Team-Karte („Glurak ex … Glutexo und Glumanda“), Nummernbereiche wie „223-232/193“ und „Einzelkarten zur Auswahl“ ohne Kartennummer. Eine Einzelkarte ohne Kartennummer im Titel bekommt seit v0.9.13 das graue „? Nr. fehlt · kein Wert“ (One Piece: „? Code fehlt“), außer bei „Karten“/„Cards“ in der Mehrzahl. „Cert Auswahl“ (dieselbe Karte, Zertifikat wählbar) gilt dagegen als eine Karte, ebenso eine „ETB Promo“. Steht im Titel weder „Pokémon“, „One Piece“ noch „Topps“, braucht das Skript einen Pokémon-Namen und eine Kartennummer oder ein Set-Kürzel (z. B. „Wattrel 232/SV-P“, „Bulbasaur MEG“), sonst bleibt das Angebot ohne Etikett.</p></details>
   <details><summary>„bei eBay einloggen“</summary>
     <p>In Safari bei eBay.de anmelden und die Seite neu laden. Verkaufte Artikel zeigt eBay nur angemeldet.</p></details>
   <details><summary>„eBay-Abfragen pausiert bis …“</summary>
