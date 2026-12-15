@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testseite: eBay-Suchergebnisse (Nachbau der mobilen Struktur)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; background: #fff; color: #191919; }
+  h1 { font-size: 16px; padding: 12px; margin: 0; background: #f5f5f5; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  .su-item-card { border-bottom: 1px solid #e5e5e5; padding: 12px; }
+  .su-card-container--horizontal { display: flex; gap: 12px; }
+  .su-card-container__media { width: 96px; height: 96px; background: #eee; border-radius: 8px; flex: none; }
+  .su-item-card__title { color: #191919; text-decoration: none; font-size: 15px; }
+  .su-item-card__subtitle { color: #707070; font-size: 13px; }
+  .su-item-card__price { font-weight: 700; font-size: 17px; }
+  .su-card-container__attributes { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+<h1>118 Ergebnisse (Testseite)</h1>
+<ul id="liste"></ul>
+<script>
+  // C10 (Gesamttest 15.12.): 3 Slabs nacheinander antippen → Zwischenwert nach der 1. Suche, 2. Suche mit 8 s Abstand
+  const items = [
+    ['Pokémon Mewtu VSTAR – s12a 221 – PSA 10 – Japanisch – Cert 83635367', 'EUR 260,00', '+EUR 6,99 Lieferung', 'Gebraucht · Privat'],
+    ['2019 Pokemon Sonne&Mond Black Star Promo Deutsch Glurak GX SM211 PSA 10', 'EUR 88,00', '+EUR 5,99 Lieferung', 'Neu (Sonstige) · Gewerblich'],
+    ['Pokémon TCG Celebi 009/185 Vivid Voltage Amazing Rare Holo Englisch PSA 9', 'EUR 40,00', '+EUR 6,19 Lieferung', 'Neu (Sonstige) · Privat'],
+  ];
+  const ul = document.getElementById('liste');
+  for (const [t, p, s, sub] of items) {
+    ul.insertAdjacentHTML('beforeend', `<li class="su-item-card s-item-card"><div class="su-card-container su-card-container--horizontal">
+      <div class="su-card-container__media"></div><div class="su-card-container__content"><div class="su-card-container__header">
+      <div class="su-item-card__header"><a class="su-link su-item-card__title" href="#"><span class="su-styled-text default clamped" role="heading">${t}</span></a>
+      <div class="su-item-card__subtitle"><span>${sub}</span></div></div>
+      <div class="su-item-card__price-container"><span class="su-styled-text primary bold medium su-item-card__price">${p}</span></div></div>
+      <div class="su-card-container__attributes"><div class="su-card-container__attributes__primary"><span>oder Preisvorschlag</span><span>${s}</span></div></div>
+      </div></div></li>`);
+  }
+</script>
+<script>
+  // Test-Ersatz für GM.xmlHttpRequest (auf dem iPhone stellt die Userscripts-App das bereit):
+  // Cardmarket-Dateien kommen hier aus dem lokalen Cache von tools/test_titel.js
+  window.GM = { xmlHttpRequest(o) {
+    const local = o.url.includes('products_singles_18') ? '../cache/op_products.json'
+      : o.url.includes('price_guide_18') ? '../cache/op_prices.json' : o.url;
+    fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
+  } };
+</script>
+<script>
+  // eBay-Nachbau: 1. Suche je Karte 2 Verkäufe, 2. Suche 3 weitere (teurer) → Wert ändert sich sichtbar
+  window.KPC_CALLS = [];
+  const SALE = { mewtu: ['Pokemon Mewtwo VSTAR 221/172 s12a VSTAR Universe Japanese PSA 10', 'Mewtu VSTAR s12a 221 Japanisch PSA 10'],
+    glurak: ['Glurak GX SM211 Black Star Promo Deutsch PSA 10', 'Pokemon Glurak GX SM211 Promo Deutsch PSA 10 Gem Mint'],
+    celebi: ['Celebi 009/185 Vivid Voltage Amazing Rare English PSA 9', 'Pokemon Celebi 009/185 Amazing Rare PSA 9 Mint'] };
+  const seen = {};
+  window.KPC_TEST_FETCH = async url => {
+    const q = new URLSearchParams(url.split('?')[1]).get('_nkw');
+    KPC_CALLS.push([Math.round(performance.now()), q]);
+    const k = /mew/i.test(q) ? 'mewtu' : /sm211|glurak|charizard/i.test(q) ? 'glurak' : 'celebi';
+    const n = seen[k] = (seen[k] || 0) + 1, base = { mewtu: 200, glurak: 80, celebi: 30 }[k];
+    const rows = (n === 1 ? [0, 1] : [0, 1, 0]).map((j, i) => [SALE[k][j] + (n > 1 ? ' B' + i : ''), base + (n > 1 ? 20 + i * 5 : i * 4), (n === 1 ? 12 - i : 9 - i)]);
+    const html = rows.map(([t, p, d], i) => `<li class="s-card"><div class="s-card__title"><span>${t}</span></div><span class="s-card__price">EUR ${p},00</span>`
+      + `<span>Verkauft am ${d}. Dez. 2026</span><a href="/itm/${k}${n}${i}">x</a></li>`).join('');
+    return { ok: true, status: 200, url, text: async () => `<ul class="srp-results">${html}</ul>` };
+  };
+</script>
+<script src="/test/lade_skript.js"></script>
+</body>
+</html>

@@ -208,7 +208,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <table class="card">
     <tr><th>Karte</th><th>Quelle</th><th>Wert</th></tr>
     <tr><td><b>Pokémon RAW</b></td><td>Cardmarket-Preise über die offene Schnittstelle TCGdex</td><td>Trend (Details: Ø 30 Tage, Ø 7 Tage, ab-Preis)</td></tr>
-    <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste</td><td>Trend der passenden Version</td></tr>
+    <tr><td><b>One Piece RAW</b></td><td>öffentliche Cardmarket-Preisliste (täglich als kompakte Datei auf GitHub, ~0,3 statt 5,3 MB; fällt sie aus, direkt von Cardmarket)</td><td>Trend der passenden Version</td></tr>
     <tr><td><b>Pokémon RAW 1st Edition / Shadowless / Stamp / Prerelease / Staff</b></td><td>verkaufte ungegradete Karten derselben Auflage auf eBay.de (Cardmarket hat für diese Auflagen keinen eigenen Preis)</td><td>Durchschnitt der letzten 5 passenden Verkäufe, Zustand unterschiedlich: nur grob</td></tr>
     <tr><td><b>One Piece RAW Turnier-/Preiskarten</b> (Treasure Cup, Winner, Judge, Championship, Finalist, One Piece Day, „Prize Card“)</td><td>verkaufte ungegradete Karten derselben Preiskarte auf eBay.de (seit v0.9.11; Cardmarket führt sie nicht erkennbar getrennt)</td><td>Durchschnitt der letzten 5 passenden Verkäufe, nur grob</td></tr>
     <tr><td><b>Slabs und Topps</b></td><td>verkaufte Angebote auf eBay.de (Topps ersatzweise eBay.com, USA)</td><td>Durchschnitt der letzten 5 passenden Verkäufe</td></tr>
@@ -268,7 +268,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <ul>
       <li>höchstens eine eBay-Abfrage gleichzeitig, mindestens 8 Sekunden Abstand</li>
       <li>höchstens 100 eBay-Abfragen pro Stunde, danach wartet das Skript, bis die älteste davon eine Stunde her ist. Angetippte Karten werden dann vorgemerkt und laden von selbst, sobald wieder eine Abfrage frei ist (Seite offen lassen). Wie viele der 100 schon verbraucht sind, steht in den Details jedes eBay-Werts</li>
-      <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte</li>
+      <li>je Karte 1–2 Suchen, für den Ersatzwert eine dritte. Bringt schon die 1. Suche Verkäufe, steht der Wert sofort mit „lädt weiter …“ am Etikett; die 2. Suche verfeinert ihn danach (seit v0.9.16, gleich viele Abfragen)</li>
       <li>geladene eBay-Werte bleiben <b>5 Tage</b> gespeichert und kosten danach keine Abfrage. <b>„Neu laden“</b> in den Details holt frische Werte</li>
       <li>Status 403 ist oft nur eine kurze Störung: Dann fragt das Skript nach etwa 8 Sekunden genau einmal nach. Klappt das, merkst du nichts davon. Die Wiederholung zählt zu den 100 Abfragen pro Stunde</li>
       <li>weist eBay auch die Wiederholung ab, oder kommt eine Prüfseite (Captcha), Status 429 oder eine Sperrseite, macht das Skript sofort eine Pause: 15 Minuten, beim zweiten Mal 1 Stunde, danach 4 Stunden</li>
@@ -289,7 +289,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <ul>
     <li>Das Skript sammelt <b>keine Daten</b> und schickt nichts an eigene Server. Es gibt keine.</li>
     <li>Gespeichert wird nur auf deinem Gerät: geladene Preise, der Kartenkatalog und die Abfrage-Pausen.</li>
-    <li>Abrufe gehen nur an: eBay.de (Verkäufe), eBay.com (nur Topps, wenn eBay.de nichts hat), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste), GitHub (Kartenkatalog und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei Preisen in fremder Währung).</li>
+    <li>Abrufe gehen nur an: eBay.de (Verkäufe), eBay.com (nur Topps, wenn eBay.de nichts hat), api.tcgdex.net (Pokémon-Preise), Cardmarket-Downloads (One-Piece-Preisliste, nur als Ersatz), GitHub (Kartenkatalog, One-Piece-Preise und Updates) und die Europäische Zentralbank (Wechselkurse, nur bei Preisen in fremder Währung).</li>
     <li>Der Quelltext ist offen: <a href="https://github.com/niks-zu-holen/kartenpreis-check">github.com/niks-zu-holen/kartenpreis-check</a>.</li>
   </ul>
 </section>

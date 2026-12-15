@@ -39,6 +39,7 @@
     return {
       get: k => run('readonly', s => s.get(k)).catch(() => undefined),
       set: (k, v) => run('readwrite', s => s.put(v, k)).catch(() => undefined),
+      del: k => run('readwrite', s => s.delete(k)).catch(() => undefined),
     };
   })();
   // Speicher der Userscripts-App: für alle Seiten gemeinsam (eBay-Werte und eBay-Drosselung gelten auf eBay und Kleinanzeigen)
@@ -124,18 +125,35 @@
   function pokemonDb() {
     return pdbP || (pdbP = cached('pokemon_index', 7 * 24 * H, () => get(`${REPO_RAW}/data/pokemon_index.json`, 'json')).then(E.preparePokemon).catch(e => { pdbP = null; throw e; }));
   }
+  // One Piece (C11, Gesamttest 15.12.): kompakte Tagesdatei aus dem Repo (Zweig „daten“, GitHub-Action, ~0,3 MB gepackt)
+  // statt der zwei Cardmarket-Dateien (5,3 MB ungepackt, je Seite einzeln). Fehlt sie oder ist sie älter als 3 Tage
+  // (Action ausgefallen), wie früher direkt von Cardmarket.
+  const OP_DATEN = REPO_RAW.replace(/\/main$/, '/daten') + '/onepiece.json';
+  async function opRows() {
+    const repo = await cached('op_daten', 20 * H, async () => {
+      const j = await get(OP_DATEN, 'json');
+      if (!j || j.v !== 1 || !Array.isArray(j.p) || j.p.length < 5000) throw new NoCache('Datei unvollständig');
+      if (!(Date.now() - j.t < 3 * 24 * H)) throw new NoCache('Datei veraltet');
+      return { at: j.at, t: j.t, p: j.p };
+    }).catch(() => null);
+    // gespeicherte Datei (bei Netzfehler) nur, solange sie frisch genug ist; alte große Cardmarket-Einträge aufräumen
+    if (repo && Date.now() - repo.t < 3 * 24 * H) { idb.del('op_products'); idb.del('op_prices'); return repo; }
+    const products = await cached('op_products', 7 * 24 * H, async () =>
+      (await get(`${CM}/productList/products_singles_18.json`, 'json')).products.map(p => [p.idProduct, p.name, p.idExpansion, p.dateAdded]));
+    const prices = await cached('op_prices', 20 * H, async () => {
+      const d = await get(`${CM}/priceGuide/price_guide_18.json`, 'json');
+      return { at: d.createdAt, g: d.priceGuides.map(g => [g.idProduct, g.trend, g.avg30, g.avg7, g.low]) };
+    });
+    const pm = new Map(prices.g.map(g => [g[0], g]));
+    return { at: prices.at, p: products.map(x => { const g = pm.get(x[0]) || []; return [x[0], x[1], x[2], x[3], g[1], g[2], g[3], g[4]]; }) };
+  }
   function opDb() {
     return opP || (opP = (async () => {
-      const products = await cached('op_products', 7 * 24 * H, async () =>
-        (await get(`${CM}/productList/products_singles_18.json`, 'json')).products.map(p => [p.idProduct, p.name, p.idExpansion, p.dateAdded]));
-      const prices = await cached('op_prices', 20 * H, async () => {
-        const d = await get(`${CM}/priceGuide/price_guide_18.json`, 'json');
-        return { at: d.createdAt, g: d.priceGuides.map(g => [g.idProduct, g.trend, g.avg30, g.avg7, g.low]) };
-      });
+      const d = await opRows();
       const db = E.prepareOnePiece(
-        products.map(p => ({ idProduct: p[0], name: p[1], idExpansion: p[2], dateAdded: p[3] })),
-        prices.g.map(g => ({ idProduct: g[0], trend: g[1], avg30: g[2], avg7: g[3], low: g[4] })));
-      db.at = prices.at;
+        d.p.map(x => ({ idProduct: x[0], name: x[1], idExpansion: x[2], dateAdded: x[3] })),
+        d.p.map(x => ({ idProduct: x[0], trend: x[4] ?? null, avg30: x[5] ?? null, avg7: x[6] ?? null, low: x[7] ?? null })));
+      db.at = d.at;
       return db;
     })().catch(e => { opP = null; throw e; }));
   }
@@ -351,7 +369,9 @@
   // Marktwert = Durchschnitt der letzten (höchstens) 5 Verkäufe (Nutzer-Entscheid 14.12.: „die letzten 3–5 Verkäufe
   // zusammenrechnen“). Verkäufe per Preisvorschlag zählen nicht: eBay zeigt dort nur den alten Angebotspreis.
   const SOLD_RECENT = 5;
-  async function soldValue(r, cacheOnly, fresh) {
+  // onPartial (C10, Gesamttest 15.12.: 3 Slabs nacheinander erst nach 1,5 / 25 / 33 s): Zwischenwert nach der 1. Suche zeigen,
+  // solange die 2. noch in der Warteschlange steht. Gleiche eBay-Last, der Wert steht nur früher da.
+  async function soldValue(r, cacheOnly, fresh, onPartial) {
     const filter = E.soldFilter(r.p, r.pokemon);
     const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
     const hits = [], alt = [];
@@ -359,7 +379,39 @@
     const get = q => cacheOnly ? ebaySoldCached(q) : ebaySold(q, fresh);
     let used = null, at = null;
     const seen = res => { if (res.at) at = at ? Math.min(at, res.at) : res.at; };
-    for (const q of (r.queries || []).slice(0, 2)) { // höchstens 2 eBay-Suchen je Karte
+    const stats = arr => {
+      arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => ({ ...x[0] })); // neueste zuerst
+      // Ausreißer (falsch zugeordnet, beschädigt, Sammelverkauf): mehr als 1,8-mal bzw. weniger als die Hälfte des Medians
+      // der neuesten 10 Verkäufe zählen nicht (ab 4 Verkäufen; bei 3 nur grobe Ausreißer über 2,5-mal bzw. unter 0,4-mal,
+      // iPhone 15.12.: Bisasam PSA 10 mit 19,50 €, 69,52 € und 969,54 €)
+      const win = arr.filter(h => !h.offer && !h.other).slice(0, 10).map(h => h.price).sort((a, b) => a - b);
+      const med = win.length >= 3 ? (win[Math.floor((win.length - 1) / 2)] + win[Math.ceil((win.length - 1) / 2)]) / 2 : null;
+      const [hiF, loF] = win.length >= 4 ? [1.8, 0.5] : [2.5, 0.4];
+      if (med) for (const h of arr) if (!h.offer && !h.other && (h.price > med * hiF || h.price < med * loF)) h.outlier = true;
+      // Preis gefallen: Sind mind. 2 der 3 neuesten Verkäufe „Ausreißer nach unten“ und liegen nah beieinander, gelten nur sie
+      // (Chrome-Test 14.12.: Meganium Neo Genesis PSA 9 heute 441/482 €, davor 800–1.692 € → max. Gebot 1.015 € war zu hoch)
+      let drop = null;
+      const fresh = arr.filter(h => !h.offer && !h.other).slice(0, 3), lowFresh = fresh.filter(h => h.outlier && h.price < med);
+      if (lowFresh.length >= 2 && Math.max(...lowFresh.map(h => h.price)) <= Math.min(...lowFresh.map(h => h.price)) * 1.35) {
+        const older = arr.filter(h => !h.offer && !h.other && !h.outlier);
+        drop = { min: Math.min(...older.map(h => h.price)), max: Math.max(...older.map(h => h.price)), n: older.length };
+        for (const h of older) h.older = true;
+        for (const h of lowFresh) h.outlier = false;
+      }
+      const counted = arr.filter(h => !h.offer && !h.outlier && !h.other && !h.older);
+      const recent = counted.slice(0, SOLD_RECENT), prices = recent.map(h => h.price);
+      const value = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length * 100) / 100 : null;
+      const lastUsed = recent.length ? arr.indexOf(recent[recent.length - 1]) : -1;
+      // Liste: alle gezählten Verkäufe sichtbar (Chrome-Test 14.12.: 6 Preisvorschläge verdrängten gezählte Verkäufe), Rest bis 8 Zeilen
+      let items = arr.slice(0, Math.max(lastUsed + 1, 3));
+      if (items.length > 8) { const keep = new Set(recent); let room = Math.max(0, 8 - recent.length); items = items.filter(h => keep.has(h) || room-- > 0); }
+      return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
+        newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, mixed: E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title)) };
+    };
+    // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
+    const markOther = arr => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
+    const qs = (r.queries || []).slice(0, 2); // höchstens 2 eBay-Suchen je Karte
+    for (const [qi, q] of qs.entries()) {
       let res;
       try { res = await get(q); } catch (e) {
         if (hits.length || alt.length) break; // Sperre/Limit bei der 2. Suche: vorhandene Treffer trotzdem zeigen
@@ -369,9 +421,15 @@
       used = used || q; seen(res);
       for (const it of res.items) { if (filter(it.title)) add(hits, it); else if (loose(it.title)) add(alt, it); }
       if (hits.length >= 5) { used = q; break; }
+      // Zwischenwert nur, wenn die 2. Suche wirklich bei eBay fragt (gespeichert = sofort da) und schon Verkäufe zählen
+      if (qi === 0 && qs[1] && onPartial && !cacheOnly && (fresh || await peek(`sold:${qs[1]}`, SOLD_TTL, shared) === undefined)) {
+        const ph = hits.map(x => ({ ...x }));
+        markOther(ph);
+        const st = stats(ph);
+        if (st.n) onPartial({ ...st, alt: stats([]), us: null, p130: null, usTried: false, usNote: null, usOff: null, usMissing: false,
+          ersatz: null, ersatzMissing: false, ersatzTried: false, at, query: q, partial: true });
+      }
     }
-    // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
-    const markOther = arr => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
     markOther(hits);
     // Topps ohne gezählten eBay.de-Verkauf (Nutzer 15.12.): eine Suche auf eBay.com (USA), Dollar mit EZB-Kurs umgerechnet
     let usHits = [], usInfo = null, usNote = null, usOff = null;
@@ -406,35 +464,6 @@
         if (hits.length || alt.length) used = r.ersatzQuery;
       }
     }
-    const stats = arr => {
-      arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => ({ ...x[0] })); // neueste zuerst
-      // Ausreißer (falsch zugeordnet, beschädigt, Sammelverkauf): mehr als 1,8-mal bzw. weniger als die Hälfte des Medians
-      // der neuesten 10 Verkäufe zählen nicht (ab 4 Verkäufen; bei 3 nur grobe Ausreißer über 2,5-mal bzw. unter 0,4-mal,
-      // iPhone 15.12.: Bisasam PSA 10 mit 19,50 €, 69,52 € und 969,54 €)
-      const win = arr.filter(h => !h.offer && !h.other).slice(0, 10).map(h => h.price).sort((a, b) => a - b);
-      const med = win.length >= 3 ? (win[Math.floor((win.length - 1) / 2)] + win[Math.ceil((win.length - 1) / 2)]) / 2 : null;
-      const [hiF, loF] = win.length >= 4 ? [1.8, 0.5] : [2.5, 0.4];
-      if (med) for (const h of arr) if (!h.offer && !h.other && (h.price > med * hiF || h.price < med * loF)) h.outlier = true;
-      // Preis gefallen: Sind mind. 2 der 3 neuesten Verkäufe „Ausreißer nach unten“ und liegen nah beieinander, gelten nur sie
-      // (Chrome-Test 14.12.: Meganium Neo Genesis PSA 9 heute 441/482 €, davor 800–1.692 € → max. Gebot 1.015 € war zu hoch)
-      let drop = null;
-      const fresh = arr.filter(h => !h.offer && !h.other).slice(0, 3), lowFresh = fresh.filter(h => h.outlier && h.price < med);
-      if (lowFresh.length >= 2 && Math.max(...lowFresh.map(h => h.price)) <= Math.min(...lowFresh.map(h => h.price)) * 1.35) {
-        const older = arr.filter(h => !h.offer && !h.other && !h.outlier);
-        drop = { min: Math.min(...older.map(h => h.price)), max: Math.max(...older.map(h => h.price)), n: older.length };
-        for (const h of older) h.older = true;
-        for (const h of lowFresh) h.outlier = false;
-      }
-      const counted = arr.filter(h => !h.offer && !h.outlier && !h.other && !h.older);
-      const recent = counted.slice(0, SOLD_RECENT), prices = recent.map(h => h.price);
-      const value = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length * 100) / 100 : null;
-      const lastUsed = recent.length ? arr.indexOf(recent[recent.length - 1]) : -1;
-      // Liste: alle gezählten Verkäufe sichtbar (Chrome-Test 14.12.: 6 Preisvorschläge verdrängten gezählte Verkäufe), Rest bis 8 Zeilen
-      let items = arr.slice(0, Math.max(lastUsed + 1, 3));
-      if (items.length > 8) { const keep = new Set(recent); let room = Math.max(0, 8 - recent.length); items = items.filter(h => keep.has(h) || room-- > 0); }
-      return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
-        newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, mixed: E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title)) };
-    };
     let ersatz = null;
     if (!hits.length && !alt.length && byGrade.size) {
       const want = E.gradeKey(r.p.grading);
@@ -1057,8 +1086,10 @@
       };
       const load = async (open = true, fresh = false) => {
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
-        let s;
-        try { s = await soldValue(r, false, fresh); } catch (e) {
+        let s, done = false;
+        const partial = async pv => { const m = await withMan(pv); if (!done) show(m, open); };
+        try { s = await soldValue(r, false, fresh, partial); } catch (e) {
+          done = true;
           if (!EBAY_LIKE && !(e instanceof NoCache && /^(pause|limit):/.test(e.message))) { // fremde Seite: Ausweichweg über einen eBay-Tab
             if (e instanceof NoCache && e.message === 'login') await setOffsiteOff('eBay-Anmeldung kommt von hier aus nicht mit');
             return showHolen(await offsiteOff() || { note: `Die direkte eBay-Abfrage ging gerade nicht (${e.message || e}).` }, open);
@@ -1090,6 +1121,7 @@
           }
           return ui.set('wait', `${label} · Fehler, antippen zum Wiederholen`, footer(String(e.message || e)), load);
         }
+        done = true;
         show(await withMan(s), open);
       };
       const show = (s, open) => {
@@ -1241,9 +1273,10 @@
         // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
         const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
         ui.set(colorFor(v, b, few, s.mixed),
-          [`${label} · `, h('b', null, `eBay ${fmt(s.value)}`), ` (${s.n})`, few ? ' · wenig Daten' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+          [`${label} · `, h('b', null, `eBay ${fmt(s.value)}`), ` (${s.n})`, s.partial ? ' · lädt weiter …' : few ? ' · wenig Daten' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
             sub([sellerTxt, range, s.mixed ? 'Nr. unklar' : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
           [h('div', { class: 'kpc-h' }, `Durchschnitt der letzten ${s.n} Verkäufe auf eBay.de${few ? ' (wenig Daten)' : ''}`),
+            s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
             few && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
             r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             s.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${s.drop.n} ältere Verkäufe lagen bei ${fmt(s.drop.min)} – ${fmt(s.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null,
