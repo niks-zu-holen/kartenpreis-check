@@ -975,7 +975,11 @@
       return {
         total, ok, value,
         max: [' · ', h('b', null, maxTxt)],
-        sub: `Ankauf bis ${Math.floor(lo + 0.005).toLocaleString('de-DE')}–\u2060${Math.floor(hi + 0.005).toLocaleString('de-DE')}\u00a0€`, // kein Umbruch in der Spanne
+        // unter 20 € mit Cent (Chrome-Test 15.12., Gate to the Games: 6,20–6,62 € stand als „Ankauf bis 6–6 €“), sonst ganze Euro (abgerundet)
+        sub: (() => {
+          const c = hi < 20, f = x => c ? (Math.floor(x * 100 + 0.5) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.floor(x + 0.005).toLocaleString('de-DE');
+          return f(lo) === f(hi) ? `Ankauf bis ${f(hi)}\u00a0€` : `Ankauf bis ${f(lo)}–\u2060${f(hi)}\u00a0€`; // kein Umbruch in der Spanne
+        })(),
         mark: ok ? [' · ', h('span', { class: 'kpc-ok' }, '✓\u00a0lohnt')] : null,
         panel: [h('div', { class: 'kpc-buy' }, h('b', null, 'Ankauf: '), `bis ${fmt(lo)} – ${fmt(hi)} (${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert)`),
           showMax ? h('div', { class: 'kpc-buy' }, h('b', null, `Max. ${word}: `), `${fmt(maxHi)} (für ${ANKAUF[0] * 100} %: ${fmt(maxLo)})`) : null,

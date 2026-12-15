@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.0.2 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.0.3 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.0.2
+// @version      1.0.3
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -95,7 +95,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.0.2 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.0.3 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -200,7 +200,9 @@ const GM = (() => {
   // Nachbildungen: Proxy, Replik, Metallkarte, Fan-Art (Chrome-Test 14.12.: „Enel … Alt Art PROXY“ bekam Grün, ein „Solid Metal …
   // Gold - 1st Edition“-Glurak für 12 € zählte als Verkauf). „Metal“ allein nicht (Metall-Energie, Full Metal Wall)
   const FAKE_RE = /\b(?:prox(?:y|ies)|replik\w*|replica|repro|fake|fan\s*made|fanmade|fan\s*art|fanart|custom\s*(?:card|karte|art)|orica|inoffiziell\w*|unofficial|nachbildung|metal(?:l)?\s*(?:card|karte|cards|karten)|solid\s*metal|gold\s*metal|metal\s*gold|24\s*k(?:t|arat)?\s*gold|gold\s*plated|vergoldet)\b/;
-  const SEALED_RE = /\b(booster\s*(display|box|bundle)|display|etb|elite\s*trainer|top\s*trainer\s*box|sealed|versiegelt|blister|tin\s*box|premium\s*collection|coins?\s*(?:set|box|collection|kollektion)|m(?:u|ue)nz\w*|pre-?order|(hobby|blaster|value|mega|hanger|jumbo|retail)\s*box)\b/;
+  // Chrome-Test 15.12. (TRADER, Topps-Seite): „Eco-Pack“, „Collector Tin“, „Mega Tin“, „Starter Pack“, „… Trading Cards - Booster“ (nicht „Starter Set/Deck“: Set-Namen bei Pokémon und One Piece)
+  // bekamen „Verkaufswert laden“. Tin nur mit Zusatz („Tin Promo“ ist eine Karte), „Booster“ nur als letztes Wort nach Strich
+  const SEALED_RE = /\b(eco-?\s*packs?|starter\s*(?:pack|kit)s?|(?:collector|mega|mini|pocket|sammel)\s*-?\s*tins?(?!\s*promo)|booster\s*(display|box|bundle)|display|etb|elite\s*trainer|top\s*trainer\s*box|sealed|versiegelt|blister|tin\s*box|premium\s*collection|coins?\s*(?:set|box|collection|kollektion)|m(?:u|ue)nz\w*|pre-?order|(hobby|blaster|value|mega|hanger|jumbo|retail)\s*box)\b/;
   // Sammelangebote: Wörter mit Wortgrenze (sonst trifft „lot“ auch „Lotad“), Mengen erst ab 2 („1x“ = eine Karte)
   const MULTI_RE = /\b(?:(?:konvolut\w*|sammlung\w*|bundles?|job\s*lots?|lots?|bulk|paket|pakete|auswahl|aussuchen|choose|pick\s*(?:your|a|ur)|zur\s*wahl|w[aä]hlen|wahlen|mystery|zufall\w*|random|playset|binder|se?quent\w*|complete\s*(?:\d+\s*)?(?:card\s*)?set|complete|komplett\w*)\b|(?:[2-9]|\d{2,})\s*(?:x|stk|stuck|karten|cards|card set|slabs)\b|\bslabs\b|[2-9]\s*sets?\b|x\s*(?:[2-9]|\d{2})\b|\d+er[- ]set)/g;
   // Setnamen, die ein Sammel-Stichwort enthalten
@@ -358,7 +360,7 @@ const GM = (() => {
     const p = {
       title, n, w, game,
       lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
-      sealed: SEALED_RE.test(n) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
+      sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
       fake: FAKE_RE.test(n),
       multi: false, multiWhy: null, multiWeak: false,
@@ -956,7 +958,7 @@ const GM = (() => {
 
   // ───────────────────────── eBay-Verkäufe (Slabs, Topps) ─────────────────────────
   // Topps: Spieler, Jahrgang, Produkt, Parallel, Seriennummer
-  const TOPPS_VOCAB = new Set(('topps chrome stadium club sapphire finest museum merlin match attax flagship dynasty uefa champions league competitions ' +
+  const TOPPS_VOCAB = new Set(('topps chrome stadium club sapphire finest museum merlin match attax flagship dynasty uefa champions league competitions summer signings ' +
     'competition bundesliga premier ucc ucl uel uecl pl rc rookie auto autograph autogramm autographs refractor refractors parallel numbered nummeriert wave prizm ' +
     'case hit selten sehr gold orange red green blue purple aqua black pink silver yellow sepia mojo speckle raywave lava future stars all etch rush members ' +
     'only wot variation variations logo lightboard leather football soccer fussball trading card cards karte graded slab top rar new neu sammelkarte hologramm ' +
@@ -1615,7 +1617,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.0.2';
+  const VERSION = 'v1.0.3';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2586,7 +2588,11 @@ const GM = (() => {
       return {
         total, ok, value,
         max: [' · ', h('b', null, maxTxt)],
-        sub: `Ankauf bis ${Math.floor(lo + 0.005).toLocaleString('de-DE')}–\u2060${Math.floor(hi + 0.005).toLocaleString('de-DE')}\u00a0€`, // kein Umbruch in der Spanne
+        // unter 20 € mit Cent (Chrome-Test 15.12., Gate to the Games: 6,20–6,62 € stand als „Ankauf bis 6–6 €“), sonst ganze Euro (abgerundet)
+        sub: (() => {
+          const c = hi < 20, f = x => c ? (Math.floor(x * 100 + 0.5) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.floor(x + 0.005).toLocaleString('de-DE');
+          return f(lo) === f(hi) ? `Ankauf bis ${f(hi)}\u00a0€` : `Ankauf bis ${f(lo)}–\u2060${f(hi)}\u00a0€`; // kein Umbruch in der Spanne
+        })(),
         mark: ok ? [' · ', h('span', { class: 'kpc-ok' }, '✓\u00a0lohnt')] : null,
         panel: [h('div', { class: 'kpc-buy' }, h('b', null, 'Ankauf: '), `bis ${fmt(lo)} – ${fmt(hi)} (${ANKAUF[0] * 100}–${ANKAUF[1] * 100} % vom Marktwert)`),
           showMax ? h('div', { class: 'kpc-buy' }, h('b', null, `Max. ${word}: `), `${fmt(maxHi)} (für ${ANKAUF[0] * 100} %: ${fmt(maxLo)})`) : null,

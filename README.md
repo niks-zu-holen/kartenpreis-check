@@ -117,7 +117,8 @@ baut neben `kartenpreis.user.js` auch `chrome-erweiterung/` (Manifest V3) und `k
 ### Online-Shops
 
 - **KaraCardz**, **Bayzing**, **Lotticards**, **Cardcat** (Slabs), **Gate to the Games**,
-  **Card-Corner**, **Cardcosmos**, **TRADER** (RAW) und **Yugimon**.
+  **Card-Corner**, **Cardcosmos**, **TRADER** (RAW) und **Yugimon**. TRADER führt bei Pokémon, One Piece und Topps nur
+  Sealed (geprüft 15.12.), dort erscheint deshalb nichts.
 - Eine Erkennung für alle: Shopify, JTL und WooCommerce. Die Artikelseite liest die eingebetteten Produktdaten
   (Name, Preis, Marke), Listen die Produktkacheln (Preis wie angezeigt, ohne durchgestrichenen Altpreis).
 - Slabs und Topps wie auf Vinted: Die Artikelseite lädt den eBay-Wert selbst, in der Liste **„Verkaufswert laden ▸“**.

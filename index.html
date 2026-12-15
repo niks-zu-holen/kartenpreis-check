@@ -149,7 +149,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Marktwert</b>: „CM“ = Cardmarket, „eBay“ = Durchschnitt der letzten 5 passenden Verkäufe, in Klammern deren Anzahl. Ab 100 € ohne Cent, die Details nennen den genauen Wert.</li>
     <li><b>max. Gebot</b> (Auktion) bzw. <b>max. Preis</b>: so viel darfst du höchstens bieten oder zahlen, damit Preis und Versand (bei Vinted plus Käuferschutz) unter 80 % des Marktwerts bleiben. „abzgl. Versand“: Versand nicht bekannt. „lohnt nicht“: unter 1 €.</li>
     <li><b>✓ lohnt</b>: Angebot plus Versand liegen unter dieser Ankauf-Grenze.</li>
-    <li><b>Zweite Zeile</b>: „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts).</li>
+    <li><b>Zweite Zeile</b>: „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts, unter 20 € mit Cent).</li>
     <li><b>⚠ Verkäufer …</b>: unter 10 Bewertungen oder unter 97 % positiv. <b>⚠ Preise uneinheitlich</b>: Die meisten neuesten Verkäufe fallen als Ausreißer heraus, meist verschiedene Versionen ohne Angabe im Titel (z. B. Red Manga ohne „Red“), deshalb kein Vergleich. <b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren, gezählt werden nur die neuesten. <b>Nr. unklar</b> (Topps): Die Verkäufe nennen verschiedene Kartennummern, Nummer auf den Bildern prüfen. <b>⚠ Nr. fehlt</b> (Pokémon): Im Titel steht keine Kartennummer, und es gibt mehrere passende Karten (z. B. Glurak ex in 151: #6, #183, #199) oder die Verkäufe nennen verschiedene Nummern. Dann ist offen, welche Karte es ist: grau, ohne Vergleich und max. Gebot; unter „gezählt“ steht, welche Nummern im Wert stecken.</li>
     <li><b>?</b> am Ende: Karte nicht ganz sicher erkannt, die Details nennen die anderen Kandidaten.</li>
   </ul>
@@ -171,7 +171,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <tr><td><b>Kleinanzeigen</b></td><td>Suchliste und Anzeige</td></tr>
     <tr><td><b>Vinted</b></td><td>Katalog, Artikel, „Artikel des Mitglieds“. Verglichen wird der Artikelpreis, den Preis mit Käuferschutz nennen die Details.</td></tr>
     <tr><td><b>Whatnot</b></td><td>Sofortkauf-Produkte: in Safari suchen, Reiter „Produkte“. Live-Shows laufen nur in der App, dort gibt es keine Etiketten.</td></tr>
-    <tr><td><b>Online-Shops</b></td><td>KaraCardz, Bayzing, Lotticards, Cardcat, Yugimon, Gate to the Games, Card-Corner, Cardcosmos, TRADER</td></tr>
+    <tr><td><b>Online-Shops</b></td><td>KaraCardz, Bayzing, Lotticards, Cardcat, Yugimon, Gate to the Games, Card-Corner, Cardcosmos, TRADER (führt bei Pokémon, One Piece und Topps nur Sealed, dort erscheint deshalb nichts)</td></tr>
   </table>
   <p class="small muted">In Suchlisten erscheinen Cardmarket-Werte sofort. eBay-Werte für Slabs lädst du per Antippen („Verkaufswert laden ▸“), damit nicht jede Liste viele eBay-Abfragen auslöst. Auf einer Angebotsseite lädt der Wert von selbst.</p>
   <details>
@@ -311,7 +311,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
 <section id="probleme">
   <h2>Probleme</h2>
   <details><summary>Es erscheint gar kein Etikett</summary>
-    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist, und lade die Seite neu. Sealed-Produkte, Zubehör und Sammelangebote („Sequential“, „Complete Set“, „Slabs“, Nummernbereiche wie „223-232/193“) bekommen absichtlich kein Etikett, ebenso Einzelkarten ohne Kartennummer in Listen (auf der Angebotsseite steht grau „? Nr. fehlt“). Steht im Titel weder „Pokémon“, „One Piece“ noch „Topps“, braucht das Skript einen Pokémon-Namen mit Kartennummer oder Set-Kürzel.</p></details>
+    <p>Prüfe in Einstellungen → Apps → Safari → Erweiterungen, ob Userscripts eingeschaltet und für die Seite erlaubt ist, und lade die Seite neu. Sealed-Produkte (Displays, Booster, Tins, Eco- und Starter-Packs), Zubehör und Sammelangebote („Sequential“, „Complete Set“, „Slabs“, Nummernbereiche wie „223-232/193“) bekommen absichtlich kein Etikett, ebenso Einzelkarten ohne Kartennummer in Listen (auf der Angebotsseite steht grau „? Nr. fehlt“). Steht im Titel weder „Pokémon“, „One Piece“ noch „Topps“, braucht das Skript einen Pokémon-Namen mit Kartennummer oder Set-Kürzel.</p></details>
   <details><summary>„bei eBay einloggen“</summary>
     <p>In Safari bei eBay.de anmelden und die Seite neu laden. Verkaufte Artikel zeigt eBay nur angemeldet.</p></details>
   <details><summary>„eBay-Abfragen pausiert bis …“</summary>

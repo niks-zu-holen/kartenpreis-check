@@ -213,7 +213,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    README als Beschreibung, Änderungen in CHANGELOG.md (früher „Seit v…“-Abschnitte im README).
    v1.0.1 (Chrome live 15.12.): Set-Name ohne Nummer („151 Glurak SIR“) zählte andere Glurak-Karten → `setHint`.
    v1.0.2: Pokémon ohne Nummer mit mehreren passenden Karten im Set → grau „⚠ Nr. fehlt“ (statt gelb/rot mit max. Gebot).
-   Danach: F (iPhone-Prüfungen).
+   v1.0.3 (F): Topps-Sealed bei TRADER, „Ankauf bis“ mit Cent unter 20 €; F-Prüfungen abgeschlossen (siehe unten).
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
 ### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
@@ -261,7 +261,10 @@ E – 1.0-Feinschliff – ERLEDIGT in v1.0.0: Etikett am iPhone 3 statt 4 Zeilen
     Verkaufsliste kompakt (Datum kurz, Titel max. 2 Zeilen, Grund eigene Zeile), Anleitung 4.894 → 2.874 Wörter (Einzelheiten
     aufklappbar), README als Beschreibung, CHANGELOG.md.
 
-F – nur am iPhone prüfbar / ungetestet: iPhone-Ansicht und Userscripts-Freigabe für sportscardspro.com/130point.com;
+F – ERLEDIGT in v1.0.3 (Chrome live 15.12.): SCP → 130point läuft (auch mit neuer 130point-Startseite), Gate to the Games ok,
+    TRADER nur Sealed (dort Topps-Sealed-Etiketten behoben). Offen nur am iPhone durch den Nutzer: „Cardmarket (diese Karte)“
+    einmal antippen (Cloudflare verhindert die Prüfung am PC). Ursprüngliche Punkte:
+    iPhone-Ansicht und Userscripts-Freigabe für sportscardspro.com/130point.com;
     SCP+130point „✓ übereinstimmend“ noch nicht live gesehen; Gate to the Games zeigt ohne Cookie-Zustimmung keinen Inhalt;
     Trader-Online führt keine Pokémon-Einzelkarten (nur Sealed).
 

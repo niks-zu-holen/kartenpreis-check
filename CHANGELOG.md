@@ -3,6 +3,18 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.0.3 (15.12., F: Prüfungen abgeschlossen)
+
+- TRADER, Topps-Seite (Chrome live): „Eco-Pack“, „Collector Tin“, „Mega Tin“, „Starter Pack“ und „… Trading Cards - Booster“
+  bekamen „Topps · Verkaufswert laden ▸“ (Antippen hätte eBay-Abfragen gekostet). Neu als Sealed: Eco-Pack, Starter Pack/Kit,
+  Collector/Mega/Mini/Pocket Tin (nicht „Tin Promo“), „- Booster“ am Titelende. „Starter Set/Deck“ bleiben Karten (Set-Namen
+  bei Pokémon und One Piece). „Summer Signings“ ist ein Topps-Produkt, kein Spielername. 8 Titel in `test/titel.txt`.
+- „Ankauf bis“ unter 20 € mit Cent (Gate to the Games: 6,20–6,62 € stand als „Ankauf bis 6–6 €“), gleiche Werte nur einmal.
+- Geprüft ohne Änderung: Gate to the Games zeigt Liste und Artikel mit Etikett, auch ohne Cookie-Zustimmung; TRADER führt bei
+  Pokémon/One Piece/Topps nur Sealed (Anleitung ergänzt); SportsCardsPro → 130point in Chrome live (Yamal Sapphire Future
+  Stars Auto /75 PSA 10): SCP fand die Karte und sprang zurück, 130point (neue Startseite) las 12 Verkäufe, 9 passend,
+  Vergleich „⚠ SCP 1.665 € (−38 %)“, gerechnet mit dem niedrigeren Wert. Keine Cloudflare-Prüfung.
+
 ## 1.0.2 (15.12., Live-Test in Chrome nach 1.0.1)
 
 - Pokémon ohne Kartennummer, Karte offen: Mit 1.0.1 zählten bei „151 Glurak SIR PSA 10“ nur noch Karten aus 151, aber im Set gibt es
