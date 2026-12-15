@@ -23,6 +23,7 @@
   //                                 „5 andere Versionen“, Richtwert ohne Note, 130point-Link, Zertifikat aus den Merkmalen
   //                     ?fall=ace2 → dazu 2 passende Verkäufe → Hauptwert mit aufklappbaren anderen Versionen
   //                     ?fall=ace9 → wie ace, dazu 1 Verkauf als PSA 9 → Ersatzwert mit anderer Note
+  //                     ?fall=meganium → wie am iPhone 15.12. (Merkmale im neuen eBay-Aufbau, Verkauf ohne „Reverse“ als Preisvorschlag)
   //                     ?fall=glurak → Pokémon Base Set PSA 9 (Unlimited), verkauft nur 1. Edition/Shadowless → Richtwert über TCGdex
   const FAELLE = {
     ace: { titel: 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on His Will Foil PSA 10 EN', spiel: 'One Piece Card Game', cert: '83635367', sold: [
@@ -35,22 +36,26 @@
     ace2: { titel: 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on His Will Foil PSA 10 EN', spiel: 'One Piece Card Game', cert: '', sold: [
       ['One Piece Portgas D Ace OP13-119 Super Alternate Art Manga PSA 10 EN', 1080], ['PSA 10 Ace OP13-119 Super Parallel Manga English', 1120],
       ['2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', 289], ['PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', 95]] },
+    // iPhone 15.12.: echte eBay.de-Merkmale (dl/dt, „Bewertungsexperte“, „Bewertung“, „Zertifikationsnummer“)
+    meganium: { titel: 'Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo PSA 10 (2025 MC)', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, cert: '158662695', sold: [
+      ['PSA 10 Mega Meganium ex Reverse Holo 018/742 2025 Pokemon Card Japanese', 85.41], ['PSA10 Mega Meganium EX 018/742 Pokemon Card Japanese', 131.02, true]] },
     glurak: { titel: 'Glurak 4/102 Base Set Holo Unlimited PSA 9 Cert 98765432', spiel: 'Pokémon TCG', cert: '', sold: [
       ['1999 Pokemon Base Set 1st Edition Holo Charizard #4 PSA 9', 9800], ['Charizard 4/102 Base Set Shadowless Holo PSA 9', 2900],
       ['Pokemon Charizard Base Set 1st Edition 4/102 PSA 9 Mint', 10400]] },
   };
   const f = FAELLE[new URLSearchParams(location.search).get('fall') || 'ace'];
   document.querySelector('.x-item-title__mainTitle span').textContent = f.titel;
-  const merk = [['Artikelzustand', 'Bewertet - PSA ' + (/PSA 9/.test(f.titel) ? '9' : '10')], ['Spiel', f.spiel], ['Sprache', /Glurak/.test(f.titel) ? 'Englisch' : 'Englisch']];
-  if (f.cert) merk.push(['Zertifizierungsnummer', f.cert]);
-  document.getElementById('merkmale').innerHTML = merk.map(([l, v]) => `<div class="ux-labels-values"><div class="ux-labels-values__labels">${l}</div><div class="ux-labels-values__values">${v}</div></div>`).join('');
+  const merk = [['Artikelzustand', 'Bewertet - PSA ' + (/PSA 9/.test(f.titel) ? '9' : '10')], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
+  if (f.cert) merk.push([f.dl ? 'Zertifikationsnummer' : 'Zertifizierungsnummer', f.cert]);
+  if (f.dl) merk.push(['Bewertungsexperte', 'Professional Sports Authenticator (PSA)'], ['Bewertung', '10']);
+  document.getElementById('merkmale').innerHTML = f.dl ? '<dl>' + merk.map(([l, v]) => `<dt>${l}</dt><dd>${v}</dd>`).join('') + '</dl>' : merk.map(([l, v]) => `<div class="ux-labels-values"><div class="ux-labels-values__labels">${l}</div><div class="ux-labels-values__values">${v}</div></div>`).join('');
   window.KPC_TEST_EBAY_SEITE = true; // verhält sich wie eine eBay-Artikelseite (lädt automatisch)
   window.GM = { xmlHttpRequest(o) {
     const local = o.url.includes('products_singles_18') ? '../cache/op_products.json' : o.url.includes('price_guide_18') ? '../cache/op_prices.json' : o.url;
     fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
   } };
   window.KPC_CALLS = [];
-  window.KPC_TEST_SOLD = q => { KPC_CALLS.push(q); return { items: f.sold.map(([title, price], i) => ({ title, price, date: (12 - i) + '. Dez. 2026', offer: false, url: 'https://www.ebay.de/itm/' + (300 + i) })) }; };
+  window.KPC_TEST_SOLD = q => { KPC_CALLS.push(q); return { items: f.sold.map(([title, price, offer], i) => ({ title, price, date: (12 - i) + '. Dez. 2026', offer: !!offer, url: 'https://www.ebay.de/itm/' + (300 + i) })) }; };
 </script>
 <script src="/test/lade_skript.js"></script>
 </body>

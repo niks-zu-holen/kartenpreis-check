@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 0.9.20 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.21 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      0.9.20
+// @version      0.9.21
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -95,7 +95,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 0.9.20 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 0.9.21 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1158,22 +1158,23 @@ const GM = (() => {
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/];
   // Wie unterscheidet sich ein Verkauf (gleiche Karte) vom Angebot? Kurzer Name für „nicht gezählt“ im Etikett (D, Nutzer 15.12.)
-  const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'Normal' };
+  const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'ohne Versionsangabe im Titel' };
   function versionDiff(p, title) {
     const q = parse(title, { game: p.game }), out = [];
     if (p.game === 'onepiece') {
       if (opVariant(q) !== opVariant(p)) out.push(OP_VNAME[opVariant(q)]);
       const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
       if ((a == null) !== (b == null) || (a && b && a !== b)) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : 'PRB-Nachdruck');
-      if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'nicht signiert');
+      if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
       if (OP_ANNIV.test(q.n) && !OP_ANNIV.test(p.n)) out.push('Jubiläum');
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push('Turnier-/Pre-Release-Druck');
     } else if (p.game === 'pokemon') {
-      if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne 1. Edition');
-      if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne Reverse');
+      // fehlt das Wort nur im Verkaufstitel, kann es dieselbe Karte sein: so benennen (iPhone 15.12.: „ohne Reverse“ war unklar)
+      if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne „1st Edition“ im Titel');
+      if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
       if (POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) out.push('Stempel/Prerelease/Sonderdruck');
     } else if (p.game === 'topps') out.push('andere Parallele/Auflage');
@@ -1576,7 +1577,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v0.9.20';
+  const VERSION = 'v0.9.21';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2062,9 +2063,9 @@ const GM = (() => {
     let verInfo = null;
     if (ver.length) {
       const items = ver.map((x, i) => [x, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1]))
-        .map(x => ({ ...x[0], other: E.versionDiff(r.p, x[0].title) }));
+        .map(x => ({ ...x[0], ver: E.versionDiff(r.p, x[0].title) }));
       const groups = new Map();
-      for (const it of items) groups.set(it.other, (groups.get(it.other) || 0) + 1);
+      for (const it of items) groups.set(it.ver, (groups.get(it.ver) || 0) + 1);
       verInfo = { n: items.length, groups: [...groups].sort((a, b) => b[1] - a[1]), items: items.slice(0, 8) };
     }
     return { ...stats(hits), alt: stats(alt), ver: verInfo, us: us && us.n ? us : null, p130, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
@@ -2745,7 +2746,7 @@ const GM = (() => {
       const show = (s, open) => {
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
-        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : it.older ? ' (älter und teurer, nicht gezählt)' : ''), h('td', null, fmt(it.price), it.orig ? h('div', { class: 'kpc-note' }, it.orig) : null)));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.ver ? ` (${it.ver}${it.offer ? ', Preisvorschlag' : ''}, nicht gezählt)` : it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : it.older ? ' (älter und teurer, nicht gezählt)' : ''), h('td', null, fmt(it.price), it.orig ? h('div', { class: 'kpc-note' }, it.orig) : null)));
         // Topps ohne eBay.de-Wert: weitere Preisquellen zum Antippen (Nutzer 15.12.; automatisch abfragen geht dort nicht,
         // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
         // Pokémon/One Piece-Slab ohne eBay.de-Wert (D, Nutzer 15.12.): 130point wie bei Topps, nur auf Antippen. Suche mit dem
@@ -3103,15 +3104,17 @@ const GM = (() => {
     if (lang) { const n = E.norm(lang); override.lang = /japan/.test(n) ? 'ja' : /deutsch|german/.test(n) ? 'de' : /engl/.test(n) ? 'en' : /chin/.test(n) ? 'zh' : /korea/.test(n) ? 'ko' : undefined; if (!override.lang) delete override.lang; }
     const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
     const set = find(/^(set|serie)$/i); if (set) extra.push(set);
-    const grader = find(/(professioneller grader|professional grader)/i);
-    const grade = find(/^(note|grad|grade)$/i);
+    // eBay.de benennt die Merkmale inzwischen „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“ (iPhone 15.12.:
+    // Mega Meganium ex PSA 10, Zertifikat stand nur dort → kein Link)
+    const grader = find(/(professioneller grader|professional grader|bewertungsexperte|bewertungsunternehmen|grading company|^grader$)/i);
+    const grade = find(/^(note|grad|grade|bewertung)$/i);
     if (grader && grade && /\d/.test(grade)) {
       const firm = (GRADER_NAMES.find(([re]) => re.test(grader)) || [])[1] || (/\(([A-Z]{2,5})\)/.exec(grader) || [])[1] || null;
       const g = parseFloat(String(grade).replace(',', '.').match(/\d+(\.\d)?/)[0]);
       if (firm && g >= 1 && g <= 10) override.grading = { firm, grade: g, unsure: false, pristine: /pristine/i.test(grade), blackLabel: /black\s*label/i.test(grade), perfect: /perfect/i.test(grade) };
     }
     // Zertifikatsnummer (D, Nutzer 15.12.): nur für den Link zur Prüfseite des Graders
-    const certV = find(/^(zertifizierungsnummer|zertifikatsnummer|zertifikat-?nr\.?|certification number|cert(ificate|ification)?\s*(no\.?|nr\.?|number|#))$/i);
+    const certV = find(/^(zertifi\w*|zertifikat-?nr\.?|certification\s*(number|no\.?)|cert(ificate|ification)?\s*(no\.?|nr\.?|number|#))$/i);
     const cert = certV ? ((/\b(\d{7,10})\b/.exec(certV.replace(/[\s-]/g, ' ')) || [])[1] || null) : null;
     const cond = find(/(kartenzustand|card condition|zustand der karte)/i);
     if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }

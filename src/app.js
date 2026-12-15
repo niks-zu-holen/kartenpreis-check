@@ -490,9 +490,9 @@
     let verInfo = null;
     if (ver.length) {
       const items = ver.map((x, i) => [x, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1]))
-        .map(x => ({ ...x[0], other: E.versionDiff(r.p, x[0].title) }));
+        .map(x => ({ ...x[0], ver: E.versionDiff(r.p, x[0].title) }));
       const groups = new Map();
-      for (const it of items) groups.set(it.other, (groups.get(it.other) || 0) + 1);
+      for (const it of items) groups.set(it.ver, (groups.get(it.ver) || 0) + 1);
       verInfo = { n: items.length, groups: [...groups].sort((a, b) => b[1] - a[1]), items: items.slice(0, 8) };
     }
     return { ...stats(hits), alt: stats(alt), ver: verInfo, us: us && us.n ? us : null, p130, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
@@ -1173,7 +1173,7 @@
       const show = (s, open) => {
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
-        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : it.older ? ' (älter und teurer, nicht gezählt)' : ''), h('td', null, fmt(it.price), it.orig ? h('div', { class: 'kpc-note' }, it.orig) : null)));
+        const rows = items => items.map(it => h('tr', null, h('td', null, (it.date || '') + ' ', it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title), it.ver ? ` (${it.ver}${it.offer ? ', Preisvorschlag' : ''}, nicht gezählt)` : it.offer ? ' (Preisvorschlag, nicht gezählt)' : it.other ? ` (${it.other}, nicht gezählt)` : it.outlier ? ' (Ausreißer, nicht gezählt)' : it.older ? ' (älter und teurer, nicht gezählt)' : ''), h('td', null, fmt(it.price), it.orig ? h('div', { class: 'kpc-note' }, it.orig) : null)));
         // Topps ohne eBay.de-Wert: weitere Preisquellen zum Antippen (Nutzer 15.12.; automatisch abfragen geht dort nicht,
         // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
         // Pokémon/One Piece-Slab ohne eBay.de-Wert (D, Nutzer 15.12.): 130point wie bei Topps, nur auf Antippen. Suche mit dem
@@ -1531,15 +1531,17 @@
     if (lang) { const n = E.norm(lang); override.lang = /japan/.test(n) ? 'ja' : /deutsch|german/.test(n) ? 'de' : /engl/.test(n) ? 'en' : /chin/.test(n) ? 'zh' : /korea/.test(n) ? 'ko' : undefined; if (!override.lang) delete override.lang; }
     const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
     const set = find(/^(set|serie)$/i); if (set) extra.push(set);
-    const grader = find(/(professioneller grader|professional grader)/i);
-    const grade = find(/^(note|grad|grade)$/i);
+    // eBay.de benennt die Merkmale inzwischen „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“ (iPhone 15.12.:
+    // Mega Meganium ex PSA 10, Zertifikat stand nur dort → kein Link)
+    const grader = find(/(professioneller grader|professional grader|bewertungsexperte|bewertungsunternehmen|grading company|^grader$)/i);
+    const grade = find(/^(note|grad|grade|bewertung)$/i);
     if (grader && grade && /\d/.test(grade)) {
       const firm = (GRADER_NAMES.find(([re]) => re.test(grader)) || [])[1] || (/\(([A-Z]{2,5})\)/.exec(grader) || [])[1] || null;
       const g = parseFloat(String(grade).replace(',', '.').match(/\d+(\.\d)?/)[0]);
       if (firm && g >= 1 && g <= 10) override.grading = { firm, grade: g, unsure: false, pristine: /pristine/i.test(grade), blackLabel: /black\s*label/i.test(grade), perfect: /perfect/i.test(grade) };
     }
     // Zertifikatsnummer (D, Nutzer 15.12.): nur für den Link zur Prüfseite des Graders
-    const certV = find(/^(zertifizierungsnummer|zertifikatsnummer|zertifikat-?nr\.?|certification number|cert(ificate|ification)?\s*(no\.?|nr\.?|number|#))$/i);
+    const certV = find(/^(zertifi\w*|zertifikat-?nr\.?|certification\s*(number|no\.?)|cert(ificate|ification)?\s*(no\.?|nr\.?|number|#))$/i);
     const cert = certV ? ((/\b(\d{7,10})\b/.exec(certV.replace(/[\s-]/g, ' ')) || [])[1] || null) : null;
     const cond = find(/(kartenzustand|card condition|zustand der karte)/i);
     if (cond) { const c = E.conditionFromEbay(cond); if (c) override.cond = c; }

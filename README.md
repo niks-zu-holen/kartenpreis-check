@@ -83,6 +83,12 @@ Seit v0.9.5–0.9.8 (15.12., Nutzer: auch 130point per Klick übernehmen):
   eingefügte Elemente im Seiteninhalt wieder weg). `p130Run` verhindert doppelte Durchgänge nach Zurück/Vor.
 - Vorrang am Etikett ohne eBay.de-Wert: 130point → SportsCardsPro → eBay.com.
 
+Seit v0.9.21 (15.12., iPhone-Bildschirmfotos Mega Meganium ex 018/742 PSA 10):
+- eBay.de-Artikelmerkmale heißen im neuen Aufbau (`dl`/`dt`) „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“
+  → Grader, Note und Zertifikat werden jetzt auch daraus gelesen (vorher fehlte der Zertifikat-Link).
+- Liste „andere Versionen“: Zeile nennt die Version (vorher „Preisvorschlag“ bei Kopfzeile „ohne Reverse“), z. B.
+  „(ohne „Reverse“ im Titel, Preisvorschlag, nicht gezählt)“; OP „Normal“ heißt „ohne Versionsangabe im Titel“.
+
 Seit v0.9.20 (15.12., Nutzer: „Alles aus D bitte optimal umsetzen“):
 - D1 andere Versionen: `E.soldFilter(…, { anyVariant: true })` prüft Karte, Note und Sprache, aber keine Version (OP-Klasse,
   PRB, signiert, Jubiläum, Preiskarte, Pokémon 1st Ed./Reverse/Shadowless/Stempel, Topps-Parallele). In `soldValue` landen
