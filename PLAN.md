@@ -203,6 +203,48 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    Warnung und niedrigerer Wert): siehe README „Seit v0.9.9–0.9.10“.
 8. Feinschliff: Zustandsabschläge, Varianten (Reverse Holo, Parallel, Manga), Lücken im japanischen Katalog
 
+### Offen vor 1.0 (Gesamttest 15.12., v0.9.10, Chrome live + Offline-Tests)
+Getestet: eBay-Suchlisten (Pokémon DE/EN/JP RAW + Slabs, One Piece RAW + Slab, Topps), eBay-Artikelseite, Beobachtungsliste,
+Kleinanzeigen, Vinted (Liste + Artikel), Whatnot, 9 Shops, Konsole, Rechenzeit, Datenmengen. 274/274 Tests, Titel-Diff leer.
+
+A – falsche Werte (zuerst):
+1. Vintage-WOTC ohne „1st Edition“: Cardmarket-Trend mischt 1. Edition/Shadowless/Unlimited und Sprachen
+   (Dragonir 18/102 DE 20,95 €, Digdri 19/102 14,67 € bei ab-Preis 0,49 €) → „✓ lohnt“, max. Gebot 15 € zu hoch.
+2. Pokémon ohne Katalogtreffer (Trainer, JP-Lücken): Verkaufsfilter prüft nur die Nummer → Jacq SAR 104/078 sv1S zählte
+   Pepper SAR 104/078 sv1V. Name und Set-Code (sv1S ≠ sv1V) mit prüfen.
+3. Grader „Gradify“ fehlt: „Gradify 10 … Perfekt“ = RAW (CM 319 €, ✓ lohnt bei 1 €), „… Pristine“ = Note unklar.
+4. Kleinanzeigen: Slab nur in der Beschreibung („Slab CGC 10 Pristine“) → RAW-Wert 1,71 €. Vorschautext mit prüfen.
+5. One Piece Turnier-/Preiskarten (Treasure Cup, Top 64, Winner, Judge …): normaler Druck genommen
+   (OP16-015 Treasure Cup Top 64 für 1.000 € → 0,89 € rot). Als Sonderdruck behandeln.
+6. One Piece Jubiläum/Anniversary-Slabs: Verkäufe ohne „Anniversary“ zählen mit (hier nur als Ausreißer gerettet).
+
+B – fehlende Etiketten:
+7. Beobachtungsliste: eBay baut die Liste ~1–4 s nach dem Laden neu auf → erste sichtbare Angebote verlieren das Etikett
+   und bekommen keins mehr (`data-kpc` bleibt am LI). Fehlende Etiketten neu setzen.
+8. Listen: Einzelkarte ohne Nummer („Glurak VMAX 330 KP Holo Deutsch“) bekommt still nichts → evtl. kleines „? Nr. fehlt“.
+9. Kleinigkeiten: Cardcat-Startseiten-Karussell ohne Etiketten; „Coin Set“ (Cardcosmos) zeigt „Sprache nicht unterstützt“
+   statt nichts; „ST13-003L“ nicht erkannt; Vinted „Glurak ex (MEW 199) Glutexo und Glumanda“ als Einzelkarte.
+
+C – Tempo/Datenmenge:
+10. Slab-Werte: 8 s Abstand + 2–3 Abfragen je Karte → 3 Karten nacheinander 1,5 / 25 / 33 s. Idee: Wert nach der
+    1. Abfrage schon zeigen, 2. Abfrage verfeinert (gleiche eBay-Last).
+11. One-Piece-Daten 5,3 MB ungepackt (Cardmarket-S3 ohne gzip), je Seite eigener Speicher (eBay, Kleinanzeigen, Vinted …),
+    Preise alle 20 h. Idee: tägliche kompakte Datei im Repo (GitHub-Action, gzip ~0,2–0,4 MB). Pokémon-Index 357 KB gzip
+    ebenfalls je Seite.
+12. Rechenzeit unkritisch (0,44 ms/Titel am PC, langsamster 16 ms: Promo-Titel).
+
+D – Ideen:
+13. Slab ohne Verkäufe: Cardmarket-RAW-Wert als Orientierung zeigen.
+14. 130point-Übernahme auch für Pokémon- und One-Piece-Slabs (130point führt alle Karten).
+15. Cardmarket-Link direkt zur Karte statt zur Suche.
+
+E – 1.0-Feinschliff: Design Etikett/Details, Anleitung (38 KB, 15 Abschnitte) straffen, README von Änderungsliste zu
+    Beschreibung, Version 1.0.0.
+
+F – nur am iPhone prüfbar / ungetestet: iPhone-Ansicht und Userscripts-Freigabe für sportscardspro.com/130point.com;
+    SCP+130point „✓ übereinstimmend“ noch nicht live gesehen; Gate to the Games zeigt ohne Cookie-Zustimmung keinen Inhalt;
+    Trader-Online führt keine Pokémon-Einzelkarten (nur Sealed).
+
 ---
 
 ## Ergebnis Schritt 4 (13.12.2026)
