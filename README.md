@@ -35,6 +35,9 @@ Farbiger Streifen links = Bewertung (grün, hellgrün, gelb, rot, grau). Antippe
   rot darüber, grau nur Information (z. B. ⚠ Preise uneinheitlich, andere Sprache), gestrichelt orange Ersatzwert.
 - **Antippen** öffnet die Details: gezählte und nicht gezählte Verkäufe mit Grund, Verkäufe anderer Versionen
   aufklappbar, Zertifikat-Link (PSA, CGC, BGS), Links zu Cardmarket und eBay.
+- **Wenige eBay.de-Verkäufe** (unter 3 oder neuester älter als 6 Wochen): 130point (Topps auch SportsCardsPro) auf
+  Antippen als Prüfung. Bis 25 % Abstand gilt der eBay.de-Wert als bestätigt („130p 92 € ✓“, nicht mehr „wenig Daten“),
+  sonst rechnet das Skript vorsichtig mit dem niedrigeren Wert („⚠ 130p 56 € (−34 %)“). eBay.de bleibt der Hauptwert.
 - **Ohne passende Verkäufe:** Richtwert ohne Note (Cardmarket), Wert in anderer Sprache, nächstliegende Note als Ersatz,
   eBay.com (Topps) und – nur auf Antippen – Verkäufe von 130point bzw. der Preis von SportsCardsPro übernehmen.
 

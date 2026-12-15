@@ -24,6 +24,7 @@
   //                     ?fall=ace2 → dazu 2 passende Verkäufe → Hauptwert mit aufklappbaren anderen Versionen
   //                     ?fall=ace9 → wie ace, dazu 1 Verkauf als PSA 9 → Ersatzwert mit anderer Note
   //                     ?fall=meganium → wie am iPhone 15.12. (Merkmale im neuen eBay-Aufbau, Verkauf ohne „Reverse“ als Preisvorschlag)
+  //                     ?fall=meganium4 → wie meganium mit 4 passenden Verkäufen (eBay.de-Wert sicher: 130point nur zum Vergleich)
   //                     ?fall=glurak → Pokémon Base Set PSA 9 (Unlimited), verkauft nur 1. Edition/Shadowless → Richtwert über TCGdex
   const FAELLE = {
     ace: { titel: 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on His Will Foil PSA 10 EN', spiel: 'One Piece Card Game', cert: '83635367', sold: [
@@ -39,6 +40,9 @@
     // iPhone 15.12.: echte eBay.de-Merkmale (dl/dt, „Bewertungsexperte“, „Bewertung“, „Zertifikationsnummer“)
     meganium: { titel: 'Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo PSA 10 (2025 MC)', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, cert: '158662695', sold: [
       ['PSA 10 Mega Meganium ex Reverse Holo 018/742 2025 Pokemon Card Japanese', 85.41], ['PSA10 Mega Meganium EX 018/742 Pokemon Card Japanese', 131.02, true]] },
+    meganium4: { titel: 'Pokémon TCG Mega Meganium ex 018/742 JP Reverse Holo PSA 10 (2025 MC)', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, cert: '158662695', sold: [
+      ['PSA 10 Mega Meganium ex Reverse Holo 018/742 2025 Pokemon Card Japanese', 85.41], ['Meganium ex 018/742 Reverse Holo Japanese PSA 10 Start Deck 100', 92],
+      ['PSA 10 Mega Meganium ex 018/742 Reverse Japanisch', 79.9], ['Mega Meganium ex Reverse 018/742 PSA 10 japanese battle collection', 88.5]] },
     // Chrome-Test 15.12.: zwei Preisgruppen (Super Alt Art ~1,5 Tsd., vermutlich Red Manga ~7 Tsd. ohne „Red“) → „Preise uneinheitlich“
     spread: { titel: 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', spiel: 'One Piece Card Game', cert: '', sold: [
       ['2025 One Piece Carrying On His Will #OP13-119 Portgas.D.Ace Manga Art SSP PSA 10', 288.36], ['One Piece TCG OP-13 Portgas D. Ace OP13-119 SEC Manga Alt Art Foil PSA 10 ENG', 6750],

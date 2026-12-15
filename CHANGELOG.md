@@ -3,6 +3,18 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.2.0 (15.12., Nutzer: „maximale Effizienz … wirklich den richtigen Durchschnittspreis“, 130point auch bei Slabs mit Verkäufen)
+
+- 130point (Topps auch SportsCardsPro) jetzt auch, wenn eBay.de **wenige** Verkäufe hat (unter 3 oder neuester älter als
+  6 Wochen), nur auf Antippen. eBay.de bleibt der Hauptwert (europäischer Markt), US-Verkäufe prüfen ihn:
+  - bis 25 % Abstand und zusammen mind. 3 Verkäufe (SportsCardsPro: genug Handel) → „130p 92 € ✓“, **bestätigt**: nicht
+    mehr „wenig Daten“, gerechnet mit dem Durchschnitt statt dem billigsten Verkauf, volle Farben möglich;
+  - mehr als 25 % → „⚠ 130p 56 € (−34 %)“, max. Gebot und Farbe vorsichtig mit dem niedrigeren Wert;
+  - genug aktuelle eBay.de-Verkäufe → US-Wert nur zum Vergleich, ohne Einfluss.
+- Details: Abschnitt „130point (meist eBay.com/USA)“ mit den übernommenen Verkäufen und Lösch-Knopf; Dollar-Preis und Art
+  des Verkaufs stehen jetzt unter dem Titel statt neben dem Preis (am iPhone war die Titelspalte zu schmal).
+- Testseite: Fall `meganium4` (4 Verkäufe, eBay.de-Wert sicher).
+
 ## 1.1.1 (15.12.)
 
 - Gleicher Stand wie 1.1.0 (Rechnung zweispaltig), nur höhere Nummer, damit die Chrome-Erweiterung den letzten Stand lädt.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.1.1
+// @version      1.2.0
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -53,7 +53,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.1.1 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.2.0 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1575,7 +1575,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.1.1';
+  const VERSION = 'v1.2.0';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2051,9 +2051,10 @@
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
     }
     const us = usInfo ? { ...stats(usHits), ...usInfo } : null;
-    // von 130point übernommene Verkäufe (Nutzer 15.12.): nur gespeichert, nie selbst abgefragt
+    // von 130point übernommene Verkäufe (Nutzer 15.12.): nur gespeichert, nie selbst abgefragt; auch neben eBay.de-Verkäufen
+    // (Nutzer 15.12.: bei „wenig Daten“ 130point als Vergleich)
     let p130 = null;
-    if (!hits.some(h => !h.offer && !h.other) && (r.queries || []).length) {
+    if ((r.queries || []).length) {
       const rec = await shared.get(p130Key(r.queries[0])).catch(() => null);
       if (rec && rec.v && Date.now() - rec.t < SOLD_TTL) {
         const ph = [];
@@ -2268,6 +2269,9 @@
     return rec && rec.v && Date.now() - rec.t < SOLD_TTL ? { ...rec.v, at: rec.t } : null;
   }
   // wenig Handel auf SportsCardsPro: weniger als 3 Verkäufe im Monat
+  // eBay.de-Wert unsicher (Nutzer 15.12.): unter 3 Verkäufe oder neuester älter als 6 Wochen → US-Vergleich anbieten
+  const OLD_SALE = 42 * 24 * H;
+  const shaky = s => s.n < 3 || (!!s.newest && Date.now() - s.newest > OLD_SALE);
   const scpThin = m => !(/per\s*(day|week)/i.test(m.vol || '') || /([3-9]|\d{2,})\s*sales?\s*per\s*month/i.test(m.vol || ''));
   // Spalte der SportsCardsPro-Preisliste zur Note des Angebots („Grade 9“ = alle Grader zusammen)
   function scpColumn(g) {
@@ -2748,7 +2752,7 @@
       };
       let queued = false;
       // von SportsCardsPro übernommener Preis (nur Topps, nur wenn eBay nichts zählt)
-      const withMan = async s => { if (s && !s.n && p.game === 'topps') s.man = await manGet(r).catch(() => null); return s; };
+      const withMan = async s => { if (s && p.game === 'topps' && (!s.n || shaky(s))) s.man = await manGet(r).catch(() => null); return s; };
       const recheckMan = async () => {
         const m = await manGet(r).catch(() => null);
         const pr = !m && await shared.get(p130Key(r.queries[0])).catch(() => null);
@@ -2802,8 +2806,9 @@
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
         const why = it => it.ver ? `${it.ver}${it.offer ? ', Preisvorschlag' : ''}, nicht gezählt` : it.offer ? 'Preisvorschlag, nicht gezählt' : it.other ? `${it.other}, nicht gezählt` : it.outlier ? 'Ausreißer, nicht gezählt' : it.older ? 'älter und teurer, nicht gezählt' : null;
         const rows = items => items.map(it => h('tr', null, h('td', { class: 'kpc-d' }, dShort(it.date)),
-          h('td', null, h('div', { class: 'kpc-tt', title: it.title }, it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title)), why(it) ? h('div', { class: 'kpc-why' }, why(it)) : null),
-          h('td', null, fmt(it.price), it.orig ? h('div', { class: 'kpc-note' }, it.orig) : null)));
+          h('td', null, h('div', { class: 'kpc-tt', title: it.title }, it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title)), why(it) ? h('div', { class: 'kpc-why' }, why(it)) : null,
+            it.orig ? h('div', { class: 'kpc-why' }, it.orig) : null), // Dollar-Preis und Art unter dem Titel (neben dem Preis zu schmal, iPhone-Breite)
+          h('td', null, fmt(it.price))));
         // Topps ohne eBay.de-Wert: weitere Preisquellen zum Antippen (Nutzer 15.12.; automatisch abfragen geht dort nicht,
         // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
         // Pokémon/One Piece-Slab ohne eBay.de-Wert (D, Nutzer 15.12.): 130point wie bei Topps, nur auf Antippen. Suche mit dem
@@ -2988,24 +2993,70 @@
           counted: [...new Set(s.items.filter(h => !h.offer && !h.outlier && !h.other && !h.older).flatMap(h => E.cardNumbers(h.title)))].map(x => '#' + x),
         } : null;
         const nc = sp || amb;
-        const v = nc ? null : E.verdict(offerVal, s.value);
         const few = s.n < 3;
+        // Vergleich mit US-Verkäufen (Nutzer 15.12.: „maximale Effizienz … wirklich den richtigen Durchschnittspreis“; Ziel: Slabs
+        // günstig kaufen, halten oder weiterverkaufen, Wert weder zu hoch noch zu niedrig). Ist der eBay.de-Wert unsicher (unter
+        // 3 Verkäufe oder neuester älter als 6 Wochen), holt der Nutzer per Antippen Verkäufe von 130point (Topps: auch den
+        // SportsCardsPro-Preis) dazu. eBay.de bleibt der Hauptwert (europäischer Markt; kein gemeinsamer Durchschnitt, US-Preise
+        // sind ohne Versand, Zoll und Einfuhrumsatzsteuer nach Europa). Liegt eine Quelle bis 25 % daneben und gibt es zusammen
+        // mind. 3 Verkäufe (SportsCardsPro: genug Handel), gilt der Wert als bestätigt: nicht mehr „wenig Daten“, gerechnet mit
+        // dem Durchschnitt statt vorsichtig mit dem billigsten Verkauf. Liegt keine Quelle in der Nähe, wird vorsichtig mit dem
+        // niedrigsten Wert gerechnet (wie SportsCardsPro/130point, Nutzer-Entscheid 15.12.). Bei sicherem eBay.de-Wert stehen
+        // US-Werte nur zum Vergleich daneben, ohne Einfluss.
+        const isShaky = !nc && shaky(s);
+        const refs = nc ? [] : [
+          s.p130 && s.p130.n ? { name: '130point', short: '130p', value: s.p130.value, enough: s.n + s.p130.n >= 3, thinTxt: `130point hat selbst nur ${s.p130.n} ${s.p130.n === 1 ? 'Verkauf' : 'Verkäufe'}` } : null,
+          s.man && s.man.eur ? { name: 'SportsCardsPro', short: 'SCP', value: s.man.eur, enough: !scpThin(s.man), thinTxt: 'SportsCardsPro hat selbst wenig Handel' } : null,
+        ].filter(Boolean).map(x => {
+          const d = Math.round((x.value / s.value - 1) * 100);
+          return { ...x, agree: Math.max(x.value, s.value) <= Math.min(x.value, s.value) * 1.25, dTxt: `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} %` };
+        });
+        const confirmed = isShaky && refs.some(x => x.agree && x.enough);
+        const apart = isShaky && !confirmed ? refs.filter(x => !x.agree) : [];
+        const base = apart.length ? Math.min(s.value, ...apart.map(x => x.value)) : s.value;
+        const lowBy = base < s.value ? apart.find(x => x.value === base) : null;
+        const fewEff = few && !confirmed;
+        const v = nc ? null : E.verdict(offerVal, base);
         // wenig Daten: Ankauf-Grenze vom billigsten Verkauf (Chrome-Test 14.12.: Josh King Red /5 mit 358 € und 910 € ergab
         // max. Gebot 500 €, mehr als der billigere Verkauf)
-        const b = nc ? null : buy(few ? Math.min(s.value, s.min) : s.value);
+        const b = nc ? null : buy(fewEff ? Math.min(base, s.min) : base);
         // Sicherheit des Werts im Etikett (Nutzer-Entscheid 14.12.): Spanne der gezählten Verkäufe und Alter des neuesten
         const range = s.n > 1 && eur(s.min) !== eur(s.max) ? `${eur(s.min)}–\u2060${eur(s.max)}\u00a0€` : null;
-        ui.set(nc ? 'wait' : colorFor(v, b, few, s.mixed),
-          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmtP(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : amb ? ' · ⚠ Nr. fehlt' : '', s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
-            sub([s.partial ? 'lädt weiter …' : null, sellerTxt, few && !nc && !s.partial ? 'wenig Daten' : null, sp && range ? `gezählt ${range}` : range, s.mixed && !amb ? 'Nr. unklar' : amb && amb.counted.length ? `gezählt ${amb.counted.join(', ')}` : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
-          [h('div', { class: 'kpc-h' }, `eBay.de: ${avgTxt(s.n)}${few ? ' (wenig Daten)' : ''}`),
+        const refTxt = x => `${x.name} ${fmt(x.value)} (${x.dTxt})`;
+        const cmpNote = !refs.length ? null : !isShaky
+          ? h('div', { class: 'kpc-note' }, `Zum Vergleich: ${refs.map(refTxt).join(', ')}. eBay.de hat genug aktuelle Verkäufe, deshalb zählt der europäische Wert.`)
+          : confirmed ? h('div', { class: 'kpc-note' }, `✓ ${refs.filter(x => x.agree && x.enough).map(refTxt).join(' und ')} bestätigt den eBay.de-Wert (Abstand bis 25 %).${few ? ' Deshalb nicht mehr „wenig Daten“: gerechnet mit dem Durchschnitt statt mit dem billigsten Verkauf.' : ''}`)
+          : apart.length ? h('div', { class: 'kpc-warn' }, `⚠ ${apart.map(refTxt).join(', ')}: mehr als 25 % neben dem eBay.de-Wert. Max. ${L.auction ? 'Gebot' : 'Preis'} und Farbe sind vorsichtig mit dem niedrigeren Wert gerechnet (${lowBy ? lowBy.name : 'eBay.de'}, ${fmt(base)}). Mögliche Gründe: wenige Verkäufe, US-Markt anders als Europa, verschiedene Zeiträume.`)
+          : h('div', { class: 'kpc-note' }, `✓ ${refs.map(refTxt).join(', ')}: nah am eBay.de-Wert, aber ${refs.map(x => x.thinTxt).join(', ')}. Deshalb weiter „wenig Daten“.`);
+        // US-Verkäufe dazuholen (nur auf Antippen)
+        const askMore = isShaky && !s.partial && !confirmed ? extLinks() : null;
+        const askNote = askMore && askMore.length && !refs.length ? h('div', { class: 'kpc-note' }, `${few ? `Nur ${s.n} ${s.n === 1 ? 'Verkauf' : 'Verkäufe'} auf eBay.de` : `Neuester passender Verkauf auf eBay.de ${ago(s.newest)}`}: Zum Absichern US-Verkäufe dazuholen. Liegen sie bis 25 % daneben, gilt der Wert als bestätigt, sonst rechnet das Skript vorsichtig mit dem niedrigeren Wert.`) : null;
+        // übernommene US-Werte im Einzelnen
+        const u130 = s.p130 && s.p130.n ? s.p130 : null, mScp = s.man && s.man.eur ? s.man : null;
+        const box130 = u130 ? [h('div', { class: 'kpc-sec' }, '130point (meist eBay.com/USA)'),
+          h('div', { class: 'kpc-note' }, `${avgTxt(u130.n)}: ${fmt(u130.value)}${u130.n > 1 && eur(u130.min) !== eur(u130.max) ? ` (${fmt(u130.min)} – ${fmt(u130.max)})` : ''}, übernommen am ${new Date(u130.at).toLocaleDateString('de-DE')} um ${clock(u130.at)}. Echte Preise auch bei angenommenen Preisvorschlägen, Dollar umgerechnet mit dem EZB-Kurs${u130.fx ? ' vom ' + u130.fx.split('-').reverse().join('.') : ''}${u130.usd ? ` (1 € = ${String(u130.usd).replace('.', ',')} $)` : ''}, ohne Versand nach Europa, Zoll und Einfuhrumsatzsteuer. Suche dort: „${u130.words}“, ${u130.read} Verkäufe gelesen${u130.forced ? ', alle von dir übernommen' : ''}.`),
+          h('table', { class: 'kpc-sold' }, rows(u130.items)),
+          h('div', { class: 'kpc-note' }, h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(p130Key(r.queries[0]), null); s.p130 = null; show(s, true); } } }, '130point-Verkäufe löschen'))] : [];
+        const boxScp = mScp ? [h('div', { class: 'kpc-sec' }, 'SportsCardsPro (USA)'),
+          h('div', { class: 'kpc-note' }, `„${mScp.col}“: ${mScp.usd.toLocaleString('de-DE')} $ ≈ ${fmt(mScp.eur)}, übernommen am ${new Date(mScp.at).toLocaleDateString('de-DE')} um ${clock(mScp.at)}${mScp.vol ? ` · Handel dort: ${mScp.vol}` : ''}${scpThin(mScp) ? ' (wenig)' : ''}.`),
+          mScp.note ? h('div', { class: 'kpc-note' }, mScp.note) : null,
+          h('div', { class: 'kpc-links' }, h('a', { href: mScp.url, target: '_blank', rel: 'noopener' }, 'Karte auf SportsCardsPro')),
+          h('div', { class: 'kpc-note' }, h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => { stop(ev); await shared.set(manKey(r.queries[0]), null); delete s.man; show(s, true); } } }, 'SportsCardsPro-Wert löschen'))] : [];
+        ui.set(nc ? 'wait' : colorFor(v, b, fewEff, s.mixed),
+          [`${label} · `, h('b', null, sp ? `eBay ${eur(sp.min)}–\u2060${eur(sp.max)}\u00a0€` : `eBay ${fmtP(s.value)}`), sp ? '' : ` (${s.n})`, sp ? ' · ⚠ Preise uneinheitlich' : amb ? ' · ⚠ Nr. fehlt' : '',
+            refs.map(x => x.agree ? ` · ${x.short} ${fmtP(x.value)} ✓` : ` · ${isShaky ? '⚠ ' : ''}${x.short} ${fmtP(x.value)} (${x.dTxt})`).join(''), s.drop ? ' · ⚠ zuletzt gefallen' : '', b && b.max, b && b.mark,
+            sub([s.partial ? 'lädt weiter …' : null, sellerTxt, fewEff && !nc && !s.partial ? 'wenig Daten' : null, sp && range ? `gezählt ${range}` : range, lowBy ? `gerechnet mit ${fmtP(base)}` : null, s.mixed && !amb ? 'Nr. unklar' : amb && amb.counted.length ? `gezählt ${amb.counted.join(', ')}` : null, s.newest ? `neuester ${ago(s.newest)}` : null, pctSub(v), b && b.sub])],
+          [h('div', { class: 'kpc-h' }, `eBay.de: ${avgTxt(s.n)}${fewEff ? ' (wenig Daten)' : confirmed ? ' (bestätigt)' : ''}`),
             sp ? h('div', { class: 'kpc-warn' }, `⚠ Preise uneinheitlich: Die letzten ${sp.n} Verkäufe liegen zwischen ${fmt(sp.min)} und ${fmt(sp.max)}, die meisten fallen als Ausreißer heraus. Vermutlich sind verschiedene Versionen dabei, die der Titel nicht nennt (z. B. Red Manga ohne „Red“). Deshalb kein Vergleich und kein max. Gebot: bitte die Verkäufe unten prüfen.`) : null,
             amb ? h('div', { class: 'kpc-warn' }, `⚠ Im Titel steht keine Kartennummer${amb.cand ? `, und in ${amb.sets.join('/')} gibt es mehrere passende Karten (${amb.cand.join(', ')})` : ''}. Gezählt wurden Verkäufe von ${amb.counted.join(', ') || 'Karten ohne Nummer'}. Welche Karte angeboten wird, ist offen: deshalb kein Vergleich und kein max. Gebot. Nummer auf den Bildern prüfen.`) : null,
+            apart.length ? cmpNote : null,
             s.drop ? h('div', { class: 'kpc-warn' }, `Preis zuletzt deutlich gefallen: ${s.drop.n} ältere Verkäufe lagen bei ${fmt(s.drop.min)} – ${fmt(s.drop.max)}. Gerechnet wird vorsichtig nur mit den neuesten.`) : null,
             b && b.panel,
-            few && !nc && s.n > 1 && s.min < s.value ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
+            apart.length ? null : cmpNote,
+            fewEff && !nc && s.n > 1 && s.min < base ? h('div', { class: 'kpc-note' }, `Wenig Daten: max. Gebot und Ankauf-Grenze sind vorsichtig vom billigsten Verkauf (${fmt(s.min)}) gerechnet.`) : null,
             h('div', { class: 'kpc-sec' }, 'Verkäufe'),
             h('table', { class: 'kpc-sold' }, list), verBox(),
+            askNote, askMore,
             s.total > s.n ? h('div', { class: 'kpc-note' }, `${s.total} passende Verkäufe gefunden, gezählt die ${s.n} neuesten.`) : null,
             amb ? null : mixedNote(s.mixed),
             s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
@@ -3013,6 +3064,7 @@
             ...shipNote,
             r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
               + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,
+            ...box130, ...boxScp,
             linkRow(certEl(), links), stand, footer(`Suche „${s.query}“`)]);
         if (open) ui.open();
       };
