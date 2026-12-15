@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.2.0
+// @version      1.2.1
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -53,7 +53,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.2.0 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.2.1 – gebaut 2026-12-15 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1575,7 +1575,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.2.0';
+  const VERSION = 'v1.2.1';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2060,7 +2060,7 @@
         const ph = [];
         for (const it of rec.v.items) if (rec.v.forced || filter(it.title)) add(ph, { ...it }); // forced: Nutzer hat die Liste bestätigt
         if (!rec.v.forced) markOther(ph);
-        p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced: rec.v.forced };
+        p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced: rec.v.forced, none: !!rec.v.none };
       }
     }
     // Verkäufe anderer Versionen derselben Karte (D, Nutzer 15.12.: „5 Verkäufe anderer Versionen nicht gezählt“): Anzahl je
@@ -2467,6 +2467,16 @@
       say(head, done, 'Zurück zum Angebot …');
       setTimeout(async () => { if (!(await extBack(job))) say(head, done, 'Zurück zum Angebot: Zurück-Taste bzw. vom linken Rand wischen (neuer Tab: Tab schließen). Dort steht der Wert am Etikett.'); }, 1500);
     };
+    // keine passenden Verkäufe (Chrome-Test 15.12.: Mega Meganium 018/742 JP Reverse hat auf 130point keine Verkäufe, nur
+    // laufende Angebote): auf Wunsch 5 Tage merken, damit das Etikett es sagt und nicht wieder zum Suchen schickt
+    const noneBtn = read => h('button', { class: 'kpc-btn', type: 'button', on: { click: async ev => {
+      stop(ev);
+      await shared.set(p130Key(job.q), { t: Date.now(), v: { items: [], words: curWords(), fx: fx.date, usd: fx.rates.USD, read, forced: false, none: true } });
+      await shared.set(EXT_JOB, null);
+      await shared.set('holen_done', Date.now());
+      say(head, h('b', null, 'Gemerkt: keine passenden Verkäufe auf 130point.'), 'Zurück zum Angebot …');
+      setTimeout(async () => { if (!(await extBack(job))) say(head, 'Zurück zum Angebot: Zurück-Taste bzw. vom linken Rand wischen (neuer Tab: Tab schließen).'); }, 1200);
+    } } }, 'Keine passenden Verkäufe, zurück');
     // Liste beobachten: fertig aufgebaut (3-mal gleich), passende Verkäufe → speichern und zurück. Passt keiner, bleibt die Seite
     // offen: Ändert der Nutzer die Suche oben, wird die neue Liste von selbst gelesen (höchstens 20 Minuten).
     let last = '', same = 0, lastSig = null, empty = 0;
@@ -2478,15 +2488,19 @@
       const sig = c.map(x => x.title + x.amount).join('|');
       same = sig && sig === last ? same + 1 : 0; last = sig;
       if (!c.length) {
-        if (++empty === 30 && lastSig === null) say(head, h('div', { class: 'kpc-warn' }, 'Keine verkauften Angebote gefunden. Suche oben anpassen (z. B. ohne Nummer): Das Skript liest die neue Liste von selbst.'), backBtn);
+        if (++empty === 30) { // auch nach einer früheren Suche mit Treffern (Chrome-Test 15.12.: Meldung blieb sonst stehen)
+          lastSig = null;
+          say(head, h('div', { class: 'kpc-warn' }, `Keine verkauften Angebote zu „${curWords()}“. Suche oben anpassen (z. B. ohne Nummer): Das Skript liest die neue Liste von selbst.`), noneBtn(0), ' ', backBtn);
+        }
         continue;
       }
+      empty = 0;
       if (same < 3 || sig === lastSig) continue;
       lastSig = sig;
       const items = toItems(c), n = items.filter(it => fits(it.title)).length;
       if (n) return save(items, n, false);
       const force = h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); save(items, 0, true); } } }, `Trotzdem alle ${items.length} übernehmen`);
-      say(head, h('div', { class: 'kpc-warn' }, `${items.length} Verkäufe gelesen, aber keiner passt genau zum Angebot (gleiche Karte und Note). Suche oben anpassen – das Skript liest die neue Liste von selbst – oder alle übernehmen, wenn die Liste sicher stimmt.`), force, ' ', backBtn);
+      say(head, h('div', { class: 'kpc-warn' }, `${items.length} Verkäufe gelesen, aber keiner passt genau zum Angebot (gleiche Karte und Note). Suche oben anpassen – das Skript liest die neue Liste von selbst – oder alle übernehmen, wenn die Liste sicher stimmt.`), force, ' ', noneBtn(items.length), ' ', backBtn);
     }
   }
 
@@ -2813,13 +2827,14 @@
         // die Seiten sperren Skripte per Cloudflare). 130point hat keine Such-Adresse: Suchwörter werden kopiert
         // Pokémon/One Piece-Slab ohne eBay.de-Wert (D, Nutzer 15.12.): 130point wie bei Topps, nur auf Antippen. Suche mit dem
         // englischen Namen (130point zeigt vor allem eBay.com), Sprache dazu bei japanischen und deutschen Karten
+        const p130None = () => (s.p130 && s.p130.none ? h('div', { class: 'kpc-note' }, `130point am ${new Date(s.p130.at).toLocaleDateString('de-DE')} geprüft (Suche „${s.p130.words}“): keine passenden Verkäufe${s.p130.read ? `, ${s.p130.read} andere gelesen` : ''}. Nur noch einmal antippen, wenn du anders suchen willst.`) : null);
         const p130Link = () => {
           if (!(p.game === 'pokemon' || p.game === 'onepiece') || !p.grading || !(r.queries || []).length) return null;
           const en = r.pokemon && r.pokemon.ok && r.pokemon.card.en ? E.norm(r.pokemon.card.en).split(' ')[0] : null;
           const base = (en && r.queries.find(q => q.toLowerCase().startsWith(en + ' '))) || r.queries[0];
           const langWord = { ja: 'japanese', de: 'german' }[p.lang]; // gezählt werden nur Verkäufe in der Sprache des Angebots
           const words = langWord && !new RegExp(langWord.slice(0, 5), 'i').test(base) ? `${base} ${langWord}` : base;
-          return [h('div', { class: 'kpc-note' }, `Weitere Verkäufe (meist eBay.com/USA, in Dollar): „130point: Verkäufe übernehmen“ öffnet die Seite hier, sucht „${words}“, liest die Verkäufe (echte Preise auch bei Preisvorschlägen) und springt zurück. Der Wert steht dann 5 Tage am Etikett.`),
+          return [p130None(), h('div', { class: 'kpc-note' }, `Weitere Verkäufe (meist eBay.com/USA, in Dollar): „130point: Verkäufe übernehmen“ öffnet die Seite hier, sucht „${words}“, liest die Verkäufe (echte Preise auch bei Preisvorschlägen) und springt zurück. Der Wert steht dann 5 Tage am Etikett.`),
             h('div', { class: 'kpc-links' }, h('a', { href: 'https://130point.com/', on: { click: async ev => {
               stop(ev);
               try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ }
@@ -2840,7 +2855,7 @@
           const scpUrl = `https://www.sportscardspro.com/search-products?q=${enc}&type=prices`;
           const words130 = p.grading && p.grading.firm && p.grading.grade != null ? `${words} ${p.grading.firm} ${String(p.grading.grade)}` : words; // 130point: Verkäufe mit Note
           const copy = () => { try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ } };
-          return [h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“. „SportsCardsPro: Preis übernehmen“ öffnet die Seite hier, wählt die passende Karte (sonst antippen), liest den Preis für ${slabLabel(p) === 'Topps' ? 'ungegradet' : slabLabel(p)} und springt zurück. „130point: Verkäufe übernehmen“ sucht dort, liest die Verkäufe (echte Preise auch bei Preisvorschlägen) und springt zurück. Die Werte stehen dann 5 Tage am Etikett.`),
+          return [p130None(), h('div', { class: 'kpc-note' }, `Weitere Preisquellen zum Nachsehen (meist US-Verkäufe in Dollar), Suche „${words}“. „SportsCardsPro: Preis übernehmen“ öffnet die Seite hier, wählt die passende Karte (sonst antippen), liest den Preis für ${slabLabel(p) === 'Topps' ? 'ungegradet' : slabLabel(p)} und springt zurück. „130point: Verkäufe übernehmen“ sucht dort, liest die Verkäufe (echte Preise auch bei Preisvorschlägen) und springt zurück. Die Werte stehen dann 5 Tage am Etikett.`),
             h('div', { class: 'kpc-links' },
               s.us ? null : h('a', { href: usSoldUrl(r.queries[0]), target: '_blank', rel: 'noopener' }, 'Verkäufe auf eBay.com (USA)'),
               h('a', { href: scpUrl, on: { click: async ev => { // im selben Tab: Preis dort auslesen, dann zurück (Nutzer 14.12.)
@@ -3030,7 +3045,7 @@
           : h('div', { class: 'kpc-note' }, `✓ ${refs.map(refTxt).join(', ')}: nah am eBay.de-Wert, aber ${refs.map(x => x.thinTxt).join(', ')}. Deshalb weiter „wenig Daten“.`);
         // US-Verkäufe dazuholen (nur auf Antippen)
         const askMore = isShaky && !s.partial && !confirmed ? extLinks() : null;
-        const askNote = askMore && askMore.length && !refs.length ? h('div', { class: 'kpc-note' }, `${few ? `Nur ${s.n} ${s.n === 1 ? 'Verkauf' : 'Verkäufe'} auf eBay.de` : `Neuester passender Verkauf auf eBay.de ${ago(s.newest)}`}: Zum Absichern US-Verkäufe dazuholen. Liegen sie bis 25 % daneben, gilt der Wert als bestätigt, sonst rechnet das Skript vorsichtig mit dem niedrigeren Wert.`) : null;
+        const askNote = askMore && askMore.length && !refs.length && !(s.p130 && s.p130.none) ? h('div', { class: 'kpc-note' }, `${few ? `Nur ${s.n} ${s.n === 1 ? 'Verkauf' : 'Verkäufe'} auf eBay.de` : `Neuester passender Verkauf auf eBay.de ${ago(s.newest)}`}: Zum Absichern US-Verkäufe dazuholen. Liegen sie bis 25 % daneben, gilt der Wert als bestätigt, sonst rechnet das Skript vorsichtig mit dem niedrigeren Wert.`) : null;
         // übernommene US-Werte im Einzelnen
         const u130 = s.p130 && s.p130.n ? s.p130 : null, mScp = s.man && s.man.eur ? s.man : null;
         const box130 = u130 ? [h('div', { class: 'kpc-sec' }, '130point (meist eBay.com/USA)'),

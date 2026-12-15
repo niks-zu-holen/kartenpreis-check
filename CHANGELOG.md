@@ -3,6 +3,13 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.2.1 (15.12., Chrome-Test am echten Mega Meganium 018/742 JP)
+
+- 130point hatte zu dieser Karte keine Verkäufe (nur 20 laufende Angebote, auch mit „018/742“ gesucht). Neuer Knopf
+  „Keine passenden Verkäufe, zurück“: merkt das 5 Tage, die Details sagen „130point am … geprüft: keine passenden
+  Verkäufe“ statt erneut zum Absichern aufzufordern.
+- Meldung „Keine verkauften Angebote“ erscheint jetzt auch nach einer früheren Suche mit Treffern.
+
 ## 1.2.0 (15.12., Nutzer: „maximale Effizienz … wirklich den richtigen Durchschnittspreis“, 130point auch bei Slabs mit Verkäufen)
 
 - 130point (Topps auch SportsCardsPro) jetzt auch, wenn eBay.de **wenige** Verkäufe hat (unter 3 oder neuester älter als
