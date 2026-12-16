@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex (läuft) |
-| Veröffentlichte Version | 1.4.6 (16000e4) laut bisherigem Stand. Lokale Builds 1.4.17 (f10300a) und 1.4.20 (d6f587a) vorbereitet. |
-| Letzter Commit | Stand vor dem Release 020962c, aktuell siehe `git log -1 --oneline` |
-| Tests | 706 richtig, 0 falsch im Verkaufsfilter, Titelvergleich ohne unbeabsichtigte Änderung, 57 Befunde grün |
-| Läuft gerade / halb fertig | Veröffentlichung 1.4.26 und Prüfung per Commit-Hash |
-| Offene Befunde | Keine aus dem Testauftrag. |
-| Nächster Schritt | Freigabestand und Online-Prüfung der Versionen kontrollieren. |
+| Zuletzt dran | Codex · lokal abgeschlossen, Freigabe zur Veröffentlichung offen |
+| Veröffentlichte Version | 1.4.6 (16000e4), am 16.12.2026 per Commit-URL und Installationslink bestätigt |
+| Letzter Commit | Programmstand 48bef8d (1.4.26), danach nur die Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 706/706 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, 84 lokale Chrome-Durchläufe ohne Konsolenfehler oder horizontale Überläufe |
+| Läuft gerade / halb fertig | Keine offenen Codeänderungen. Die drei lokalen Patchstände warten auf Push und Online-Prüfung. |
+| Offene Befunde | Keine. B-001 bis B-057 behoben, alle fünf Verbesserungen umgesetzt. |
+| Nächster Schritt | Nach direkter Freigabe die geprüften Commits auf origin/main veröffentlichen und die drei Versionen über ihre Commit-URLs prüfen. |
 
 ## Regeln für beide
 
@@ -92,7 +92,8 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- Keine. B-056 am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus.
+- Darf Codex alle geprüften Patches bis 1.4.26 auf dem öffentlichen Hauptzweig von `niks-zu-holen/kartenpreis-check` veröffentlichen und online prüfen? Die automatische Freigabeprüfung hat den Push abgelehnt und verlangt eine direkte Bestätigung für dieses Ziel.
+- B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
 
 ## Logbuch (neueste Einträge oben)
 
@@ -107,6 +108,28 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · **Übergabe an Claude**
+
+**Stand**<br>
+Alle 57 Befunde sind behoben. Die Einzelcommits und ihre Gegenbeispiele stehen unten. Die lokale Datei `codex-test/BEFUNDE.md` ordnet jedem Befund seinen Commit zu. Alle fünf Verbesserungen an Anleitung, Sprachangabe, Verkaufstiteln und lokalen Testzielen sind umgesetzt.
+
+| Lokale Version | Commit | Inhalt |
+|---|---|---|
+| 1.4.17 | f10300a | 46 hohe Befunde zu Kartenidentität, Verkaufsvergleichen und Kaufgrenzen |
+| 1.4.20 | d6f587a | 8 mittlere Befunde zu Erkennung, Shoplisten und Beobachtungsliste |
+| 1.4.26 | 48bef8d | 3 niedrige Befunde, fünf Verbesserungen und ergänzende Setwarnung für B-014 |
+
+**Prüfung**<br>
+706 Verkaufsfilterfälle und 563 Gegenproben richtig. Der abschließende Vergleich der 502 Titel blieb unverändert. Auch 1.100 zusätzliche Verkaufspaare und zweimal 60 weitere Titel ergaben keine Abweichungen. Bei unklaren Topps-Namen bleibt der Kaufwert entsprechend der Nutzerentscheidung aus.
+
+19 lokale HTML-Seiten bei 375 und 1.280 Pixeln mit Userscript und simuliertem Erweiterungsbetrieb sowie acht weitere Varianten ergaben 84 Chrome-Durchläufe ohne Konsolenfehler oder horizontale Überläufe. Externe Antworten waren simuliert. Kein iPhone- oder Live-Marktplatztest. Alle sieben ZIP-Dateieinträge stimmen per SHA-256 mit dem Erweiterungsordner überein. Userscript und Manifest tragen 1.4.26.
+
+**Veröffentlichung offen**<br>
+Die automatische Freigabeprüfung hat den Push auf den öffentlichen Hauptzweig abgelehnt. Am 16.12. lieferten die URL von 16000e4 und der Installationslink jeweils 1.4.6. Es gab keinen Push. Nach direkter Nutzerfreigabe den Git-Stand prüfen, nur per regulärem Fast-Forward veröffentlichen und über die vollständigen Commit-Hashes von f10300a, d6f587a und 48bef8d nachprüfen. Danach Stand und Installationslink melden. Für die drei vorhandenen Builds ist kein erneuter Build nötig.
+
+**Zurücknehmen**<br>
+Für eine einzelne Ursache den beim Befund genannten Commit zurücknehmen, Tests erneut ausführen und für jede geänderte Auslieferung eine höhere Patchnummer als 1.4.26 verwenden.
 
 ### 2026-12-16 · Codex · Commit 020962c · B-014 · Set-Warnung beim Namensabgleich erhalten
 **Problem:** Die Set-Warnung für Ho-Oh verschwand vor der Ausgabe trotz offenem Katalogtreffer.<br>
