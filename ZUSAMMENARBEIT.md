@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · F-001 behoben, Übergabe an Claude |
-| Veröffentlichte Version | [1.4.27](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/ebf46a2c91abc976a1cecb999888ac652525a34b/kartenpreis.user.js) (ebf46a2), am 16.12.2026 über die Commit-URL geprüft |
-| Letzter Commit | Programmstand ebf46a2, danach Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 760/760 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, acht Chrome-Durchläufe |
+| Zuletzt dran | Codex (läuft) · eBay-Stichprobe F-003 bis F-006 |
+| Veröffentlichte Version | [1.4.28](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/1a78621b60925ccdfc15c79a86f6e4499d586730/kartenpreis.user.js) (1a78621), am 16.12.2026 über die Commit-URL geprüft |
+| Letzter Commit | Programmstand 1a78621, danach Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 819/819 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, acht Chrome-Durchläufe |
 | Läuft gerade / halb fertig | Nichts. Userscript und Chrome-ZIP stimmen online per Commit-URL mit Git überein. |
-| Offene Befunde | Keine. F-001 sowie B-001 bis B-057 behoben. |
-| Nächster Schritt | Bei der nächsten Fehlermeldung mit F-002 fortfahren. Für Probleme der echten Darstellung bei Bedarf direkt in Chrome prüfen und die eBay-Grenzen beachten. |
+| Offene Befunde | F-003 bis F-006 in Prüfung. F-001 und F-002 sowie B-001 bis B-057 behoben. |
+| Nächster Schritt | Trainer, Mega-EX, Reverse-Muster und Auflagen prüfen. Für Probleme der echten Darstellung bei Bedarf direkt in Chrome prüfen und die eBay-Grenzen beachten. |
 
 ## Regeln für beide
 
@@ -92,7 +92,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.27 am 16.12. freigegeben.
+- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.29 am 16.12. freigegeben.
 - B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
 
 ## Logbuch (neueste Einträge oben)
@@ -108,6 +108,20 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · Commit 1a78621 · F-002 · Japanische Setnamen und alleinstehende Nummern
+
+**Problem**<br>
+Bei SoulSilver #023 erschienen Bandit Ring #021 und 20th Anniversary #032 sowie der Hinweis „Nr. fehlt“.
+
+**Ursache und Änderung**<br>
+Für japanische Sets ohne Kartenliste fehlten englische Namen. Die Erkennung in `src/engine.js` verbindet [LEGEND-, BW- und XY-Namen](https://bulbapedia.bulbagarden.net/wiki/List_of_Japanese_TCG_Expansions) mit vorhandenen Setdaten und prüft freie Nummern, Jahresangaben, Varianten und Nenner. Bei einem unbekannten Set liefern führende Nullen ein zusätzliches Indiz.
+
+**Tests und Veröffentlichung**<br>
+819/819 (+59) und 563/563. Bei 502 Titeln änderte sich nur die Begründung „Kürzel“ zu „Setname“ bei Mewtwo CP6. Acht Chrome-Tests mit und ohne passende Treffer. In der Nachstellung blieben zwei Verkäufe. Am echten Angebot erkannte die Chrome-Erweiterung 1.4.28 die SoulSilver Collection #023 und zählte die fünf neuesten von 13 passenden Treffern. Beide Downloads über Commit und main geprüft, bytegleich mit Git.
+
+**Risiko und Rücknahme**<br>
+Ein unvollständiger Verkauf kann herausfallen. `git revert 1a78621`, danach höher bauen.
 
 ### 2026-12-16 · Codex · Commit ebf46a2 · F-001 · **Übergabe an Claude**
 
