@@ -947,7 +947,13 @@
       const pm = priceEl && /([\d.,]+)\s?([A-Z]{3})$/.exec(priceEl.textContent.trim());
       if (!title || !pm || mon == null) continue;
       const kind = /best offer/i.test(a.innerText) ? 'Preisvorschlag angenommen' : /auction/i.test(a.innerText) ? 'Auktion' : /fixed price/i.test(a.innerText) ? 'Sofortkauf' : '';
-      out.push({ title: title.trim(), amount: parseFloat(pm[1].replace(/,/g, '')), cur: pm[2], kind, was: was ? was.textContent.trim() : null,
+      // Codex-Test B-049 (16.12.): „65,00 EUR“ und „1,234.56 USD“ ohne Größenfehler.
+      const dec = /[.,](\d{1,2})$/.exec(pm[1]);
+      const whole = dec ? pm[1].slice(0, dec.index) : pm[1];
+      if (!/^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$/.test(whole)) continue;
+      const amount = Number(whole.replace(/[.,]/g, '') + (dec ? '.' + dec[1] : ''));
+      if (!(amount > 0) || !Number.isFinite(amount)) continue;
+      out.push({ title: title.trim(), amount, cur: pm[2], kind, was: was ? was.textContent.trim() : null,
         date: `${+dm[1]}. ${mon} 20${dm[3]}`, url: a.hostname ? a.origin + a.pathname : null, host: a.hostname.replace(/^www\./, '') });
     }
     return out;
