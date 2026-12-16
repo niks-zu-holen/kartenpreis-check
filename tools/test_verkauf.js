@@ -13,6 +13,23 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-028 (16.12.2026) Die richtigen Ziffern reichen trotz falscher Nummernserie oder zweiter Karte.
+  ["Pokémon Pikachu GG30/GG70 PSA 10", "pokemon", [
+    ["Pikachu PSA 10 #TG30",false],
+    ["Pikachu PSA 10 #SM30",false],
+    ["Pikachu PSA 10 #SV30",false],
+    ["Pikachu PSA 10 #GG30 + Mew #GG10",false],
+    ["Pikachu #GG30 PSA10",true],
+    ["Pikachu GG30/GG70 PSA 10",true],
+  ]],
+  // B-028 (16.12.2026) Die richtigen Ziffern reichen trotz falscher Nummernserie oder zweiter Karte.
+  ["Charizard ex 199/165 PSA 9", "pokemon", [
+    ["Charizard #199 + Charizard #183 PSA 9",false],
+    ["Charizard ex 183/165 PSA 9",false],
+    ["Charizard #199/200 PSA 9",false],
+    ["Charizard #199 PSA9",true],
+    ["Charizard ex #199 199/165 PSA 9",true],
+  ]],
   // B-027 (16.12.2026) Beschädigte Slabs und intakte Slabs werden vermischt.
   ["Charizard ex 199/165 PSA 9", "pokemon", [
     ["Charizard ex 199/165 PSA 9 Sprung im Case",false],

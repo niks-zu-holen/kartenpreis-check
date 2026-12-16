@@ -1324,10 +1324,11 @@
         const qnum = q.n.replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ');
         const nums = [...qnum.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
         const digits = id.replace(/^[A-Z]+(?=\d)/, '');
-        const sameNum = x => x === id || x === digits || (x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x));
+        // Codex-Test B-028 (16.12.): GG30 ist weder TG30 noch SM30. Eine zweite Nummer widerspricht dem Einzelangebot.
+        const sameNum = x => x === id || x === digits || (!/^[A-Z]/.test(id) && x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x));
         if (!nums.some(sameNum)) return false;
         const named = cardNums(qnum);
-        if (named.size && ![...named].some(sameNum)) return false;
+        if ([...named].some(x => !sameNum(x))) return false;
         // steht im Treffer „Nummer/Gesamt“, muss die Gesamtzahl zum Set passen (4/102 ≠ 4/25)
         const dens = [match.set.total, match.set.totalAll].filter(Boolean), qd = slashDens(q.n);
         if (dens.length && qd.length && !qd.some(d => dens.includes(d))) return false;
