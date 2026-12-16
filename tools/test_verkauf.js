@@ -13,6 +13,12 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-025 (16.12.2026) Match-Attax verliert seine Produktlinie und kann dadurch andere Serien zulassen.
+  ["Topps Match-Attax Jude Bellingham #22 PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10",false],
+    ["Topps Finest Jude Bellingham #22 PSA 10",false],
+    ["Topps Match Attax Jude Bellingham #22 PSA 10",true],
+  ]],
   // B-022 (16.12.2026) Bindestriche in Vereins- und Graderbezeichnungen erzeugen falsche Farbparallelen.
   ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10 Red Refractor",false],

@@ -966,10 +966,11 @@
     return m ? m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1') : null;
   }
   // Produktlinien schließen sich gegenseitig aus (iPhone 15.12.: bei Stadium Club Chrome zählten Topps Now und Joga Bonito)
+  // Codex-Test B-025 (16.12.): Match-Attax ist eine eigene Serie.
   const TOPPS_PRODUCTS = [['now', /\bnow\b/], ['living', /\bliving\b/], ['sapphire', /\bsapphire\b/], ['bowman', /\bbowman\b/],
     ['stadium club chrome', n => (/\bstadium\s*club\b/.test(n) && /\bchrome\b/.test(n)) || /\bscc\b|\bstadium\s*chrome\b/.test(n)], ['stadium club', /\bstadium\s*club\b/], // „SCC“ (Chrome-Test 14.12.)
     ['cosmic chrome', /\bcosmic\b/], ['finest', /\bfinest\b/], ['merlin', /\bmerlin\b/], ['museum', /\bmuseum\b/], ['dynasty', /\bdynasty\b/],
-    ['inception', /\binception\b/], ['deco', /\bdeco\b/], ['joga bonito', /\bjoga\b|\bbonito\b/], ['match attax', /\bmatch\s*attax\b/],
+    ['inception', /\binception\b/], ['deco', /\bdeco\b/], ['joga bonito', /\bjoga\b|\bbonito\b/], ['match attax', /\bmatch[-\s]*attax\b/],
     ['tier one', /\btier\s*(one|1)\b/], ['eccellenza', /\beccellenza\b/], ['knockout', /\bknockout\b/], ['heritage', /\bheritage\b/],
     ['lost rookies', /\blost\s*rookies\b/], ['simplicidad', /\bsimplicidad\b/], ['gilt', /\bgilt\b/], ['transcendent', /\btranscendent\b/],
     ['luminaries', /\bluminaries\b/], ['lineage', /\blineage\b/], ['reverence', /\breverence\b/], ['allen & ginter', /\ballen\s*(?:&|and)?\s*ginter\b/],
