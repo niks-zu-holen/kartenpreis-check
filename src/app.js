@@ -1116,7 +1116,12 @@
       shipFrom === 'item' ? h('div', { class: 'kpc-note' }, 'Versand und Einfuhrgebühren laut Artikelseite (gespeichert, als du sie geöffnet hast).') : null,
       shipFrom === 'list-foreign' ? h('div', { class: 'kpc-note' }, `Versand laut Suchliste (Verkäufer ${L.from}). Bei Auslandsversand nennt die Artikelseite manchmal einen anderen Betrag: Artikelseite einmal öffnen, danach rechnet auch die Liste mit dem Versand von dort.`) : null,
       sellerTxt ? h('div', { class: 'kpc-note kpc-warn' }, `⚠ ${sellerTxt.replace(/^⚠\s*/, '')}${L.seller && L.seller.name ? ` (${L.seller.name})` : ''}: Bewertungen des Verkäufers vor dem Kauf ansehen.`) : null,
-      p.langFromSet ? h('div', { class: 'kpc-note' }, 'Sprache nicht angegeben: Japanisch angenommen, weil es diese Karte nur auf Japanisch gibt.') : null];
+      // Codex-Test B-055 (16.12.): Bei der Sprache die Grundlage des Vergleichs nennen.
+      p.langFromSet ? h('div', { class: 'kpc-note' }, 'Japanisch aufgrund der Set- oder Editionsangabe angenommen. Bitte die Kartensprache prüfen.')
+        : p.lang && !p.langConflict ? h('div', { class: 'kpc-note' }, 'Kartensprache ' + p.lang.toUpperCase() +
+          (L.override && L.override.lang ? ' laut Artikelmerkmalen.' : ' laut Titel.'))
+        : !p.lang && (p.game === 'onepiece' || (p.game === 'pokemon' && p.grading))
+          ? h('div', { class: 'kpc-note' }, 'Keine Sprachangabe. Für den Vergleich wird Englisch angenommen.') : null];
     const buy = value => {
       if (!value) return null;
       const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
@@ -1503,7 +1508,7 @@
           ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${pm.card.localId}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
           : p.game === 'onepiece' && p.opCode ? h('a', { href: cmSearchUrl('onepiece', p.opCode), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)') : null;
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'), cmSlab);
-        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
+        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', id: 'Indonesisch', zh: 'Chinesisch', ko: 'Koreanisch' };
         const openSet = (...a) => { ui.set(...a); if (open) ui.open(); };
         // Stand der gespeicherten Werte + frisch laden (Werte bleiben 5 Tage gespeichert)
         const budget = h('span', null);
