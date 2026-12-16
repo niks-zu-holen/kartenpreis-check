@@ -197,6 +197,7 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   `kartenpreis.user.js` zusammen und baut `chrome-erweiterung/` sowie `kartenpreis-check-chrome.zip`.
 - **Neue Version:** `@version` in `src/header.js` erhöhen, bauen, testen, committen und pushen. Das iPhone holt Updates über
   die raw-Adresse (GitHub liefert sie nach bis zu ~5 Minuten aus), die Chrome-Erweiterung lädt sich nach dem Bau selbst neu.
+- **Varianten vergleichen** · Nach `node tools/test_titel.js` nutzt `node tools/test_varianten.js` den lokalen Katalog für 4.008 Titelpaare aus Pokémon, One Piece und Topps. Die künstlichen Kombinationen prüfen die Trennung von Varianten unabhängig davon, welche Drucke erschienen sind.
 - **Tests:** `node tools/test_verkauf.js` (welche eBay-Verkäufe zählen, mit echten Fehlfällen), `node tools/test_titel.js`
   (Erkennung von echten und synthetischen Testtiteln aus `test/titel.txt`; vor und nach jeder Änderung vergleichen) und Testseiten unter
   `test/` (eBay, Kleinanzeigen, Vinted, Whatnot, Shops nachgebaut, eBay-Verkäufe simuliert; `?ext` lädt die
