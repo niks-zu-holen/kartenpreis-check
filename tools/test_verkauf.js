@@ -13,6 +13,14 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-037 (16.12.2026) Für fehlende Autogramme und Patches nennt das Detailfenster eine andere Parallele oder Auflage.
+  ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Auto",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Patch",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Image Variation",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10",true],
+  ]],
   // B-023 (16.12.2026) Die Kombination aus Kartennummer und X-Fractor wird als Lot aussortiert.
   ["Topps Chrome Jude Bellingham #22 Xfractor PSA 10", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10",false],
@@ -1217,6 +1225,9 @@ for (const [titel, soll] of [
 }
 // D (Nutzer 15.12.): aussortierte Verkäufe anderer Versionen benennen (zählen nie), Zertifikatsnummer aus dem Titel
 for (const [angebot, verkauf, soll] of [
+  // B-037 (16.12.2026) Abweichendes Topps-Merkmal als Grund benennen
+  ...[['Auto','Autogramm'], ['Patch','Patch/Relic'], ['Image Variation','Variation'], ['Gold','andere Parallele/Auflage']]
+    .map(([text, grund]) => ['Topps Chrome Jude Bellingham #22 PSA 10', 'Topps Chrome Jude Bellingham #22 PSA 10 ' + text, grund]),
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', 'Wanted Poster'],
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', 'Alt Art'],
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 9', null], // andere Note: kein Versionsfall

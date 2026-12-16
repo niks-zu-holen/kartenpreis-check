@@ -1267,7 +1267,14 @@
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
       if (POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) out.push('Stempel/Prerelease/Sonderdruck');
-    } else if (p.game === 'topps') out.push('andere Parallele/Auflage');
+    } else if (p.game === 'topps') {
+      // Codex-Test B-037 (16.12.): Das tatsächlich abweichende Merkmal benennen.
+      const a = toppsParts(p), b = toppsParts(q);
+      if (a.auto !== b.auto) out.push('Autogramm');
+      if (a.relic !== b.relic) out.push('Patch/Relic');
+      if (a.variation !== b.variation) out.push('Variation');
+      if (!out.length) out.push('andere Parallele/Auflage');
+    }
     return out.join(', ') || 'andere Version';
   }
   // Zertifikatsnummer im Text („Cert 83635367“, „Cert#: 150366337“, „Zertifikat-Nr. …“) für den Link zur Grader-Seite (D, Nutzer 15.12.)
