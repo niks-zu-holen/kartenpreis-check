@@ -18,6 +18,47 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-008: weiterer Treffer aus dem Titelvergleich.
+  ["Pokémon TCG Team Magma's Groudon 011/025 25th Anniversary Holo JP PSA 10 2021", 'pokemon', [
+    ["Team Magma's Groudon 011/025 S8a-P Japanisch PSA 10", true],
+    ["Groudon #011 S8a Japanisch PSA 10", false],
+  ]],
+  // F-008 (Chrome, 16.12.): S8a-P und S8a haben dieselben Nummern mit verschiedenen Nennern.
+  ...kreuzvergleich('pokemon', [
+    "2021 POKEMON JAPANESE PROMO 25TH ANNIVERSARY #010 SHINING MAGIKARP-HOLO PSA 10",
+    "Umbreon Gold Star 012/025 25th Anniversary Promo s8a-P PSA 10 Pokemon Japanese",
+    "PSA 10 Pikachu 001/028 25th Anniversary Stamped s8a Pokemon Card Japanese 2021",
+    "Pokémon TCG 2021 Charizard 001/025 25th Anniversary Promo Holo PSA 10 JP",
+    "Pokemon Donphan 019/025 25th Anniversary Promo Holo PSA 10 JAPANESE MINT JAP JP",
+    "PSA 10 Cleffa 009/025 S8aP 25th Anniversary Promo Pokemon Card Japanese"
+  ]),
+  ["Umbreon Gold Star 012/025 25th Anniversary Promo s8a-P PSA 10 Pokemon Japanese", 'pokemon', [
+    ["Nachtara Gold Star 012/025 Japanese PSA 10",true],
+    ["Umbreon #012 S8aP JP PSA 10",true],
+    ["Umbreon Gold Star 25th Anniversary 012 JP PSA 10",true],
+    ["Umbreon 012/028 Japanese PSA 10",false],
+    ["Umbreon S8a #012 JP PSA 10",false],
+    ["Umbreon S8a-P 011/025 JP PSA 10",false],
+    ["Umbreon 012/025 English PSA 10",false],
+    ["Umbreon S8a-P 012/025 JP 2026 PSA 10",false],
+    ["Umbreon S8a-P 012/025 JP PSA 9",false],
+    ["Umbreon 012/S-P Japanese PSA 10",false],
+  ]],
+  ["2021 POKEMON JAPANESE PROMO 25TH ANNIVERSARY #010 SHINING MAGIKARP-HOLO PSA 10", 'pokemon', [
+    ["Shining Karpador 010/025 25th JP PSA 10",true],
+    ["Shining Magikarp 010/028 25th JP PSA 10",false],
+    ["Shining Magikarp 25th Japanese PSA 10",false],
+  ]],
+  ["PSA 10 Pikachu 001/028 25th Anniversary Stamped s8a Pokemon Card Japanese 2021", 'pokemon', [
+    ["Pikachu 001/028 25th Stamped JP PSA 10",true],
+    ["Pikachu S8a-P 001 25th Stamped JP PSA 10",false],
+  ]],
+  ["Pokémon TCG 2021 Charizard 001/025 25th Anniversary Promo Holo PSA 10 JP", 'pokemon', [
+    ["Glurak S8a-P 001 Japanisch PSA 10",true],
+    ["Charizard Promo 25th Anniversary #001 Japanese PSA 10",true],
+    ["Charizard #001 Japanese PSA 10",false],
+    ["Charizard 25th Anniversary 001/028 Japanese PSA 10",false],
+  ]],
   ...kreuzvergleich('pokemon', [
     "GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10",
     "Gyarados Garados 032/087 PSA 10 Holo CP6 1st Edition Pokémon 20th Anniversary JP",
@@ -1535,6 +1576,25 @@ for (const [titel, soll] of [
   const ist = E.certNo(titel);
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// F-008: Die Set-ID muss auch bei der Anzeige und bei den Ersatzvergleichen stimmen.
+{
+  const ctx = { pokemonDb: db, hint: { game: 'pokemon' } };
+  const promo = E.analyze('Umbreon 012/025 25th Anniversary Promo S8a-P Japanese PSA 10', ctx);
+  const main = E.analyze('Pikachu 001/028 S8a 25th Anniversary Japanese PSA 10', ctx);
+  const checks = [
+    promo.pokemon?.set?.id === 'S8a-P' && promo.pokemon.set.total === 25 && promo.queries?.includes('012/025 PSA 10'),
+    main.pokemon?.set?.id === 'S8a' && main.pokemon.set.total === 28,
+    ...['012/028', '026/025', '012/025 #013', '012/025 SV1S'].map(n => {
+      const bad = E.analyze('Umbreon S8a-P ' + n + ' JP PSA 10', ctx);
+      return bad.pokemon?.conflict && !bad.queries;
+    }),
+    ...[{ anyGrade: true }, { anyLang: true }, { anyVariant: true }].map(opts =>
+      !E.soldFilter(promo.p, promo.pokemon, opts)('Umbreon #012 S8a Japanese PSA 10')),
+  ];
+  for (const [i, pass] of checks.entries()) {
+    if (pass) ok++; else { bad++; console.log('FALSCH F-008', i); }
+  }
 }
 // F-006: eBay-Merkmale können die Auflage des Slabs belegen, auch wenn sie im Titel fehlt.
 {

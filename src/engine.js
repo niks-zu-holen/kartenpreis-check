@@ -556,6 +556,19 @@
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
 
+    // F-008 (Chrome, 16.12.): S8a-P ist ein eigener Promodruck. Das Wort „s8a“ allein
+    // würde sonst beim Hauptset /028 landen. Keine künstliche TCGdex-ID erzeugen.
+    if (group === 'j' && isAnniversaryPack(n)) {
+      const ids = jpTitleNumbers(n, true);
+      const id = [...ids][0];
+      if (ids.size > 1 || (id && !(+id >= 1 && +id <= 25)) || slashDens(n).some(d => d !== 25) ||
+          JP_PROMO_RE.test(n) || [...jpCodes(n)].some(c => c !== 's8a')) return { ok: false, conflict: true };
+      if (!id) return { ok: false, reason: 'keine Kartennummer im Set erkannt' };
+      const pack = { id: 'S8a-P', g: 'j', en: 'Promo Card Pack 25th Anniversary Edition',
+        o: 25, t: 25, r: '2021-10-22', k: [], nws: [['promo', 'card', 'pack', '25th', 'anniversary', 'edition']], codeList: ['s8ap'] };
+      return emptySetMatch(p, db, [], new Set([pack]), okGroup, id.padStart(3, '0')) ||
+        { ok: false, reason: 'Kartenname fehlt' };
+    }
     // F-002: Ein eindeutiger japanischer Setname hat Vorrang vor zufälligen Treffern über „/070“.
     if (group === 'j' || (!group && p.firstEd && /\b20(?:0\d|1\d)\b/.test(n))) {
       const ids = earlySets(n);
@@ -1407,11 +1420,16 @@
   // F-007 (eBay, 16.12.): Auch „2002 28 PSA 10“ muss zu Nummer und Set passen.
   const E_SERIES = /\b(?:mysterious mountains|wind from the sea|split earth|(?:the )?town on no map)\b/;
   const eSeriesName = n => E_SERIES.exec(n)?.[0].replace(/^the /, '');
-  const anniversaryJP = n => /\b(?:25th|s8a[- ]?p)\b/.test(n);
+  const PACK_CODE = /\bs8a[- ]?p\b/;
+  const anniversaryJP = n => /\b25th\b/.test(n) || PACK_CODE.test(n);
+  const isAnniversaryPack = n => PACK_CODE.test(n) || (/\b25th\b/.test(n) &&
+    (slashDens(n).includes(25) || (/\bpromo\b/.test(n) && !slashDens(n).length && !JP_PROMO_RE.test(n) && !/\bs8a\b/.test(n))));
   // F-002: Bei alten japanischen Sets ohne Kartenliste müssen Nummer und Ausgabe zusammenpassen.
   function earlyJpFilter(p, match) {
     const set = match?.noCatalog && JP_EARLY[match.set.id] ? match.set : null;
-    if (!set && (match?.ok || p.lang !== 'ja' || !p.grading)) return null;
+    const pack = match?.set?.id === 'S8a-P';
+    if (match?.set?.id === 'S8a') return q => !isAnniversaryPack(q.n);
+    if (!set && !pack && (match?.ok || p.lang !== 'ja' || !p.grading)) return null;
     const series = !set && eSeriesName(p.n);
     const anniversary = !set && anniversaryJP(p.n) && !JP_PROMO_RE.test(p.n);
     if (!set && !series && !anniversary && cardNums(p.n).size) return null;
@@ -1430,6 +1448,8 @@
         const dens = slashDens(q.n);
         if (totals.length && dens.some(d => !totals.includes(d))) return false;
         if (series) return eSeriesName(q.n) === series;
+        if (JP_PROMO_RE.test(q.n) || (/\bs8a\b/.test(q.n) && !PACK_CODE.test(q.n) && !dens.includes(25))) return false;
+        if (pack && (dens.some(d => d !== 25) || saleYears.some(y => y !== '2021') || [...jpCodes(q.n)].some(c => c !== 's8a'))) return false;
         return anniversaryJP(q.n) || dens.includes(25);
       }
       if (!set) return true;
@@ -1603,7 +1623,7 @@
         const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
         if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
       } else if (p.game === 'pokemon' && match && match.ok) {
-        if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n)) return false; // Nachdruck ≠ Original
+        if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original
         // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
         if (ns !== null && ns < 0.5) return false;
