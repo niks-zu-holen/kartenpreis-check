@@ -12,7 +12,37 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
     JSON.parse(fs.readFileSync(path.join(CACHE, 'op_prices.json'), 'utf8')).priceGuides) : null;
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
+// F-007 (Chrome, 16.12.): Je Gruppe sind alle Drucke verschieden. Auch die Gegenrichtung testen.
+// Bei Mysterious Mountains stammt die Erstauflage aus den Artikelmerkmalen.
+function kreuzvergleich(spiel, titel) {
+  return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
+}
 const FAELLE = [
+  ...kreuzvergleich('pokemon', [
+    "GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10",
+    "Gyarados Garados 032/087 PSA 10 Holo CP6 1st Edition Pokémon 20th Anniversary JP",
+    "PSA 10 1999 Pokémon TCG Gym 2 Japanisch Giovanni's Gyarados Holo #130",
+    "GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10 1st Edition",
+    "Pokémon Dark Gyarados Holo 25th Anniversary #005 Japanisch PSA 10",
+    "Pokémon TCG Gyarados ex 091/078 SV1S Scarlet Ex JP Holo EX PSA 10 2023",
+    "PSA 10 Mega Gyarados EX 1ED 019/080 XY RR Pokemon Karten Japanisch 2015 019",
+    "2023 Pokemon SV2a JP Gyarados (Garados) 130/165 PSA 10 in Japanisch",
+    "PSA 10 Gyarados 130/165 Master Ball Mirror Holo 151 Pokemon Karte Japanese 2023"
+  ]),
+  ["GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10 1st Edition", 'pokemon', [
+    ["2002 Gyarados 028 Mysterious Mountains JP PSA 10 1st Edition",true],
+    ["Gyarados #028 JP 1st Ed Split Earth PSA 10",false],
+    ["Gyarados #028 JP 1st Ed Mysterious Mountains 2016 PSA 10",false],
+    ["Gyarados JP 1st Ed Mysterious Mountains Pop 28 PSA 10",false],
+    ["Gyarados 028/088 JP 1st Ed Mysterious Mountains PSA 10",true],
+  ]],
+  ["Pokémon Dark Gyarados Holo 25th Anniversary #005 Japanisch PSA 10", 'pokemon', [
+    ["Pokemon Karte PSA 10 Dark Gyarados 005/025 25th Anniversary Japanese",true],
+    ["DARK GYARADOS HOLO POKEMON 25TH ANNIVERSARY PROMO PCP #005 JP 2021 PSA 10",true],
+    ["Pokémon Karte PSA10 - Dark Garados 005/025 Holo 25th Anniversary Ed. Japanisch",true],
+    ["Gyarados #005 JP Mysterious Mountains PSA 10",false],
+    ["Dark Gyarados Holo Japanese 25th Anniversary 006 PSA 10",false],
+  ]],
   // F-005 (Chrome 16.12.2026) Meisterball und Pokéball von gewöhnlichem Reverse Holo trennen
   ["PSA 10 Gyarados 130/165 Master Ball Mirror Holo 151 Pokemon Karte Japanese 2023", "pokemon", [
     ["2023 Pokemon SV 151 JP Gyarados Reverse Holo #130/165 PSA 10",false],

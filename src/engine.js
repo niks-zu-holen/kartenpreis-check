@@ -1211,9 +1211,10 @@
     // F-001: Setname vor Füllwörtern und Auflagenzusätzen, damit „D&P“ die Suche nicht abschneidet.
     if (p.game === 'pokemon' && p.species?.length) {
       const print = dpPrint(p.n);
-      if (print?.name) {
+      const series = p.lang === 'ja' && eSeriesName(p.n);
+      if (series || print?.name) {
         const name = p.species[0].find(x => p.w.includes(x));
-        if (name) return [J([name, print.name, gradeTxt])];
+        if (name) return [J([name, series || print.name, gradeTxt])];
       }
     }
     // unbekannt: Titel ohne Füllwörter
@@ -1403,12 +1404,20 @@
       return !variants.some(re => re.test(p.n) !== re.test(q.n));
     };
   }
+  // F-007 (eBay, 16.12.): Auch „2002 28 PSA 10“ muss zu Nummer und Set passen.
+  const E_SERIES = /\b(?:mysterious mountains|wind from the sea|split earth|(?:the )?town on no map)\b/;
+  const eSeriesName = n => E_SERIES.exec(n)?.[0].replace(/^the /, '');
+  const anniversaryJP = n => /\b(?:25th|s8a[- ]?p)\b/.test(n);
   // F-002: Bei alten japanischen Sets ohne Kartenliste müssen Nummer und Ausgabe zusammenpassen.
   function earlyJpFilter(p, match) {
     const set = match?.noCatalog && JP_EARLY[match.set.id] ? match.set : null;
-    if (!set && (match?.ok || p.lang !== 'ja' || !p.grading || cardNums(p.n).size)) return null;
-    const nums = set ? new Set([normId(match.card.localId)]) : jpTitleNumbers(p.n, false);
-    if (!nums.size) return earlySets(p.n).length ? () => false : null;
+    if (!set && (match?.ok || p.lang !== 'ja' || !p.grading)) return null;
+    const series = !set && eSeriesName(p.n);
+    const anniversary = !set && anniversaryJP(p.n) && !JP_PROMO_RE.test(p.n);
+    if (!set && !series && !anniversary && cardNums(p.n).size) return null;
+    const nums = set ? new Set([normId(match.card.localId)]) : jpTitleNumbers(p.n, series || anniversary);
+    if (!nums.size) return series || earlySets(p.n).length ? () => false : null;
+    const totals = slashDens(p.n);
     const years = p.n.match(/\b(?:19|20)\d{2}\b/g) || [];
     const marks = [/\bnon[- ]?holo\b/, /\blv[. -]*x\b/, /\bex\b/, /\bgx\b/, /\bv(?:star|max)?\b/];
     return q => {
@@ -1417,6 +1426,12 @@
       const saleYears = q.n.match(/\b(?:19|20)\d{2}\b/g) || [];
       if (years.length && saleYears.some(y => !years.includes(y))) return false;
       if (marks.some(re => re.test(p.n) !== re.test(q.n))) return false;
+      if (series || anniversary) {
+        const dens = slashDens(q.n);
+        if (totals.length && dens.some(d => !totals.includes(d))) return false;
+        if (series) return eSeriesName(q.n) === series;
+        return anniversaryJP(q.n) || dens.includes(25);
+      }
       if (!set) return true;
       const ids = earlySets(q.n);
       if (ids.some(id => id !== set.id) || [...jpCodes(q.n)].some(c => !set.id.toLowerCase().startsWith(c))) return false;
@@ -1839,7 +1854,7 @@
     if (p.game === 'pokemon' && !p.lang && p.firstEd && yr >= 2003 && yr <= 2021) { p.lang = 'ja'; p.langFromSet = true; }
     // Bei japanischen E-Series-Slabs mit unklarer Auflage erst die Artikeldetails prüfen.
     if (p.game === 'pokemon' && p.grading && p.lang === 'ja' && !p.firstEd &&
-        /\b(?:mysterious mountains|wind from the sea|split earth|the town on no map)\b/.test(p.n) &&
+        E_SERIES.test(p.n) &&
         ctx.override?.firstEd !== false && !/\b(?:unlimited|unlimitiert\w*)\b/.test(p.n)) {
       r.kind = 'editionMissing'; return r;
     }
