@@ -13,6 +13,49 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // F-005 (Chrome 16.12.2026) Meisterball und Pokéball von gewöhnlichem Reverse Holo trennen
+  ["PSA 10 Gyarados 130/165 Master Ball Mirror Holo 151 Pokemon Karte Japanese 2023", "pokemon", [
+    ["2023 Pokemon SV 151 JP Gyarados Reverse Holo #130/165 PSA 10",false],
+    ["PSA 10 Gyarados 130/165 Master Ball Reverse Holo JP",true],
+    ["PSA 10 Gyarados 130/165 Masterball JP",true],
+    ["Garados 130/165 Meisterball Japanisch PSA 10",true],
+    ["Gyarados 130/165 Poké Ball Mirror Japanese PSA 10",false],
+    ["Gyarados 130/165 Master Ball Poke Ball JP PSA 10",false],
+    ["Gyarados 130/165 Masterball Mirror JP PSA 9",false],
+  ]],
+  ["Pikachu 025/165 Japanese PSA 10 Poke Ball Reverse", "pokemon", [
+    ["Pikachu 025/165 Japanese PSA 10 Pokéball",true],
+    ["Pikachu 025/165 Japanese PSA 10 Masterball Reverse",false],
+    ["Pikachu 025/165 Japanese PSA 10 Mirror",false],
+    ["Pikachu 025/165 Japanese PSA 10 Holo",false],
+  ]],
+  ["Pikachu 025/165 Japanese PSA 10 Reverse Holo", "pokemon", [
+    ["Pikachu 025/165 Japanese PSA 10 Mirror",true],
+    ["Pikachu 025/165 Japanese PSA 10 Master Ball Mirror",false],
+    ["Pikachu 025/165 Japanese PSA 10 Poke Ball Mirror",false],
+  ]],
+  ["Gyarados 130/165 Japanese PSA 10 Poke Ball Reverse", "pokemon", [
+    ["Gyarados 130/165 Japanese PSA 10 Pokéball",true],
+    ["Gyarados 130/165 Japanese PSA 10 Masterball Reverse",false],
+    ["Gyarados 130/165 Japanese PSA 10 Mirror",false],
+    ["Gyarados 130/165 Japanese PSA 10 Holo",false],
+  ]],
+  ["Gyarados 130/165 Japanese PSA 10 Reverse Holo", "pokemon", [
+    ["Gyarados 130/165 Japanese PSA 10 Mirror",true],
+    ["Gyarados 130/165 Japanese PSA 10 Master Ball Mirror",false],
+    ["Gyarados 130/165 Japanese PSA 10 Poke Ball Mirror",false],
+  ]],
+  ["Bulbasaur 001/165 Japanese PSA 10 Poke Ball Reverse", "pokemon", [
+    ["Bulbasaur 001/165 Japanese PSA 10 Pokéball",true],
+    ["Bulbasaur 001/165 Japanese PSA 10 Masterball Reverse",false],
+    ["Bulbasaur 001/165 Japanese PSA 10 Mirror",false],
+    ["Bulbasaur 001/165 Japanese PSA 10 Holo",false],
+  ]],
+  ["Bulbasaur 001/165 Japanese PSA 10 Reverse Holo", "pokemon", [
+    ["Bulbasaur 001/165 Japanese PSA 10 Mirror",true],
+    ["Bulbasaur 001/165 Japanese PSA 10 Master Ball Mirror",false],
+    ["Bulbasaur 001/165 Japanese PSA 10 Poke Ball Mirror",false],
+  ]],
   // F-004 (Chrome 16.12.2026) Mega-EX-Verkäufe ohne Katalog mit Nummer und Nenner prüfen
   ["PSA 10 Mega Gyarados EX 1ED 019/080 XY RR Pokemon Karten Japanisch 2015 019", "pokemon", [
     ["GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10",false],
