@@ -811,6 +811,9 @@
       if (!nameOk && (p.opSplit || foreign)) return { ok: false, reason: `${p.opCode} passt nicht zum Namen im Titel (${all[0].name})`, dropCode: true };
     }
     const pre = p.opCode.split('-')[0];
+    // Codex-Test B-016 (16.12.): Ein ausdrücklich fremdes Druckset sperrt den Preis des Originals.
+    const foreignPrint = !p.grading && p.variant.prb == null && pre !== 'P' &&
+        (opForeignCodes(p, new Set([pre])).length || opNamedSets(p.n).some(code => code !== pre && !(pre === 'EB04' && /^(OP14|OP15)$/.test(code))));
     let homes = op.home.get(pre) || [];
     // nur die vollen Ausgaben (JP und EN), keine kleinen Neben-Sets mit demselben Präfix (Chrome-Test 14.12.: OP01 hatte 4 „Heimat-Sets“,
     // als Englisch galt ein 79-Karten-Set ohne OP01-120 → „alle Drucke 0,84 – 5.033 €“ statt Parallel-Preis)
@@ -870,6 +873,7 @@
       if (pool.length === 1) chosen = { ...pool[0], label: lab };
       else if (pool.length > 1) { rangeOnly = range(pool); rangeLabel = lab; }
     }
+    if (foreignPrint && !chosen && !rangeOnly) return { ok: false, reason: 'Abweichendes Druckset, kein sicherer Preis für den Nachdruck' };
     if (!chosen && !rangeOnly && inHome.length) {
       if (v.manga) {
         const special = inHome.slice(2);

@@ -506,3 +506,17 @@
 49,90 | One Piece Monkey D Luffy OP07 #109
 # B-015 Soll: Code = OP07-109
 49,90 | One Piece Monkey D Luffy OP07 500 Years #109
+# B-016 Soll: Normalpreis = false
+49,90 | Charlotte Katakuri OP11-067 The Time of Battle
+# B-016 Soll: Normalpreis = false
+49,90 | Charlotte Katakuri OP11-067 OP16 EN
+# B-016 Soll: Normalpreis = false
+49,90 | Charlotte Katakuri OP11-067 OP-16 JP
+# B-016 Soll: Normalpreis = false
+49,90 | Charlotte Katakuri OP11-067 SP OP16
+# B-016 Soll: Normalpreis = false
+49,90 | One Piece Shanks OP13-028 The World’s Strongest Warriors
+# B-016 Soll: Normalpreis = false
+49,90 | One Piece Nefeltari Vivi OP13-012 The Dominance of God
+# B-016 Soll: Normalpreis = true
+49,90 | Charlotte Katakuri OP11-067 EN
