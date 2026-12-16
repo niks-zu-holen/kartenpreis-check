@@ -224,6 +224,7 @@ iPhone Safari  +  App „Userscripts“ (kostenlos, Open Source, App Store)
    v1.4.4 (iPhone 15.12., 2 Meldungen): „3rd Ann“ = Jubiläum, Aktions-Drucke getrennt, „Alt Leader“/„(V.2)“ = Alt Art
    (PriceCharting wählte die normale Karte), „Pristine Gold“ = Beckett-Etikett, „500 Years“ keine Nummer, US-Knöpfe bei
    „andere Sprache“.
+   v1.4.6 (iPhone 16.12.): OP-Nachdrucke aus OP14–OP16/EB03 und fremde Set-Kürzel; Pokémon-Slabs ohne „Pokémon“ (Ho-Oh, Promo ohne Nummer).
    v1.4.5 (iPhone 16.12.): Silver-/Gold-Drucke bei One Piece nur unter sich (Shanks Silver SP bekam die OP09-SP).
 
 ### Funktionsumfang final (15.12.2026, v1.3.1)

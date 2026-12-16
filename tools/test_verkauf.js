@@ -19,6 +19,16 @@ const FAELLE = [
     ['Pokémon Crobat HG & SS #14 Holo Pokémon League PSA 10 2010 Anglais', true],
     ['2010 Crobat Hg Ss Pokémon League Crosshatch Holo #14 PSA 10', true],
   ]],
+  // iPhone 16.12. (v1.4.5): Katakuri OP11-067 bekam den OP16-Nachdruck („The Time of Battle“)
+  ['Charlotte Katakuri OP11-067 Alternate Art (englisch), PSA 10 Gem Mint', 'onepiece', [
+    ['2026 One Piece The Time of Battle Charlotte Katakuri Alt Art #OP11-067 PSA 10', false],
+    ['2026 ONE PIECE OP16 EN CHARLOTTE KATAKURI SPECIAL ALTERNATE ART #OP11-067 PSA 10', false],
+    ['2025 One Piece Charlotte Katakuri OP11-067 Alternate Art PSA 10', true],
+    ['2025 One Piece A Fist of Divine Speed Charlotte Katakuri Alt Art OP11-067 PSA 10', true],
+  ]],
+  ['Borsalino EB04-058 PSA 10 EN', 'onepiece', [
+    ['2026 One Piece OP15-EB04 Adventure on Kami\'s Island Borsalino EB04-058 PSA 10', true],
+  ]],
   // iPhone 16.12. (v1.4.4): Silver SP (OP13, 3rd Anniversary) bekam die normale SP/Wanted aus OP09
   ['One Piece Shanks OP09-004 JP Silver SP BGS 9.5', 'onepiece', [
     ['2024 Bandai One Piece JP Emperors in the New World Shanks SP BGS 9.5 #OP09-004', false],

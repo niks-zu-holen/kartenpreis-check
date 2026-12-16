@@ -3,6 +3,16 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.6 (16.12., Fehlersuche: 2 Meldungen vom iPhone, allgemein behoben)
+
+- **One Piece Nachdrucke aus neuen Sets:** „Charlotte Katakuri OP11-067 Alternate Art PSA 10“ zählte „2026 One Piece The Time of
+  Battle … #OP11-067“ (Special Alternate Art aus OP16). Neue englische Set-Namen: OP14 The Azure Sea's Seven, OP15 Adventure on
+  Kami's Island, OP16 The Time of Battle, EB03 Heroines Edition. Allgemein: nennt ein Verkauf ein anderes Set-Kürzel („OP16 EN“
+  vom PSA-Etikett), zählt er nicht (EB04 ↔ OP14/OP15 gelten als dasselbe, Englisch erschien EB04 dort).
+- **Pokémon ohne „Pokémon“ im Titel ohne Etikett:** „Ethans Ho-Oh ex … PSA 10“ (Name mit Bindestrich: auch Porygon-Z, Chi-Yu …)
+  und „Giratina 11th Movie Promo JP PSA 10“ (Slab ohne Kartennummer) bekommen jetzt das Etikett „Verkaufswert laden“.
+- Tests 391/391, Titel-Diff leer, Testseite test/fixture_suche.html um die 3 Titel erweitert.
+
 ## 1.4.5 (16.12., Fehlersuche: Meldung vom iPhone, allgemein behoben)
 
 - **Silber-/Gold-Drucke getrennt:** „One Piece Shanks OP09-004 JP Silver SP BGS 9.5“ (Silver SP, 3rd Anniversary aus OP13)

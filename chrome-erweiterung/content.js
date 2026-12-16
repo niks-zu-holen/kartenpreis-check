@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.5 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.6 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.5
+// @version      1.4.6
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.5 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.6 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -527,7 +527,8 @@ const GM = (() => {
     }
     return db.species = idx;
   }
-  function pokemonNamed(title, db) { const idx = speciesIndex(db); return words(title).some(t => idx.has(t)); }
+  // auch zweiteilige Namen („Ho-Oh“ → „hooh“, „Porygon-Z“, „Chi-Yu“; iPhone 16.12.: „Ethans Ho-Oh ex … PSA 10“ ohne Etikett)
+  function pokemonNamed(title, db) { const idx = speciesIndex(db), w = words(title); return w.some((t, i) => idx.has(t) || (i && idx.has(w[i - 1] + t))); }
   // sieht nach einer Karte aus: Nummer („009/185“, „232/SV-P“, „#133“) oder ein Set-Kürzel („MEG“, „s4a“); damit nicht jede
   // „Golem-Statue“ als Pokémon gilt
   function cardLike(title, db) {
@@ -1198,11 +1199,20 @@ const GM = (() => {
     ['OP04', /\bkingdoms?\s*of\s*intrigue\b/], ['OP05', /\bawakening\s*of\s*the\s*new\s*era\b/], ['OP06', /\bwings\s*of\s*the\s*captain\b/],
     ['OP07', /\b500\s*years\s*in\s*the\s*future\b/], ['OP08', /\btwo\s*legends\b/], ['OP09', /\bemperors\s*in\s*the\s*new\s*world\b/],
     ['OP10', /\broyal\s*blood\b/], ['OP11', /\bfist\s*of\s*divine\s*speed\b/], ['OP12', /\blegacy\s*of\s*the\s*master\b/],
-    ['OP13', /\bcarrying\s*on\s*his\s*will\b/], ['EB01', /\bmemorial\s*collection\b/], ['EB02', /\banime\s*25th\s*collection\b/]];
+    ['OP13', /\bcarrying\s*on\s*his\s*will\b/], ['EB01', /\bmemorial\s*collection\b/], ['EB02', /\banime\s*25th\s*collection\b/],
+    // iPhone 16.12.: „Katakuri OP11-067 Alt Art“ zählte „2026 One Piece The Time of Battle … #OP11-067“ (Nachdruck aus OP16)
+    ['OP14', /\bazure\s*seas?'?s?\s*seven\b/], ['OP15', /\badventure\s*on\s*kami'?s?\s*island\b/], ['OP16', /\btime\s*of\s*battle\b/],
+    ['EB03', /\bheroines?\s*edition\b/]];
   const opNamedSets = n => OP_SET_NAMES.filter(([, re]) => re.test(n)).map(x => x[0]);
+  // Set-Kürzel im Verkaufstitel, die nicht zum Angebot gehören (PSA-Etikett „2026 ONE PIECE OP16 EN … #067“ mit Code OP11-067);
+  // EB04 erschien auf Englisch in OP14/OP15 („OP14-EB04“)
+  const opForeignCodes = (q, own) => [...q.n.matchAll(/\b(op|eb)\s?-?(\d{2})\b/g)].map(x => x[1].toUpperCase() + x[2])
+    .filter(c => !own.has(c) && !(c === 'EB04' && (own.has('OP14') || own.has('OP15'))) && !((c === 'OP14' || c === 'OP15') && own.has('EB04')));
   const opOwnSets = p => { // Set aus dem Kartencode (auch „OP01-120“ ohne Katalog), Set-Kürzeln und Set-Namen im Titel
     const m = /^([a-z]+)-?(\d{2})/i.exec(p.opCode || '');
-    return new Set([m ? m[1].toUpperCase() + m[2] : null, ...[...p.n.matchAll(/\b(op|eb|st|prb)\s?-?(\d{2})\b/g)].map(x => x[1].toUpperCase() + x[2]), ...opNamedSets(p.n)].filter(Boolean));
+    const out = new Set([m ? m[1].toUpperCase() + m[2] : null, ...[...p.n.matchAll(/\b(op|eb|st|prb)\s?-?(\d{2})\b/g)].map(x => x[1].toUpperCase() + x[2]), ...opNamedSets(p.n)].filter(Boolean));
+    if (out.has('EB04')) { out.add('OP14'); out.add('OP15'); } // EB04 erschien auf Englisch in OP14/OP15
+    return out;
   };
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
@@ -1224,7 +1234,9 @@ const GM = (() => {
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push(/\bcampaign\b|\bone\s*piece\s*day\b/.test(q.n) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
+      const qf = opForeignCodes(q, own);
       if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);
+      else if (qf.length && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qf[0]}`);
       // „ohne Versionsangabe, Jubiläum“ (Chrome-Test 15.12.): der genauere Grund genügt; Treasure Cup ist schon ein Turnierdruck
       if (out.length > 1 && out[0] === OP_VNAME.normal) out.shift();
       if (out.includes('Turnier-/Pre-Release-Druck') && out.length > 1) out.splice(out.indexOf('Turnier-/Pre-Release-Druck'), 1);
@@ -1319,6 +1331,7 @@ const GM = (() => {
           if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) || OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) return false;
           const qs = opNamedSets(q.n);
           if (qs.length && !qs.some(c => opOwn.has(c))) return false; // anderes Set genannt: Nachdruck/SP
+          if (opForeignCodes(q, opOwn).length) return false; // anderes Set-Kürzel genannt
           // Preiskarte: gleiche Turnierart; nennt eine Seite nur „Prize Card“ / „Preiskarte“, genügt das (Gesamttest 15.12.:
           // „Luffy OP16-015 Preiskarte Top 64“ für 1.324 € war dieselbe Treasure-Cup-Karte)
           const pk = prizeKinds(p.n), qk = prizeKinds(q.n);
@@ -1680,7 +1693,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.5';
+  const VERSION = 'v1.4.6';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2739,7 +2752,9 @@ const GM = (() => {
     // steht ein Pokémon-Name im Titel, als Pokémon versuchen (schwacher Hinweis wie bei Whatnot)
     if (!(L.hint && L.hint.game) && !E.parse(L.title).game) {
       const db = await pokemonDb().catch(() => null);
-      if (db && E.pokemonNamed(L.title, db) && E.cardLike(L.title, db)) L.hint = { game: 'pokemon', weak: true };
+      // Slab mit Pokémon-Namen auch ohne Nummer (iPhone 16.12.: „Giratina 11th Movie Promo JP PSA 10“ ohne Etikett)
+      const slab = (E.parse(L.title).grading || {}).firm;
+      if (db && E.pokemonNamed(L.title, db) && (E.cardLike(L.title, db) || slab)) L.hint = { game: 'pokemon', weak: true };
     }
     let offer = E.parsePrice(L.priceText);
     if (!offer && L.foreignText) offer = await foreignOffer(L.foreignText);
