@@ -646,6 +646,12 @@
       const e = emptySetMatch(p, db, codeHits, nameSets, okGroup);
       if (e) return e;
     }
+    // Codex-Test B-014 (16.12.): Auch ein starker Namenstreffer erklärt keinen Widerspruch im Druck.
+    const codes = jpCodes(n);
+    const conflict = best.s.g === 'j' && accept && !PROMO_SET_RE.test(best.s.id) &&
+      ((codes.size && ![...codes].some(x => (db.byCode.get(x) || []).includes(best.s)) &&
+        [...codes].some(x => (db.byCode.get(x) || []).some(s => s.g === 'j'))) ||
+       (best.s.o && slashDens(n).some(d => d !== best.s.o && d !== best.s.t)));
     const second = list.find(x => x !== best && x.c[1] !== best.c[1]);
     // Sets mit gleichnamiger Karte unter derselben Nummer (Pikachu #27 gibt es in 5 Sets): ihre Namen/Kürzel und das Jahr
     // helfen dem Verkaufsfilter, fremde Sets auszusortieren (Nutzer 14.12.: „Set-Prüfung bitte prüfen“)
@@ -655,7 +661,7 @@
       .filter(s => { const c = s.cardMap.get(numKey); return c && enOf(s, c) === bestEn; }) : [];
     return {
       ok: accept,
-      unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
+      conflict: !!conflict, unsure: !!conflict || !!(second && best.score - second.score < 8) || (accept && best.ns === null),
       reason: accept ? null : 'Treffer zu unsicher',
       set: { id: best.s.id, name: best.s.de || best.s.en || best.s.label || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
       mainDens: [...db.mainDens],

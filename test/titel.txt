@@ -640,3 +640,15 @@
 49,90 | Ho-Oh PSA10
 # B-001 Soll: Spiel = pokemon
 49,90 | Porygon-Z PSA10
+# B-014 Soll: Zuordnung = offen
+49,90 | Pokémon Ethan’s Ho-Oh ex SV10 086/063 JP
+# B-014 Soll: Zuordnung = offen
+49,90 | Pokémon Ethan’s Ho-Oh ex sv4a 086/063 JP
+# B-014 Soll: Zuordnung = offen
+49,90 | Pokémon Ethan’s Ho-Oh ex SV9a 086/100 JP
+# B-014 Soll: Zuordnung = offen
+49,90 | Pokémon Ethan’s Ho-Oh ex SV10 086 JP
+# B-014 Soll: Zuordnung = offen
+49,90 | Pokémon Ethan’s Ho-Oh ex SV10 086/100 JP
+# B-014 Soll: Zuordnung = SV9a #086
+49,90 | Pokémon Ethan’s Ho-Oh ex SV9a 086/063 JP
