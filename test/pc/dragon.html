@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dragon OP07-001 · lokale Testkarte</title>
+<script>var KPC_TEST_PC = 1;</script>
+</head>
+<body>
+<!-- Codex-Test B-048 (16.12.): Eigene künstliche Beträge je Zeile, keine Marktpreise. -->
+<h1 id="product_name"></h1>
+<table id="full-prices"><tr><td>PSA 10</td><td id="wert"></td></tr></table>
+<script>
+  const zeile = Number(new URLSearchParams(location.search).get('zeile'));
+  if (Number.isInteger(zeile) && zeile >= 1 && zeile <= 6) {
+    const jp = zeile >= 4 ? 'Japanese ' : '';
+    const alt = zeile === 1 || zeile === 4 ? '[Alternate Art] ' : '';
+    const set = zeile === 2 || zeile === 5 ? 'Extra Booster Anime 25th Collection' : '500 Years in the Future';
+    document.querySelector('h1').textContent = 'Monkey.D.Dragon ' + alt + 'OP07-001 One Piece ' + jp + set;
+    document.querySelector('#wert').textContent = '$' + (40 + zeile) + '.00';
+  }
+</script>
+<script src="/test/lade_skript.js"></script>
+</body>
+</html>

@@ -19,5 +19,13 @@
   <tr><td class="title"><a href="/test/pc/karte.html?zeile=5">Monkey.D.Dragon OP07-001</a></td><td class="console">One Piece Japanese Extra Booster Anime 25th Collection</td></tr>
   <tr><td class="title"><a href="/test/pc/karte.html?zeile=6">Monkey.D.Dragon OP07-001</a></td><td class="console">One Piece Japanese 500 Years in the Future</td></tr>
 </tbody></table>
+<script>
+  // Codex-Test B-048 (16.12.): ?fremdziel lässt alle Treffer absichtlich auf Meganium zeigen.
+  if (!new URLSearchParams(location.search).has('fremdziel')) {
+    for (const link of document.querySelectorAll('#games_table a')) {
+      link.setAttribute('href', '/test/pc/dragon.html' + link.search);
+    }
+  }
+</script>
 </body>
 </html>
