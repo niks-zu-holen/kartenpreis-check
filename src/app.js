@@ -838,9 +838,11 @@
       [...document.querySelectorAll('#price_data tr.sales_volume td')].forEach((td, i) => { if (heads[i]) vol[heads[i]] = td.textContent.replace(/^\s*volume:\s*/i, '').trim(); });
       const h1 = (document.querySelector('h1') || {}).textContent || document.title;
       const product = h1.replace(/\s+/g, ' ').trim();
-      // Die Kartenseite nennt die Auflage („/199“) nicht im Titel: Text der gewählten Zeile aus der Suchliste nehmen
+      // Codex-Test B-048 (16.12.): Die gewählte Zeile darf eine fehlende Auflage ergänzen, nie das Ziel ersetzen.
       const serial = game === 'topps' ? E.toppsParts(r.p).serial : null;
-      const check = job.pick && job.pick.path === location.pathname ? job.pick.text : product + (serial && !/\/\s?\d+/.test(product) ? ` /${serial}` : '');
+      const check = job.pick && job.pick.path === location.pathname && fits(job.pick.text) &&
+        serial && E.toppsParts(E.parse(job.pick.text, { game: 'topps' })).serial === serial &&
+        !E.toppsParts(E.parse(product, { game: 'topps' })).serial ? product + ' /' + serial : product;
       const value = prices[want.col];
       const list = Object.entries(prices).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v.toLocaleString('de-DE')} $`).join(' · ');
       // Einzelverkäufe je Note und Monatsverlauf (Nutzer 15.12.) stehen schon in der Seite: keine weitere Abfrage
