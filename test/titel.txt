@@ -614,3 +614,15 @@
 49,90 | Pokémon Pikachu Berkemeja Batik 155/SV-P Indonesisch
 # B-055 Soll: Sprache = ja
 49,90 | Pokémon Pikachu 261/SV-P JP PSA 10
+# B-056 Soll: Spieler = David Villa
+49,90 | Topps Chrome David Villa #9 PSA 10
+# B-056 Soll: Spieler = David Villa
+49,90 | Topps Chrome UCL David Villa #59 Auto ★ 🔥 PSA10
+# B-056 Soll: Spieler = David Villa
+49,90 | Topps Finest David Villa #27 BGS 9
+# B-056 Soll: Spieler = Ollie Watkins
+49,90 | Topps Chrome Ollie Watkins Aston Villa #9 PSA 10
+# B-056 Soll: Spieler = Lucy Bronze
+49,90 | Topps Chrome Lucy Bronze #12 PSA 10
+# B-056 Soll: Spieler = Lucy Bronze
+49,90 | PSA 7 » Topps Now Lucy Bronze #114 RC / Pop 3

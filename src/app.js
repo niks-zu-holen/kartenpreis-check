@@ -1173,6 +1173,9 @@
     const pctSub = v => (v ? `${pctTxt(v)}${tag}` : null);
 
     // Codex-Test B-052 (16.12.): Bei widersprüchlicher Sprache keinen Preis empfehlen.
+    // Codex-Test B-056 (16.12., Nutzerentscheidung): Bei mehrdeutigem Namen keinen Kaufwert anzeigen.
+    if (r.kind === 'ambiguousPlayer') return ui.set('wait', 'Spielername unklar · kein Kaufwert', [
+      h('div', { class: 'kpc-note' }, 'Der mögliche Nachname kann auch eine Farbe oder ein Vereinsname sein. Bitte den vollständigen Namen und die Variante prüfen.'), footer()]);
     if (r.kind === 'languageConflict') return ui.set('wait', 'Kartensprache widersprüchlich · kein sicherer Vergleich', footer());
     if (r.kind === 'fake') // Proxy, Replik, Metallkarte: kein Original (Chrome-Test 14.12.: „Enel … PROXY“ bekam Grün)
       return ui.set('wait', 'Nachbildung (Proxy/Replik) · kein Originalwert', [h('div', null, 'Laut Titel keine Originalkarte (Proxy, Replik, Metallkarte, Fan-Art). Dafür gibt es keinen Vergleich.'), footer()]);

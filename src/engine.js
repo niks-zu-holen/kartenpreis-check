@@ -1031,6 +1031,7 @@
   const nameCase = w => w.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
   function toppsParts(p) {
     const player = [];
+    let ambiguous = false;
     let started = false;
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
@@ -1043,6 +1044,15 @@
       // „AUTO-GREEN“: Bindestrich-Wort mit Fachbegriff ist kein Name („Alexander-Arnold“ schon)
       const vocabPart = /-/.test(raw) && norm(raw).split('-').some(x => TOPPS_VOCAB.has(x.replace(/[.'’]/g, '')) || GRADERS[x]);
       const abbr = caps ? bare.length <= 3 && !started : /^[A-Z0-9]{2,3}$/.test(bare) || /\d/.test(bare);
+      // Codex-Test B-056 (16.12.): Ein einzelner Vorname vor einer Farbe oder einem Vereinswort reicht nicht.
+      // Ein ausdrücklich genannter Verein (Aston Villa), eine Auflage oder ein Refractor liefert zusätzlichen Kontext.
+      if (player.length === 1 && (TEAM.has(t) || COLORS.includes(t) || t === 'bronze') &&
+          !toppsTeam(p.n) && !/\b(?:aston[- ]villa|red[- ]bull|red[- ]star|black[- ]label|gold[- ]label|refractor|fc|sv|vfl)\b/.test(p.n) &&
+          !toppsSerial(p.n) && !/[#\d]/.test(p.n.slice(p.n.indexOf(norm(player[0])), p.n.indexOf(t, p.n.indexOf(norm(player[0])) + player[0].length)))) {
+        ambiguous = true;
+        player.push(raw);
+        break;
+      }
       const isName = bare.length >= 2 && !/-$/.test(raw) && !/^[A-Z]{1,4}-[A-Z0-9]{1,4}$/.test(raw) && // Kartencode „BA-JI“, „CA-KY“
          /^[A-ZÀ-Þ]/.test(raw) && !abbr && !vocabPart && !TOPPS_VOCAB.has(t) && !NO_NAME.has(t) && !TEAM.has(t) && !GRADERS[t];
       if (isName) { player.push(raw.replace(/[.'’]$/, '')); started = true; if (player.length === 3) break; }
@@ -1062,7 +1072,7 @@
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
     return {
-      player: player.join(' '), first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
+      player: player.join(' '), ambiguous, first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
       product: prod ? prod[0] : null, league: lg ? lg[0] : null, number: toppsNumber(pn), soft: toppsSoft(pn), serial, auto,
       inserts: toppsInserts(pn), code: toppsCode(pn),
       color: [...colors][0] || null, colors, textures,
@@ -1439,6 +1449,7 @@
           if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
         }
         const qt = toppsParts(q);
+        if ((tp.ambiguous || qt.ambiguous) && norm(tp.player) !== norm(qt.player)) return false;
         // Codex-Test B-034 (16.12.): Auch „Bellingham, Jobe“ nennt einen anderen Vornamen.
         if (tp.first && !qw.includes(tp.first) && qt.first === sur && qt.surname && qt.surname !== tp.first &&
             !/^(?:pop|population|signed|signiert|player|photo|german|deutsch|japanese)$/.test(qt.surname)) return false;
@@ -1580,6 +1591,7 @@
     if (p.fake) { r.kind = 'fake'; return r; }
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
+    if (p.game === 'topps' && toppsParts(p).ambiguous) { r.kind = 'ambiguousPlayer'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) {

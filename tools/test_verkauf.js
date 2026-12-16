@@ -13,6 +13,19 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-056 (16.12.2026) Nachnamen wie Villa und Bronze verschwinden als Vereinswort oder Farbe.
+  ["Topps Chrome David Villa #9 PSA 10", "topps", [
+    ["Topps Chrome David Villa #9 PSA 10",true],
+    ["Topps Chrome David Silva #9 PSA 10",false],
+    ["Topps Chrome David Beckham #9 PSA 10",false],
+    ["Topps Chrome David Alaba #9 PSA 10",false],
+  ]],
+  // B-056 (16.12.2026) Nachnamen wie Villa und Bronze verschwinden als Vereinswort oder Farbe.
+  ["Topps Chrome Lucy Bronze #12 PSA 10", "topps", [
+    ["Topps Chrome Lucy Bronze #12 PSA 10",true],
+    ["Topps Chrome Lucy Parker Bronze #12 PSA 10",false],
+    ["Topps Chrome Lucy Quinn Bronze #12 PSA 10",false],
+  ]],
   // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
   ["Charizard ex 199/165 EN PSA 10", "pokemon", [
     ["Charizard ex 199/165 EN PSA 10 JP",false],
