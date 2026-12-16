@@ -1253,5 +1253,11 @@ for (const [titel, soll] of [
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
+// Codex-Test B-014 (16.12.): Der Konflikt muss bis zur Oberfläche erhalten bleiben.
+for (const [angabe, konflikt] of [['SV10 086/063', true], ['sv4a 086/063', true], ['SV9a 086/100', true], ['SV9a 086/063', false]]) {
+  const r = E.analyze('Pokémon Ethan’s Ho-Oh ex ' + angabe + ' JP PSA 10', { pokemonDb: db });
+  const passt = konflikt ? r.pokemon.conflict && !r.queries : r.pokemon.ok && !r.pokemon.unsure && r.queries.length;
+  if (passt) ok++; else { bad++; console.log('FALSCH Setkonflikt', angabe); }
+}
 console.log(`\n${ok} richtig, ${bad} falsch`);
 process.exitCode = bad ? 1 : 0;

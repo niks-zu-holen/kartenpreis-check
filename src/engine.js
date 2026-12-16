@@ -1646,6 +1646,11 @@
         p.multi = true; p.multiWhy = 'mehrere Pokémon im Titel'; r.kind = 'multi'; r.pokemon = null; return r;
       }
     }
+    // Codex-Test B-014 (16.12.): Den Setkonflikt nicht in eine allgemeine Namenssuche umwandeln.
+    if (r.pokemon && r.pokemon.conflict) {
+      r.pokemon = { ok: false, conflict: true, reason: 'Set oder Kartennummer widersprüchlich' };
+      return r;
+    }
     // unsicherer Treffer mit anderem Namen (Chrome-Test 14.12.: „Pikachu 190/SV-P“ → Energie-Karte, Suche „190 PSA 10“) oder ohne
     // lesbaren Namen: lieber kein Treffer, dann sucht das Skript mit den Wörtern aus dem Titel
     if (r.pokemon && r.pokemon.ok && r.pokemon.unsure && r.pokemon.card) {
