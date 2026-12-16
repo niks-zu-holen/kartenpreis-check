@@ -1121,6 +1121,9 @@
     ['OP13', /\bcarrying\s*on\s*his\s*will\b/], ['EB01', /\bmemorial\s*collection\b/], ['EB02', /\banime\s*25th\s*collection\b/],
     // iPhone 16.12.: „Katakuri OP11-067 Alt Art“ zählte „2026 One Piece The Time of Battle … #OP11-067“ (Nachdruck aus OP16)
     ['OP14', /\bazure\s*seas?'?s?\s*seven\b/], ['OP15', /\badventure\s*on\s*kami'?s?\s*island\b/], ['OP16', /\btime\s*of\s*battle\b/],
+    // Codex-Test B-030 (16.12.): Nachdrucke auch ohne explizites Kürzel erkennen.
+    ['OP17', /\bworld'?s?\s*strongest\s*warriors\b/], ['OP18', /\bdominance\s*of\s*god\b/],
+    ['OP19', /\bcome\s+in,?\s+world\b/],
     ['EB03', /\bheroines?\s*edition\b/]];
   const opNamedSets = n => OP_SET_NAMES.filter(([, re]) => re.test(n)).map(x => x[0]);
   // Set-Kürzel im Verkaufstitel, die nicht zum Angebot gehören (PSA-Etikett „2026 ONE PIECE OP16 EN … #067“ mit Code OP11-067);

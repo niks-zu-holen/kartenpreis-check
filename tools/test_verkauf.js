@@ -13,6 +13,30 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-030 (16.12.2026) Nachdrucke aus OP17 und OP18 zählen beim ausgeschriebenen Setnamen zur ursprünglichen Karte.
+  ["One Piece Shanks OP13-028 PSA 10", "onepiece", [
+    ["One Piece Shanks OP13-028 PSA 10 The World's Strongest Warriors",false],
+    ["One Piece Shanks OP13-028 PSA 10 THE WORLD’S STRONGEST WARRIORS",false],
+    ["One Piece Shanks OP13-028 PSA 10 OP17",false],
+    ["One Piece Shanks OP13-028 PSA 10 OP-17",false],
+    ["One Piece Shanks OP13-028 PSA 10 PRB01",false],
+    ["Shanks OP13-028 PSA10 Carrying On His Will",true],
+  ]],
+  // B-030 (16.12.2026) Nachdrucke aus OP17 und OP18 zählen beim ausgeschriebenen Setnamen zur ursprünglichen Karte.
+  ["One Piece Nefeltari Vivi OP13-012 PSA 10", "onepiece", [
+    ["One Piece Nefeltari Vivi OP13-012 PSA 10 The Dominance of God",false],
+    ["One Piece Nefeltari Vivi OP13-012 PSA 10 OP18",false],
+    ["One Piece Nefeltari Vivi OP13-012 PSA 10 OP-18",false],
+    ["Nefeltari Vivi OP13-012 PSA10",true],
+  ]],
+  // B-030 (16.12.2026) Nachdrucke aus OP17 und OP18 zählen beim ausgeschriebenen Setnamen zur ursprünglichen Karte.
+  ["2025 Charlotte Katakuri OP11-067 Alt Art PSA10", "onepiece", [
+    ["2026 Charlotte Katakuri OP11-067 Alt Art PSA10 The Time of Battle",false],
+    ["2026 Charlotte Katakuri OP11-067 Alt Art PSA10 OP16 EN",false],
+    ["2027 Charlotte Katakuri OP11-067 Alt Art PSA10",false],
+    ["2026 Charlotte Katakuri OP11-067 Alternate Art PSA 10",true],
+    ["2025 Charlotte Katakuri OP11-067 AA PSA 10",true],
+  ]],
   // B-012 (16.12.2026) Die Pokémon-Center-Promo ohne das Wort Stamp erhält den normalen Wert.
   ["Pokémon Snorlax SVP 051 PSA 10", "pokemon", [
     ["Pokémon Snorlax SVP 051 PSA 10 Pokémon Center Logo",false],
