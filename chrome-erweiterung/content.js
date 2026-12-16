@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.26 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.27 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.26
+// @version      1.4.27
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.26 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.27 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1261,6 +1261,14 @@ const GM = (() => {
         J([t.player, 'topps', t.auto && 'auto', gradeTxt]),
       ])];
     }
+    // F-001: Setname vor Füllwörtern und Auflagenzusätzen, damit „D&P“ die Suche nicht abschneidet.
+    if (p.game === 'pokemon' && p.species?.length) {
+      const print = dpPrint(p.n);
+      if (print?.name) {
+        const name = p.species[0].find(x => p.w.includes(x));
+        if (name) return [J([name, print.name, gradeTxt])];
+      }
+    }
     // unbekannt: Titel ohne Füllwörter
     // „Portgas D. Ace“: Grader-Namen, die auch normale Wörter sind, nur mit Note direkt dahinter weglassen
     const keep = p.w.filter((t, i) => !TOPPS_VOCAB.has(t) && !(GRADERS[t] && !(WORD_GRADERS.has(t) && !isGrade(p.w[i + 1] || ''))) && !NEG.has(t) && !GRADE_FILL.has(t) && !isGrade(t) && !/^\d{5,}$/.test(t) &&
@@ -1398,6 +1406,55 @@ const GM = (() => {
     const m = /\bpsa\s*(?:[a-z ]{0,14}\s+)?(?:10|[1-9](?:[.,]5)?)\s*[-(.[ ]*\s*(oc|mk|st|of|pd|mc|qualifier)\b/.exec(n);
     return m ? m[1] : /\bqualifier\b/.test(n) ? 'qualifier' : null;
   }
+  // F-001 (iPhone 16.12.): DPBP bezeichnet die Art, auch bei verschiedenen Drucken.
+  // Japanische D&P-Ausgaben ohne eigene Kartenliste. DP4 allein trennt die beiden Teilsets nicht.
+  const DP_PRINTS = [
+    [1, /\bdiamond collection\b/], [1, /\bpearl collection\b/],
+    [2, /\bsecret of the lakes?\b/], [3, /\bshining darkness\b/],
+    [4, /\bmoonlit pursuit\b/], [4, /\bdawn dash\b/],
+    [5, /\bcry (?:from )?(?:the )?mysterious\b/], [5, /\btemple of anger\b/],
+    [6, /\bintense fight in (?:the )?destroyed sky\b/],
+    [null, /\bregigigas half deck\b/], [null, /\bheatran half deck\b/],
+  ];
+  function dpPrint(n) {
+    const text = n.replace(/[-\s]+/g, ' ');
+    const prints = DP_PRINTS.filter(([, re]) => re.test(text));
+    const codes = new Set([...text.matchAll(/\bdp ?0?([1-6])\b/g)].map(m => +m[1]));
+    if (!prints.length && !codes.size) return null;
+    const [code, re] = prints[0] || [];
+    if (prints.length > 1 || codes.size > 1 || (code && codes.size && !codes.has(code))) return { conflict: true };
+    if (code !== null && /\b(?:half deck|starter deck|vs\.? deck)\b/.test(text)) return { conflict: true };
+    if (/\b(?:cp\s*\d|20th anniversary|(?:sv|sm|xy|bw|s|m)\d)|\d\s*\/\s*[a-z]{1,3} ?p\b/.test(text) || slashDens(n).length) return { conflict: true };
+    return { print: re, code: code || [...codes][0], name: re?.exec(text)[0] };
+  }
+  // Nur im DP-Kontext auch lose Nummern lesen. Level, KP, Population, Jahre und Noten auslassen.
+  function dpNumbers(n) {
+    const clean = n.replace(/\bdpbp(?=\d)/g, 'dpbp #').replace(/\b(?:pop(?:ulation)?|lv|level|hp|kp|cert)\b[. :#-]*\d+|\b\d+\s*(?:hp|kp)\b/g, ' ')
+      .replace(/\bdp[- ]?0?[1-6]\b/g, ' ');
+    const nums = cardNums(clean);
+    for (const m of clean.matchAll(/\b(\d{2,3})\b/g)) {
+      if (+m[1] > 10 || m[1].startsWith('0')) nums.add(normId(m[1]));
+    }
+    return nums;
+  }
+  function dpFilter(p) {
+    const own = dpPrint(p.n);
+    if (!own) return null;
+    if (own.conflict) return () => false;
+    const nums = dpNumbers(p.n);
+    const years = new Set(p.n.match(/\b(?:19|20)\d{2}\b/g) || []);
+    const variants = [/\blv[. -]*x\b|\blevel[. -]*x\b/, /\bnon[- ]?holo\b/, /\b(?:ex|gx|v|vmax|vstar|break|prime)\b/];
+    return q => {
+      const sale = dpPrint(q.n);
+      if (!sale || sale.conflict || nums.size > 1) return false;
+      if (own.print && sale.print !== own.print) return false;
+      if (own.code && sale.code !== own.code && (!own.print || sale.code)) return false;
+      const other = dpNumbers(q.n);
+      if (other.size > 1 || (nums.size && [...other].some(x => !nums.has(x)))) return false;
+      if (years.size && (q.n.match(/\b(?:19|20)\d{2}\b/g) || []).some(y => !years.has(y))) return false;
+      return !variants.some(re => re.test(p.n) !== re.test(q.n));
+    };
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -1446,11 +1503,13 @@ const GM = (() => {
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
+    const samePrint = noCat && dpFilter(p);
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     return function (title) {
       const q = parse(title, { game: p.game });
       if (q.langConflict || p.langConflict) return false;
+      if (samePrint && !samePrint(q)) return false;
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed || q.fake) return false;
       // beschädigter Slab (Chrome-Test 14.12.: „Cracked Slab“ zählte mit)
       if (CRACK_RE.test(q.n) !== CRACK_RE.test(p.n)) return false;
@@ -1870,7 +1929,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.26';
+  const VERSION = 'v1.4.27';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

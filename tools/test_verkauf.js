@@ -13,6 +13,71 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // F-001 (iPhone, 16.12.2026) Gekürzte Verkaufstitel aus der Meldung mit Testangaben ergänzt.
+  // Eine DPBP-Nummer gehört zur Pokémon-Art. Selbst #181 kann auf unterschiedlichen Drucken stehen.
+  ['MEWTWO-HOLO MOONLIT 1ST ED. POKEMON JP D&P MOONLIT PURSUIT 2007 181 PSA 10', 'pokemon', [
+    ['MEWTWO-HOLO MOONLIT 1ST ED. POKEMON JP D&P MOONLIT PURSUIT 2007 181 PSA 10', true],
+    ['Mewtwo Mewtu 049/087 PSA 10 Holo CP6 1st Edition Pokémon JP', false],
+    ['Pokemon Card Mewtwo 049/087 Holo 20th Anniversary 1st Ed 2016 JPN PSA 10', false],
+    ['Pokémon TCG Mewtwo LV.X Holo Japanisch Heatran vs Regigigas 1st Ed PSA 10', false],
+    ['Mewtwo | DP5 | PSA 10 | JPN Diamond & Pearl Regigigas Half Deck 1st Edition', false],
+    ['Mewtwo Holo DPBP#181 Regigigas Half Deck JPN 1st Edition PSA 10', false],
+    ['Mewtu #181 2007 Japanisch PSA 10 1. Auflage', false],
+    ['Mewtwo DP4 Dawn Dash #181 1st Edition JPN PSA 10', false],
+    ['Mewtwo CP6 Moonlit Pursuit #181 1st Edition JPN PSA 10', false],
+    ['Mewtwo DP5 Moonlit Pursuit 181 1st Edition JPN PSA 10', false],
+    ['Mewtwo JP Moonlit Pursuit Regigigas Half Deck #181 1st Edition PSA 10', false],
+    ['Mewtwo 1st Edition JP 2008 Moonlit Pursuit #181 PSA 10', false],
+    ['Mewtwo 1st Edition JP Moonlit Pursuit #180 PSA 10', false],
+    ['Mewtwo 1st Edition JP Moonlit Pursuit 182 PSA 10', false],
+    ['Mewtwo 1st Edition JP Moonlit Pursuit 049/087 PSA 10', false],
+    ['Mewtwo 1st Edition JP Moonlit Pursuit #181 #182 PSA 10', false],
+    ['Mewtwo LV.X JP Moonlit Pursuit #181 1st Ed PSA 10', false],
+    ['Mewtwo LV X JP Moonlit Pursuit #181 1st Ed PSA 10', false],
+    ['Mewtwo EX JP Moonlit Pursuit #181 1st Ed PSA 10', false],
+    ['Mewtwo Non-Holo JP Moonlit Pursuit 1st Ed PSA 10', false],
+    ['Mewtwo 1st Ed JP PSA 10', false],
+    ['Pikachu JP Moonlit Pursuit 1st Ed #181 PSA 10', false],
+    ['Mewtwo JP Moonlit Pursuit Unlimited #181 PSA 10', false],
+    ['Mewtwo JP Moonlit Pursuit Reverse 1st Ed #181 PSA 10', false],
+    ['Mewtwo JP Moonlit Pursuit 1st Ed #181 PSA 9', false],
+    ['Mewtwo Holo 1st Edition Japanese DP4 Moonlit Pursuit #181 PSA 10', true],
+    ['2007 Pokemon JPN D&P Moonlit Pursuit 1st Ed. Mewtwo-Holo DPBP#181 PSA 10', true],
+    ['Mewtu 1. Auflage Japanisch Moonlit-Pursuit PSA10', true],
+    ['PSA 10 Mewtwo Lv.51 2007 Moonlit Pursuit 1st Edition JPN Pop 123', true],
+    ['PSA 10 Mewtwo 90 HP Moonlit Pursuit 1st Ed. JP POP 42 #181', true],
+    ['Mewtwo #181 1st Edition Moonlit Pursuit JPN PSA 10 Cert 12345678', true],
+  ]],
+  ['2008 Pokemon 1st Edition Giratina Holo Cry Mysterious #526 PSA 10 pop 75', 'pokemon', [
+    ['Giratina JP 1st Ed Cry from the Mysterious #526 PSA 10', true],
+    ['Giratina JP 1st Ed Temple of Anger #526 PSA 10', false],
+    ['Giratina JP 1st Ed DP4 #526 PSA 10', false],
+    ['Giratina JP 1st Ed Cry Mysterious 527 PSA 10', false],
+  ]],
+  ['Pokemon Pikachu Japanese DP1 Diamond Collection 025 PSA 9', 'pokemon', [
+    ['Pikachu JPN Diamond Collection DPBP#025 PSA 9', true],
+    ['Pikachu JPN Pearl Collection DPBP#025 PSA 9', false],
+    ['Pikachu JPN Diamond Collection #26 PSA 9', false],
+  ]],
+  ['Mewtwo LV.X Japanese DP5 Regigigas Half Deck #181 PSA 10', 'pokemon', [
+    ['Mewtwo Lv X JP Regigigas Half Deck DPBP#181 PSA 10', true],
+    ['Mewtwo JP Regigigas Half Deck #181 PSA 10', false],
+    ['Mewtwo LV.X JP Moonlit Pursuit #181 PSA 10', false],
+    ['Mewtwo LV.X JPN DP5 #181 PSA 10', false],
+  ]],
+  ['Pokemon Mewtwo Japanese DP4 #181 PSA 10', 'pokemon', [
+    ['Mewtwo Japanese DP5 #181 PSA 10', false],
+    ['Mewtwo JP CP6 PSA 10', false],
+    ['Mewtwo JP DP4 #181 LV.X PSA 10', false],
+    ['Mewtwo JP DP4 182 PSA 10', false],
+    ['Mewtwo JP DP4 181 PSA 10', true],
+  ]],
+  ['Mewtwo Japanese Moonlit Pursuit DPBP181 PSA 10', 'pokemon', [
+    ['Mewtwo JP Moonlit Pursuit DPBP182 PSA 10', false],
+    ['Mewtwo JP Moonlit Pursuit DPBP#181 PSA 10', true],
+    ['Mewtwo JP Moonlit Pursuit 2007 PSA 10 Pop #21', true],
+    ['Mewtwo JP Moonlit Pursuit DPBP#181 181/SV-P PSA 10', false],
+  ]],
   // B-037 (16.12.2026) Für fehlende Autogramme und Patches nennt das Detailfenster eine andere Parallele oder Auflage.
   ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10 Auto",false],
@@ -1252,6 +1317,16 @@ for (const [titel, soll] of [
   const ist = E.certNo(titel);
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// F-001: Auch die Ersatznote und die Sprach-/Versionshinweise dürfen keinen anderen Druck durchlassen.
+{
+  const r = E.analyze('MEWTWO-HOLO MOONLIT 1ST ED. POKEMON JP D&P MOONLIT PURSUIT 2007 181 PSA 10', { pokemonDb: db });
+  const fremd = 'Mewtwo DP5 JPN Regigigas Half Deck 1st Ed PSA 10';
+  for (const opts of [{ anyGrade: true }, { anyLang: true }, { anyVariant: true }]) {
+    const test = E.soldFilter(r.p, r.pokemon, opts);
+    if (!test(fremd) && test(r.p.title) && r.queries[0].includes('moonlit pursuit')) ok++;
+    else { bad++; console.log('FALSCH Druck oder Suchtext', opts); }
+  }
 }
 // Codex-Test B-014 (16.12.): Der Konflikt muss bis zur Oberfläche erhalten bleiben.
 for (const [angabe, konflikt] of [['SV10 086/063', true], ['sv4a 086/063', true], ['SV9a 086/100', true], ['SV9a 086/063', false]]) {

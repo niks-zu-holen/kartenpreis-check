@@ -3,6 +3,12 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.27 (16.12.2026) · Japanische Diamond-&-Pearl-Drucke
+
+- F-001 aus einer iPhone-Meldung. Bei japanischen D&P-Karten ohne Katalogtreffer prüft der Verkaufsfilter die Ausgabe, auch bei gleicher DPBP-Nummer. Moonlit Pursuit, Regigigas Half Deck und CP6 werden getrennt.
+- Die Suche verwendet den erkannten Setnamen vollständig. Auch bei einer Ersatznote muss der Druck passen. Die strengere Prüfung kann Verkäufe mit unvollständigem Titel auslassen.
+- 54 neue Prüfungen, insgesamt 760 richtig und 0 falsch. Zwei Chrome-Testfälle zeigen den Unterschied mit und ohne passenden Verkauf.
+
 ## 1.4.26 (16.12.2026) · Verkaufsdetails, Preisverlauf und Quellenvergleich
 
 - Die letzten drei Befunde betreffen Gründe für abweichende Topps-Verkäufe, die ungerundete 10-%-Grenze und die Anzeige bereits gespeicherter Vergleiche. 1.4.21 bis 1.4.25 waren lokale Zwischenstände.

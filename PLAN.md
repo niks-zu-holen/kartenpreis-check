@@ -10,6 +10,8 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 
 - 16.12.2026 · v1.4.26 · Verkaufsdetails, Preisverlauf und Quellenvergleich (57 Befunde behoben).
 
+- 16.12.2026 · v1.4.27 · F-001, japanische D&P-Ausgaben ohne Katalogtreffer im Verkaufsvergleich trennen.
+
 ---
 
 ## Schritt 1: Datenquellen (geprüft am 13.12.2026) ✅
