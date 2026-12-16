@@ -470,3 +470,13 @@
 49,90 | Charizard 4/102 Base Set 1. Auflage
 # B-011 Soll: RAW = Standard
 49,90 | Charizard 4/102 Base Set Unlimited
+# B-012 Soll: RAW = Sonderdruck
+49,90 | Pokémon Snorlax SVP 051 Pokémon Center Logo
+# B-012 Soll: RAW = Sonderdruck
+49,90 | Pokémon Snorlax SVP 051 Pokemon Center Promo
+# B-012 Soll: RAW = Sonderdruck
+49,90 | Pokémon Snorlax SVP 051 Pokémon-Center-Logo
+# B-012 Soll: RAW = Sonderdruck
+49,90 | Pokémon Snorlax SVP 051 Pokémon Center Stamped
+# B-012 Soll: RAW = Standard
+49,90 | Pokémon Snorlax SVP 051

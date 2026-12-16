@@ -13,6 +13,14 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-012 (16.12.2026) Die Pokémon-Center-Promo ohne das Wort Stamp erhält den normalen Wert.
+  ["Pokémon Snorlax SVP 051 PSA 10", "pokemon", [
+    ["Pokémon Snorlax SVP 051 PSA 10 Pokémon Center Logo",false],
+    ["Pokémon Snorlax SVP 051 PSA 10 Pokemon Center Promo",false],
+    ["Pokémon Snorlax SVP 051 PSA 10 Pokemon-Center-Logo",false],
+    ["Pokémon Snorlax SVP 051 PSA 10 Stamped",false],
+    ["Snorlax SVP 051 PSA10",true],
+  ]],
   // B-011 (16.12.2026) Mit Bindestrich wird eine 1st Edition zum normalen RAW-Preis bewertet.
   ["Charizard 4/102 PSA 9", "pokemon", [
     ["Charizard 4/102 PSA 9 1st-Edition",false],
