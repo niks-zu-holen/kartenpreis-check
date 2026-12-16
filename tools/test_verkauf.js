@@ -18,6 +18,28 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-012 (17.12.): unvollständige Angaben von beiden Seiten prüfen.
+  ["Dark Gyarados 005/025 Japanese PSA 10", 'pokemon', [
+    ["Dark Garados 005/025 JP PSA 10",true],
+    ["Dark Gyarados 005/028 25th JP PSA 10",false],
+    ["Dark Gyarados 005/025 30th JP PSA 10",false],
+    ["Gyarados Mysterious Mountains JP 2002 28 PSA 10",false],
+    ["Gyarados 005/025 JP 2026 PSA 10",false],
+  ]],
+  ["Pokémon Dark Gyarados Holo 25th Anniversary #005 Japanisch PSA 10", 'pokemon', [
+    ["Dark Garados 005/025 JP PSA 10",true],
+    ["Dark Gyarados 005/028 25th JP PSA 10",false],
+    ["Dark Gyarados 005/025 30th JP PSA 10",false],
+    ["Gyarados Mysterious Mountains JP 2002 28 PSA 10",false],
+    ["Gyarados 005/025 JP 2026 PSA 10",false],
+  ]],
+  ["Dark Gyarados 005 S8a-P PSA 10", 'pokemon', [
+    ["Dark Garados 005/025 JP PSA 10",true],
+    ["Dark Gyarados 005/028 25th JP PSA 10",false],
+    ["Dark Gyarados 005/025 30th JP PSA 10",false],
+    ["Gyarados Mysterious Mountains JP 2002 28 PSA 10",false],
+    ["Gyarados 005/025 JP 2026 PSA 10",false],
+  ]],
   // F-011 (17.12.): Saisonende, Kartennummer und Seriennummer beschreiben eine Einzelkarte.
   ["2025-26 Topps Chrome Black #16 Stephen Curry Gold Mini Diamond #/50 PSA 9", 'topps', [
     ["Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini-Diamonds 13/50 PSA 9",true],
@@ -1708,6 +1730,23 @@ for (const [titel, soll] of [
   const ist = E.certNo(titel);
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// F-012: Kataloglücke beim japanischen Jubiläum. Ohne „Promo“ müssen Name und Nummer zusammenpassen.
+{
+  const ctx = { pokemonDb: db, hint: { game: 'pokemon' } };
+  const promo = E.analyze('Dark Gyarados 005 S8a-P PSA 10', ctx);
+  const checks = [
+    promo.pokemon?.set?.id === 'S8a-P' && promo.p.lang === 'ja',
+    ...['Dark Garados 005/025', 'Glurak 001/025', 'Karpador #010 25th', 'Mewtwo EX 022/025', 'Umbreon #012 25th']
+      .map(t => E.analyze(t + ' Japanese PSA 10', ctx).pokemon?.set?.id === 'S8a-P'),
+    ...['Umbreon 011/025 S8a-P', 'Pikachu 001/025 S8a-P', 'Glurak 001/025 S8a-P 2026']
+      .map(t => E.analyze(t + ' Japanese PSA 10', ctx).pokemon?.conflict),
+    E.analyze('Lugia 005/028 S8a JP PSA 10', ctx).pokemon?.set?.id === 'S8a',
+    E.analyze('Charizard 001/025 25th Korean PSA 10', ctx).pokemon?.set?.id !== 'S8a-P',
+  ];
+  for (const [i, pass] of checks.entries()) {
+    if (pass) ok++; else { bad++; console.log('FALSCH F-012', i); }
+  }
 }
 // F-008: Die Set-ID muss auch bei der Anzeige und bei den Ersatzvergleichen stimmen.
 {

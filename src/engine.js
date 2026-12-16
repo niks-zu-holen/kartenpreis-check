@@ -558,16 +558,24 @@
 
     // F-008 (Chrome, 16.12.): S8a-P ist ein eigener Promodruck. Das Wort „s8a“ allein
     // würde sonst beim Hauptset /028 landen. Keine künstliche TCGdex-ID erzeugen.
-    if (group === 'j' && isAnniversaryPack(n)) {
+    const packCode = PACK_CODE.test(n);
+    const packCandidate = group === 'j' && (anniversaryJP(n) || slashDens(n).includes(25));
+    if (packCandidate || (!group && packCode)) {
       const ids = jpTitleNumbers(n, true);
       const id = [...ids][0];
-      if (ids.size > 1 || (id && !(+id >= 1 && +id <= 25)) || slashDens(n).some(d => d !== 25) ||
-          JP_PROMO_RE.test(n) || [...jpCodes(n)].some(c => c !== 's8a')) return { ok: false, conflict: true };
-      if (!id) return { ok: false, reason: 'keine Kartennummer im Set erkannt' };
-      const pack = { id: 'S8a-P', g: 'j', en: 'Promo Card Pack 25th Anniversary Edition',
-        o: 25, t: 25, r: '2021-10-22', k: [], nws: [['promo', 'card', 'pack', '25th', 'anniversary', 'edition']], codeList: ['s8ap'] };
-      return emptySetMatch(p, db, [], new Set([pack]), okGroup, id.padStart(3, '0')) ||
-        { ok: false, reason: 'Kartenname fehlt' };
+      const species = p.species || speciesOf(n, db);
+      const expected = PACK_SPECIES[id];
+      const named = expected && species.some(names => names.includes(expected));
+      const packHint = isAnniversaryPack(n) || (named && !JP_PROMO_RE.test(n) &&
+        (slashDens(n).includes(25) || (!slashDens(n).length && !/\bs8a\b/.test(n))));
+      if (packHint) {
+        if (ids.size > 1 || (id && !(+id >= 1 && +id <= 25)) || slashDens(n).some(d => d !== 25) ||
+            (expected && species.length && !named) || wrongPackYear(n) || JP_PROMO_RE.test(n) ||
+            [...jpCodes(n)].some(c => c !== 's8a')) return { ok: false, conflict: true };
+        if (!id) return { ok: false, reason: 'keine Kartennummer im Set erkannt' };
+        return emptySetMatch(p, db, [], new Set([JP_PACK]), okGroup, id.padStart(3, '0')) ||
+          { ok: false, reason: 'Kartenname fehlt' };
+      }
     }
     // F-002: Ein eindeutiger japanischer Setname hat Vorrang vor zufälligen Treffern über „/070“.
     if (group === 'j' || (!group && p.firstEd && /\b20(?:0\d|1\d)\b/.test(n))) {
@@ -1428,6 +1436,14 @@
   // F-007 (eBay, 16.12.): Auch „2002 28 PSA 10“ muss zu Nummer und Set passen.
   const E_SERIES = /\b(?:mysterious mountains|wind from the sea|split earth|(?:the )?town on no map)\b/;
   const eSeriesName = n => E_SERIES.exec(n)?.[0].replace(/^the /, '');
+  // F-012: Nummern im Promo Card Pack (https://bulbapedia.bulbagarden.net/wiki/S8aP).
+  // Index 0 bleibt frei. Trainer und nicht eindeutig verknüpfte Namen nie aus der Nummer ableiten.
+  const PACK_SPECIES = [null, 'charizard', 'venusaur', 'blastoise', null, 'gyarados', null, 'pikachu',
+    'zapdos', 'cleffa', 'magikarp', 'groudon', 'umbreon', null, 'mew', 'gardevoir', 'claydol', 'luxray',
+    'garchomp', 'donphan', 'reshiram', 'zekrom', 'mewtwo', 'xerneas', 'rayquaza', null];
+  const JP_PACK = { id: 'S8a-P', g: 'j', en: 'Promo Card Pack 25th Anniversary Edition',
+    o: 25, t: 25, r: '2021-10-22', k: [], nws: [['promo', 'card', 'pack', '25th', 'anniversary', 'edition']], codeList: ['s8ap'] };
+  const wrongPackYear = n => /\b(?:30th|30\s*jahre|(?:19|20)(?!21\b)\d{2})\b/.test(n);
   const PACK_CODE = /\bs8a[- ]?p\b/;
   const anniversaryJP = n => /\b25th\b/.test(n) || PACK_CODE.test(n);
   const isAnniversaryPack = n => PACK_CODE.test(n) || (/\b25th\b/.test(n) &&
@@ -1439,7 +1455,7 @@
     if (match?.set?.id === 'S8a') return q => !isAnniversaryPack(q.n);
     if (!set && !pack && (match?.ok || p.lang !== 'ja' || !p.grading)) return null;
     const series = !set && eSeriesName(p.n);
-    const anniversary = !set && anniversaryJP(p.n) && !JP_PROMO_RE.test(p.n);
+    const anniversary = pack || (!set && anniversaryJP(p.n) && !JP_PROMO_RE.test(p.n));
     if (!set && !series && !anniversary && cardNums(p.n).size) return null;
     const nums = set ? new Set([normId(match.card.localId)]) : jpTitleNumbers(p.n, series || anniversary);
     if (!nums.size) return series || earlySets(p.n).length ? () => false : null;
@@ -1457,7 +1473,7 @@
         if (totals.length && dens.some(d => !totals.includes(d))) return false;
         if (series) return eSeriesName(q.n) === series;
         if (JP_PROMO_RE.test(q.n) || (/\bs8a\b/.test(q.n) && !PACK_CODE.test(q.n) && !dens.includes(25))) return false;
-        if (pack && (dens.some(d => d !== 25) || saleYears.some(y => y !== '2021') || [...jpCodes(q.n)].some(c => c !== 's8a'))) return false;
+        if (pack && (dens.some(d => d !== 25) || wrongPackYear(q.n) || [...jpCodes(q.n)].some(c => c !== 's8a'))) return false;
         return anniversaryJP(q.n) || dens.includes(25);
       }
       if (!set) return true;
