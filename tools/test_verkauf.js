@@ -13,6 +13,23 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-027 (16.12.2026) Beschädigte Slabs und intakte Slabs werden vermischt.
+  ["Charizard ex 199/165 PSA 9", "pokemon", [
+    ["Charizard ex 199/165 PSA 9 Sprung im Case",false],
+    ["Charizard ex 199/165 PSA 9 Slab mit Riss",false],
+    ["Charizard ex 199/165 PSA 9 case with crack",false],
+    ["Charizard ex 199/165 PSA 9 cracked slab",false],
+    ["Charizard ex 199/165 PSA 9 Slab cracked",false],
+    ["Charizard ex 199/165 PSA 9 damaged case",false],
+    ["Charizard ex 199/165 PSA 9",true],
+    ["Charizard ex 199/165 PSA 9 with case",true],
+  ]],
+  // B-027 (16.12.2026) Beschädigte Slabs und intakte Slabs werden vermischt.
+  ["Charizard ex 199/165 PSA 9 cracked Slab", "pokemon", [
+    ["Charizard ex 199/165 PSA 9",false],
+    ["Charizard ex 199/165 PSA 9 Mint",false],
+    ["Charizard ex 199/165 PSA 9 English",false],
+  ]],
   // B-026 (16.12.2026) PSA-Noten mit Qualifier fließen in reguläre Verkäufe ein.
   ["Charizard ex 199/165 PSA 9", "pokemon", [
     ["Charizard ex 199/165 PSA 9 OC",false],
