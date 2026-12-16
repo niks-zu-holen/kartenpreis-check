@@ -13,6 +13,13 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-021 (16.12.2026) Farben und Autogrammhinweise werden zum Nachnamen des Spielers.
+  ["Topps Chrome Jude Bellingham #22 Signed PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Auto",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Autograph",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Signed",true],
+  ]],
   // B-056 (16.12.2026) Nachnamen wie Villa und Bronze verschwinden als Vereinswort oder Farbe.
   ["Topps Chrome David Villa #9 PSA 10", "topps", [
     ["Topps Chrome David Villa #9 PSA 10",true],
