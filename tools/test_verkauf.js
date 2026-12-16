@@ -13,6 +13,35 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-033 (16.12.2026) Trennzeichen verschieben Verkäufe in die falsche Versionsklasse.
+  ["One Piece Nami OP01-016 PSA 10", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10 Pre Release",false],
+    ["One Piece Nami OP01-016 PSA 10 Treasure-Rare",false],
+    ["One Piece Nami OP01-016 PSA 10 Treasure-Cup",false],
+    ["One Piece Nami OP01-016 PSA 10",true],
+  ]],
+  // B-033 (16.12.2026) Trennzeichen verschieben Verkäufe in die falsche Versionsklasse.
+  ["One Piece Nami OP01-016 PSA 10 Manga", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10 Red-Manga",false],
+    ["One Piece Nami OP01-016 PSA 10 Red Manga",false],
+    ["One Piece Nami OP01-016 PSA 10 AA",false],
+    ["One Piece Nami OP01-016 PSA 10 SAA",true],
+    ["One Piece Nami OP01-016 PSA 10 Super Alt Art",true],
+    ["One Piece Nami OP01-016 PSA 10 Super-Alt-Art",true],
+    ["One Piece Nami OP01-016 PSA 10 Comic Parallel",true],
+  ]],
+  // B-033 (16.12.2026) Trennzeichen verschieben Verkäufe in die falsche Versionsklasse.
+  ["One Piece Nami OP01-016 PSA 10 Alt Art", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10 Super-Alt-Art",false],
+    ["One Piece Nami OP01-016 PSA 10 Manga",false],
+    ["One Piece Nami OP01-016 PSA 10 SP",false],
+    ["One Piece Nami OP01-016 PSA 10 Wanted",false],
+    ["One Piece Nami OP01-016 PSA 10 Alt",true],
+    ["One Piece Nami OP01-016 PSA 10 AA",true],
+    ["One Piece Nami OP01-016 PSA 10 (V.2)",true],
+    ["One Piece Nami OP01-016 PSA 10 Parallel",true],
+    ["One Piece Nami OP01-016 PSA 10 Alternate Art",true],
+  ]],
   // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
   ["One Piece Nami OP01-016 PSA 10 Treasure Campaign", "onepiece", [
     ["One Piece Nami OP01-016 PSA 10",false],

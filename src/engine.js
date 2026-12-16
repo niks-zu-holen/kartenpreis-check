@@ -271,9 +271,12 @@
   }
 
   function parse(title, hint) {
-    const n = norm(title);
+    const raw = norm(title);
     const w = words(title);
-    const game = detectGame(n, hint && hint.game);
+    const game = detectGame(raw, hint && hint.game);
+    // Codex-Test B-033 (16.12.): „Super-Alt-Art“, „Treasure-Cup“ und „Pre Release“.
+    const n = game === 'onepiece' ? raw.replace(/\b(pre)[- ]+release\b/g, 'prerelease')
+      .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
     const grading = parseGrading(w, n);
     const p = {
       title, n, w, game,
