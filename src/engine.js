@@ -1075,7 +1075,7 @@
     ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
   const TOPPS_INSERTS = [['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
     ['say cheese', /\bsay\s*cheese\b/], ['ucl feeling', /\bucl\s*feeling\b/], ['beast mode', /\bbeast\s*mode\b/], ['goalazo', /\bgoalazo\b/],
-    ['members only', /\bmembers\s*only\b/], ['moon ballers', /\bmoon\s*ballers?\b/], ['die cut', /\bdie-?\s?cut\b|\bdiecut\b/],
+    ['members only', /\bmembers[-\s]*only\b/], ['moon ballers', /\bmoon\s*ballers?\b/], ['die cut', /\bdie-?\s?cut\b|\bdiecut\b/],
     ['future stars', /\bfuture\s*stars?\b/], ['national debut', /\bnational\s*debut\b/], ['shadow etch', /\bshadow\s*etch\b/],
     ['starball', /\bstar-?\s?ball\b/], ['prodigy', /\bprodig(?:y|ies)\b/], ['first xi', /\bfirst\s*xi\b/], ['behind the lens', /\bbehind\s*the\s*lens\b/],
     ['ultimate stage', /\bultimate\s*stage\b/], ['bonafide ballers', /\bbonafide\b/], ['progression', /\bprogression\b/], ['facing forward', /\bfacing\s*forward\b/], ['last dance', /\blast\s*dance\b/]];
@@ -1098,7 +1098,7 @@
     return out.size === 1 ? [...out][0] : null;
   }
   const COLOR_DE = { rot: 'red', grun: 'green', gruen: 'green', blau: 'blue', lila: 'purple', violett: 'purple', schwarz: 'black', silber: 'silver', gelb: 'yellow', weiss: 'white' };
-  const TEXTURES = ['wave', 'raywave', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
+  const TEXTURES = ['wave', 'raywave', 'mini diamonds', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   // Vereins-Sets („Topps Chrome FC Bayern München“): Verein für die Such-Links zu anderen Preisquellen (nur ohne Liga im Titel)
   const TOPPS_TEAMS = [['Bayern', /\bbayern\b|\bfcb\b/], ['Dortmund', /\bdortmund\b|\bbvb\b/], ['Real Madrid', /\breal\s*madrid\b/],
@@ -1115,7 +1115,9 @@
     let started = false;
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
-    const nameTitle = String(p.title).replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ');
+    // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
+    const nameTitle = String(p.title).replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
+      .replace(/\b(?:mini[-\s]*diamonds?|ray[-\s]*wave|members[-\s]*only)\b/gi, ' ');
     for (let raw of nameTitle.split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
       if (raw === '-' && player.length === 1) continue; // Getrennte Nachname - Vorname-Schreibweise
       if (/^[A-ZÀ-Þ][A-Za-zÀ-ÿ]{3,}RC$/.test(raw)) raw = raw.slice(0, -2); // „BELLINGHAMRC“ (Chrome-Test 14.12.)
@@ -1155,7 +1157,8 @@
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
     // Codex-Test B-036 (16.12.): „Super Fractor“ und „Case-Hit“ sind keine Basisdrucke.
-    const pn = p.n.replace(/\b(x|super)[-\s]+fractor\b/g, '$1fractor').replace(/\bcase-hit\b/g, 'case hit').replace(/\btoppsnow\b/g, 'topps now');
+    const pn = p.n.replace(/\b(x|super)[-\s]+fractor\b/g, '$1fractor').replace(/\bcase-hit\b/g, 'case hit').replace(/\btoppsnow\b/g, 'topps now')
+      .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
     const serial = toppsSerial(pn);
@@ -1700,6 +1703,8 @@
         // Auflage: muss gleich sein. Nennt das Angebot eine Farbe, aber keine Auflage („AUTO-GREEN“, iPhone 15.12.), zählt dieselbe
         // Farbe auch mit Auflage (Gold ist meist /50); die Mehrheitsprüfung wirft abweichende Auflagen dann heraus
         if (tp.serial ? tp.serial !== qt.serial : qt.serial && !tp.colors.size) return false;
+        // F-010: Members Only ist auch mit derselben Kartennummer ein eigener Druck.
+        if (tp.inserts.has('members only') !== qt.inserts.has('members only')) return false;
         if (tp.auto !== qt.auto) return false;
         if (tp.variation !== qt.variation || tp.relic !== qt.relic) return false;
         if (tp.parallelWord && !tp.refractor && !tp.colors.size && !tp.textures.size) { // nur „Parallel“: irgendeine Parallele

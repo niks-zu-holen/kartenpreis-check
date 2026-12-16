@@ -18,6 +18,39 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-010: Kontrolltitel aus dem Basketball statt aus dem Fußball.
+  ['2025-26 Topps Chrome Black #16 Stephen Curry Gold Mini Diamond #/50 PSA 9', 'topps', [
+    ['Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini-Diamonds 3/50 PSA 9', true],
+    ['Topps Chrome Black Stephen Curry 2025-26 #16 Gold 3/50 PSA 9', false],
+    ['Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini Diamond 3/50 PSA 10', false],
+  ]],
+  // F-010: aus den Topps-Titeln abgeleitete Gegenproben mit identischer Nummer.
+  ["Topps Stadium Club Chrome Lennart Karl Members Only #18 Green /99", 'topps', [
+    ["Lennart Karl Topps Stadium Club Chrome #18 Green 83/99 Members Only",true],
+    ["Lennart Karl Topps Stadium Club Chrome #18 Green 83/99",false],
+    ["Lennart Karl Topps Stadium Club Chrome #18 Green 20/99 Members-Only",true],
+  ]],
+  ["Topps Stadium Club Chrome Lennart Karl #18 Green /99", 'topps', [
+    ["Lennart Karl Topps Stadium Club Chrome #18 Green 12/99 Members Only",false],
+    ["Lennart Karl Topps Stadium Club Chrome #18 Green 12/99",true],
+  ]],
+  ["Topps Stadium Club Chrome Lamine Yamal #27 RayWave PSA 10", 'topps', [
+    ["Topps Stadium Club Chrome Lamine Yamal #27 Ray Wave PSA 10",true],
+    ["Topps Stadium Club Chrome Lamine Yamal #27 Wave PSA 10",false],
+    ["Topps Stadium Club Chrome Lamine Yamal #27 Ray-Wave PSA 10",true],
+  ]],
+  ["Topps Stadium Club Chrome Mini-Diamonds Jude Bellingham #7 /399", 'topps', [
+    ["Topps Stadium Club Chrome Jude Bellingham #7 Mini Diamonds 91/399",true],
+    ["Topps Stadium Club Chrome Jude Bellingham #7 91/399",false],
+    ["Topps Stadium Club Chrome Jobe Bellingham #7 Mini Diamonds 91/399",false],
+  ]],
+  // Kontrollierte Abwandlungen, keine Aussage über die Verfügbarkeit jeder Kombination.
+  ...kreuzvergleich('topps', ['Base', 'Refractor', 'RayWave', 'Wave', 'Mini Diamonds', 'Members Only', 'Auto', 'Relic', 'Image Variation'].map(v =>
+    'Topps Stadium Club Chrome Lionel Messi #17 ' + v + ' PSA 10')),
+  ...kreuzvergleich('onepiece', ['SEC', 'Alt Art', 'Manga', 'Wanted', 'SP', 'PRB01', 'PRB01 Alt Art'].map(v =>
+    'One Piece Portgas D Ace OP13-119 ' + v + ' EN PSA 10')),
+  ...kreuzvergleich('pokemon', ['Holo', 'Reverse Holo', 'Master Ball Mirror', 'Poke Ball Mirror', 'Stamped'].map(v =>
+    'Pikachu 025/165 SV2a Japanese ' + v + ' PSA 10')),
   // F-009: Echte Kurzschreibweise aus Chrome, Jahrgänge zur Gegenprobe verändert.
   ["One Piece Card Japanese - Luffy One Piece Day '24 #OP07-109 - PSA 10 GEM MINT", 'onepiece', [
     ["Luffy OP07-109 One Piece Day 2024 JP PSA10", true],
