@@ -259,6 +259,8 @@
   function parseCondition(n) {
     // Codex-Test B-006 (16.12.): 330 HP und HP: 330 sind aufgedruckte Werte.
     n = n.replace(/\/\s*\d{2,3}\b/g, ' # ').replace(/\b(?:\d{2,3}\s*hp|hp\s*:?\s*\d{2,3})\b/g, ' ');
+    // Codex-Test B-007 (16.12.): „ohne Knick“ ist keine Beschädigung.
+    n = n.replace(/\b(?:ohne|kein\w*|nicht|no|without|not)\s+(?:knick\w*|crease\w*|damag\w*|beschadig\w*|wasserschaden)\b/g, ' ');
     for (const [c, re] of COND) if (re.test(n)) return c; // schlechtester genannter Zustand gewinnt
     return null;
   }
