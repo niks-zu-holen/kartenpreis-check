@@ -13,6 +13,21 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-002 (16.12.2026) Sprachangaben wie japonais oder Spanish bleiben leer und können in englischen Vergleichen landen.
+  ["Charizard ex 199/165 PSA 9", "pokemon", [
+    ["Charizard ex 199/165 PSA 9 ES",false],
+    ["Charizard ex 199/165 PSA 9 Spanish",false],
+    ["Charizard ex 199/165 PSA 9 japonais",false],
+    ["Charizard ex 199/165 PSA 9 IT",false],
+    ["Charizard ex 199/165 PSA 9 日本語",false],
+    ["Charizard ex 199/165 PSA 9 FR",false],
+    ["Charizard ex 199/165 PSA 9 JP",false],
+    ["Charizard ex 199/165 PSA 9 DE",false],
+    ["Charizard ex 199/165 PSA 9 KR",false],
+    ["Charizard ex 199/165 PSA 9 CN",false],
+    ["Charizard ex 199/165 PSA 9",true],
+    ["Charizard ex 199/165 PSA 9 EN",true],
+  ]],
   // Chrome-Stichprobe 15.12. (v1.3.0): „Pop 14“ (PSA-Population) ist keine Kartennummer; „#6“ ist eine andere Karte
   ['Pokémon Crobat 14/95 HG & SS League Promo English Crosshatch Holo PSA 10 POP 103', 'pokemon', [
     ['Pop 14 - PSA 10 Crobat #6 Pokemon Sun & Moon Base Set - Holo', false],

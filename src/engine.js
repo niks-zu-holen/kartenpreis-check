@@ -81,13 +81,15 @@
     return nm ? `${sm[1].toUpperCase()}${sm[2]}-${nm[1]}` : null;
   }
 
+  // Codex-Test B-002 (16.12.): Sprachname im fremdsprachigen Titel und großgeschriebene Kürzel.
   const LANGS = [
-    ['ja', /\b(japanisch\w*|japanese|japan|jap|jpn|jp)\b|\bjapa/],
+    ['ja', /\b(japanisch\w*|japanese|japan|jap|jpn|jp|japonaise?)\b|\bjapa|日本語/],
     ['zh', /\b(chinesisch\w*|chinese|s-?chinese|t-?chinese|cn|chn|simplified|traditional)\b/],
     ['ko', /\b(koreanisch\w*|korean|kor|kr)\b/],
     ['de', /\b(deutsch\w*|german|ger)\b|[(\[]de[)\]]/],
     ['en', /\b(englisch\w*|english|eng|en)\b|[(\[]en[)\]]/],
     ['fr', /\b(franzosisch\w*|french|francais|fr)\b/],
+    ['es', /\b(spanisch\w*|spanish|espanol\w*)\b/],
     ['it', /\b(italienisch\w*|italian|italiano|ita)\b/],
   ];
   function detectLang(n) {
@@ -262,7 +264,7 @@
     const grading = parseGrading(w, n);
     const p = {
       title, n, w, game,
-      lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
+      lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
       sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
       fake: FAKE_RE.test(n),
@@ -468,7 +470,7 @@
   function matchPokemon(p, db) {
     const n = p.n, w = p.w, wset = new Set(w);
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
-    if (p.lang === 'zh' || p.lang === 'ko') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
+    if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
 
     // Zahl, die selbst der Set-Name ist („Mew 151“, „Evoli … 151“), ist keine Kartennummer (Chrome-Test 14.12.: „Evoli Reverse

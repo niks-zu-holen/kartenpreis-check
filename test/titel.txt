@@ -326,3 +326,23 @@
 159,99 | UCC Summer Signings 2026/27
 25,00 | Glurak V Tin Promo SWSH050 Deutsch
 120,00 | Topps Summer Signings 2024 Harry Kane Auto /25
+# B-002 Soll: Sprache = ja
+49,90 | Charizard ex 199/165 japonais
+# B-002 Soll: Sprache = ja
+49,90 | Charizard ex 199/165 日本語
+# B-002 Soll: Sprache = ja
+49,90 | Charizard ex 199/165 japonaise
+# B-002 Soll: Sprache = ja
+49,90 | Charizard ex 199/165 JP
+# B-002 Soll: Sprache = es
+49,90 | Charizard ex 199/165 Spanish
+# B-002 Soll: Sprache = es
+49,90 | Charizard ex 199/165 Español
+# B-002 Soll: Sprache = es
+49,90 | Charizard ex 199/165 Spanisch
+# B-002 Soll: Sprache = es
+49,90 | Charizard ex 199/165 ES
+# B-002 Soll: Sprache = it
+49,90 | Charizard ex 199/165 IT
+# B-002 Soll: Sprache = it
+49,90 | Charizard ex 199/165 italiano
