@@ -357,7 +357,8 @@
       if (d) date = d[1];
       else { const u = /Sold\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(all); if (u && EN_MON[u[1].toLowerCase()]) date = `${+u[2]}. ${EN_MON[u[1].toLowerCase()]} ${u[3]}`; }
       const a = li.querySelector('a[href*="/itm/"]');
-      items.push({ title, price: price.value, orig, date, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough') || /best offer accepted/i.test(all),
+      // Codex-Test B-039 (16.12.): Der tatsächliche Preis kann auch ohne Streichung verborgen sein.
+      items.push({ title, price: price.value, orig, date, offer: !!li.querySelector('s, .STRIKETHROUGH, .strikethrough') || /best offer accepted|preisvorschlag\s+(?:wurde\s+)?(?:akzeptiert|angenommen)|mit\s+preisvorschlag\s+verkauft/i.test(all),
         url: a ? new URL(a.getAttribute('href'), rates ? 'https://www.ebay.com' : 'https://www.ebay.de').href.split('?')[0] : null }); // Links gelten auch auf Kleinanzeigen
     }
     return items;
