@@ -394,3 +394,13 @@
 49,90 | Charizard ex 199/165 NM/EX
 # B-005 Soll: Zustand = PO
 49,90 | Charizard ex 199/165 Damaged
+# B-006 Soll: Zustand = NM
+49,90 | Charizard ex 199/165 NM 330 HP
+# B-006 Soll: Zustand = NM
+49,90 | Charizard ex 199/165 HP 330 Near Mint
+# B-006 Soll: Zustand = NM
+49,90 | Charizard ex 199/165 330HP NM
+# B-006 Soll: Zustand = NM
+49,90 | Charizard ex 199/165 NM HP: 330
+# B-006 Soll: Zustand = PL
+49,90 | Charizard ex 199/165 HP
