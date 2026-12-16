@@ -520,3 +520,15 @@
 49,90 | One Piece Nefeltari Vivi OP13-012 The Dominance of God
 # B-016 Soll: Normalpreis = true
 49,90 | Charlotte Katakuri OP11-067 EN
+# B-017 Soll: Heimat-Parallelpreis = false
+49,90 | One Piece Nami OP01-016 Manga
+# B-017 Soll: Heimat-Parallelpreis = false
+49,90 | One Piece Nami OP01-016 Super Alternate Art
+# B-017 Soll: Heimat-Parallelpreis = false
+49,90 | One Piece Nami OP01-016 SAA
+# B-017 Soll: Heimat-Parallelpreis = false
+49,90 | One Piece Nami OP01-016 Comic Parallel
+# B-017 Soll: Heimat-Parallelpreis = false
+49,90 | One Piece Nami OP01-016 PRB01 Manga
+# B-017 Soll: Heimat-Parallelpreis = true
+49,90 | One Piece Nami OP01-016 AA

@@ -879,7 +879,8 @@
         const special = inHome.slice(2);
         if (special.length === 1) chosen = special[0];
         else if (special.length > 1) { rangeOnly = range(special); rangeLabel = 'Manga / Sonderversion'; }
-        else chosen = inHome[inHome.length - 1];
+        // Codex-Test B-017 (16.12.): Eine reguläre Parallelkarte belegt keinen Manga-Druck.
+        else return { ok: false, reason: 'Kein eigener Manga-Preis in dieser Ausgabe belegt' };
       } else if (v.alt) { if (inHome.length >= 2) chosen = inHome[1]; } // sonst: Spanne aller Drucke statt Normal-Preis
       else { chosen = inHome[0]; if (inHome.length > 1) unsure = 'version'; }
     }
