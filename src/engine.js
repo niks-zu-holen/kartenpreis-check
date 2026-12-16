@@ -551,7 +551,9 @@
     for (const num of new Set(loose)) {
       for (const h of codeHits) refs.push({ local: num, sets: h.sets.map(s => ({ s, base: 40 })), kind: 'kürzel+#' });
       if (nameSets.size) refs.push({ local: num, sets: [...nameSets].map(s => ({ s, base: 35 })), kind: 'setname+#' });
-      if (promoWord) for (const id of ['svp', 'mep', 'SV-P']) { const s = db.byId.get(id); if (s && okGroup(s)) refs.push({ local: num, sets: [{ s, base: 25 }], kind: 'promo?' }); }
+      // Codex-Test B-013 (16.12.): Bei WOTC keine modernen Promo-Reihen als Ersatz wählen.
+      const vintage = /\b(?:wotc|wizards(?: of the coast)?)\b/.test(n);
+      if (promoWord) for (const id of vintage ? ['basep'] : ['svp', 'mep', 'SV-P']) { const s = db.byId.get(id); if (s && okGroup(s)) refs.push({ local: num, sets: [{ s, base: 25 }], kind: 'promo?' }); }
     }
     // nackte Zahl + Set-Name („Glurak VSTAR 174 … Brilliant Stars“), nicht die Note hinter dem Grader
     if (nameSets.size) w.forEach((t, i) => {
