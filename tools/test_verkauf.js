@@ -13,6 +13,45 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // F-004 (Chrome 16.12.2026) Mega-EX-Verkäufe ohne Katalog mit Nummer und Nenner prüfen
+  ["PSA 10 Mega Gyarados EX 1ED 019/080 XY RR Pokemon Karten Japanisch 2015 019", "pokemon", [
+    ["GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10",false],
+    ["M Gyarados EX 019/080 1st Edition Pokemon Japanese PSA 10",true],
+    ["GYARADOS HOLO BANDIT RING-1ST ED. POKEMON JAP XY BANDIT RING 2015 021 PSA 10",false],
+    ["Leviator Garados 021 1st Ed PSA 10 Pokemon Bandit Ring Japanisch Gem Mint",false],
+    ["2015 Pokemon JPN XY Rage/Bkn Heavens #019 M Gyarados EX 1st Edition PSA 10",true],
+    ["M Garados EX Japanisch #19 1. Auflage PSA 10",true],
+    ["Gyarados Holo JP 019/080 1st Ed PSA 10",false],
+    ["Gyarados EX JP 019/080 1st Ed PSA 10",false],
+    ["M Gyarados EX 019/081 JP 1st Edition PSA 10",false],
+    ["Mega Gyarados EX JP 1st Edition PSA 10",false],
+    ["Mega Gyarados EX JP 1st Edition PSA 10 Pop 19",false],
+    ["M Gyarados EX JP 019 1st Ed PSA 10",true],
+  ]],
+  ["Mega Charizard EX JP 012/080 PSA 10", "pokemon", [
+    ["M Charizard EX JP 012/080 PSA 10",true],
+    ["Charizard EX JP 012/080 PSA 10",false],
+    ["M Charizard EX JP 012/081 PSA 10",false],
+    ["M Charizard EX JP #12 PSA 10",true],
+  ]],
+  ["Mega Blastoise EX JP 022/080 PSA 10", "pokemon", [
+    ["M Blastoise EX JP 022/080 PSA 10",true],
+    ["Blastoise EX JP 022/080 PSA 10",false],
+    ["M Blastoise EX JP 022/081 PSA 10",false],
+    ["M Blastoise EX JP #22 PSA 10",true],
+  ]],
+  ["Mega Rayquaza EX JP 070/080 PSA 10", "pokemon", [
+    ["M Rayquaza EX JP 070/080 PSA 10",true],
+    ["Rayquaza EX JP 070/080 PSA 10",false],
+    ["M Rayquaza EX JP 070/081 PSA 10",false],
+    ["M Rayquaza EX JP #70 PSA 10",true],
+  ]],
+  ["Mega Venusaur EX JP 011/080 PSA 10", "pokemon", [
+    ["M Venusaur EX JP 011/080 PSA 10",true],
+    ["Venusaur EX JP 011/080 PSA 10",false],
+    ["M Venusaur EX JP 011/081 PSA 10",false],
+    ["M Venusaur EX JP #11 PSA 10",true],
+  ]],
   // F-003 (Chrome 16.12.2026) Trainer bei Pokémon ohne Katalogtreffer unterscheiden
   ["PSA 10 1999 Pokémon TCG Gym 2 Japanisch Giovanni's Gyarados Holo #130", "pokemon", [
     ["MISTY'S GYARADOS HOLO POKEMON GYM #130 JP 1998 PSA 10",false],

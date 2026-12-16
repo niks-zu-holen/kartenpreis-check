@@ -1433,6 +1433,19 @@
   function gymOwner(n) {
     return gymOwners.findIndex(re => re.test(n));
   }
+  // F-004: Bei unaufgelösten Mega-EX-Drucken „M Gyarados“ und „Mega Gyarados“ gleich lesen.
+  function megaPrint(p) {
+    const names = new Set((p.species || []).flat());
+    const isMega = x => x.w.some((w, i) => (w === 'mega' || w === 'm') && names.has(x.w[i + 1]));
+    if (!isMega(p) || !p.w.includes('ex')) return null;
+    const nums = cardNums(p.n), dens = slashDens(p.n);
+    return q => {
+      if (!isMega(q) || !q.w.includes('ex')) return false;
+      if (!nums.size) return true;
+      const sale = jpTitleNumbers(q.n, true);
+      return sale.size === 1 && nums.has([...sale][0]) && (!dens.length || slashDens(q.n).every(d => dens.includes(d)));
+    };
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -1481,6 +1494,7 @@
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
+    const mega = noCat && megaPrint(p);
     const trainer = noCat ? gymOwner(p.n) : -1;
     const samePrint = p.game === 'pokemon' && ((noCat && dpFilter(p)) || earlyJpFilter(p, match));
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
@@ -1489,6 +1503,7 @@
       const q = parse(title, { game: p.game });
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
+      if (mega && !mega(q)) return false;
       if (noCat && trainer !== gymOwner(q.n)) return false;
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed || q.fake) return false;
       // beschädigter Slab (Chrome-Test 14.12.: „Cracked Slab“ zählte mit)
