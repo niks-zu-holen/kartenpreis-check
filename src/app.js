@@ -1113,20 +1113,22 @@
       const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
       const withFee = fee && !fee.range && offerVal != null && fee.value > offerVal; // Vinted: Preis mit Käuferschutz
       const shipVal = ship && !ship.range ? ship.value + impVal : freeShip ? impVal : null; // Versand + Einfuhrgebühren
-      const total = offerVal == null ? null : (withFee ? fee.value : offerVal) * (1 + vatRate) + (shipVal || 0);
+      // Codex-Test B-040 (16.12.): Der bekannte Teil bleibt auch bei offenem Versand fällig.
+      const fixedCosts = shipVal == null ? impVal : shipVal;
+      const total = offerVal == null ? null : (withFee ? fee.value : offerVal) * (1 + vatRate) + fixedCosts;
       const ok = total != null && total <= hi;
       const what = (withFee ? 'Preis mit Käuferschutz' : L.auction ? 'Aktuelles Gebot' : 'Angebot') + (shipVal != null ? ' + Versand' : ' (Versand nicht bekannt)') + (impVal || vatRate ? ' + Einfuhr' : '');
       // Höchstgebot bzw. Höchstpreis (Nutzer 14.12.): so viel darf man höchstens bieten/zahlen, damit Preis + Versand
       // (Vinted: + Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze bleibt
       const vinted = withFee && Math.abs(offerVal * 1.05 + 0.7 - fee.value) < 0.1;
-      const net = limit => { const v = limit - (shipVal || 0); return Math.max(0, withFee ? (vinted ? (v - 0.7) / 1.05 : v * offerVal / fee.value) : v / (1 + vatRate)); };
+      const net = limit => { const v = limit - fixedCosts; return Math.max(0, withFee ? (vinted ? (v - 0.7) / 1.05 : v * offerVal / fee.value) : v / (1 + vatRate)); };
       const maxHi = net(hi), maxLo = net(lo);
       const word = L.auction ? 'Gebot' : 'Preis';
       const showMax = true; // Nutzer 14.12.: max. Gebot bzw. Preis generell zeigen
       // unter 1 €: kein sinnvolles Gebot (Chrome-Test 14.12.: „max. Preis 0 €“ bei 0,26-€-Karten)
       const maxTxt = maxHi < 1 ? (shipVal && hi > 0 && hi <= shipVal ? 'lohnt nicht (Versand zu hoch)' : 'lohnt nicht')
         : `max.\u00a0${word}\u00a0${Math.floor(maxHi + 0.005).toLocaleString('de-DE')}\u00a0€${shipVal == null ? ' abzgl.\u00a0Versand' : ''}`;
-      const extra = [shipVal ? `${fmt(shipVal)} Versand${impVal ? ' inkl. Einfuhrgebühren' : ''}` : shipVal === 0 ? 'kostenlosem Versand' : null, withFee ? 'Käuferschutz' : null, vatRate ? `${Math.round(vatRate * 100)} % Einfuhrumsatzsteuer` : null].filter(Boolean);
+      const extra = [shipVal ? `${fmt(shipVal)} Versand${impVal ? ' inkl. Einfuhrgebühren' : ''}` : shipVal === 0 ? 'kostenlosem Versand' : impVal ? fmt(impVal) + ' Einfuhrgebühren' : null, withFee ? 'Käuferschutz' : null, vatRate ? `${Math.round(vatRate * 100)} % Einfuhrumsatzsteuer` : null].filter(Boolean);
       const over = L.auction && offerVal != null && offerVal > maxHi;
       return {
         total, ok, value,
