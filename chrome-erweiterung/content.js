@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.29 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.30 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.29
+// @version      1.4.30
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.29 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.30 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -656,6 +656,27 @@ const GM = (() => {
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
 
+    // F-008 (Chrome, 16.12.): S8a-P ist ein eigener Promodruck. Das Wort „s8a“ allein
+    // würde sonst beim Hauptset /028 landen. Keine künstliche TCGdex-ID erzeugen.
+    const packCode = PACK_CODE.test(n);
+    const packCandidate = group === 'j' && (anniversaryJP(n) || slashDens(n).includes(25));
+    if (packCandidate || (!group && packCode)) {
+      const ids = jpTitleNumbers(n, true);
+      const id = [...ids][0];
+      const species = p.species || speciesOf(n, db);
+      const expected = PACK_SPECIES[id];
+      const named = expected && species.some(names => names.includes(expected));
+      const packHint = isAnniversaryPack(n) || (named && !JP_PROMO_RE.test(n) &&
+        (slashDens(n).includes(25) || (!slashDens(n).length && !/\bs8a\b/.test(n))));
+      if (packHint) {
+        if (ids.size > 1 || (id && !(+id >= 1 && +id <= 25)) || slashDens(n).some(d => d !== 25) ||
+            (expected && species.length && !named) || wrongPackYear(n) || JP_PROMO_RE.test(n) ||
+            [...jpCodes(n)].some(c => c !== 's8a')) return { ok: false, conflict: true };
+        if (!id) return { ok: false, reason: 'keine Kartennummer im Set erkannt' };
+        return emptySetMatch(p, db, [], new Set([JP_PACK]), okGroup, id.padStart(3, '0')) ||
+          { ok: false, reason: 'Kartenname fehlt' };
+      }
+    }
     // F-002: Ein eindeutiger japanischer Setname hat Vorrang vor zufälligen Treffern über „/070“.
     if (group === 'j' || (!group && p.firstEd && /\b20(?:0\d|1\d)\b/.test(n))) {
       const ids = earlySets(n);
@@ -1162,7 +1183,7 @@ const GM = (() => {
     ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
   const TOPPS_INSERTS = [['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
     ['say cheese', /\bsay\s*cheese\b/], ['ucl feeling', /\bucl\s*feeling\b/], ['beast mode', /\bbeast\s*mode\b/], ['goalazo', /\bgoalazo\b/],
-    ['members only', /\bmembers\s*only\b/], ['moon ballers', /\bmoon\s*ballers?\b/], ['die cut', /\bdie-?\s?cut\b|\bdiecut\b/],
+    ['members only', /\bmembers[-\s]*only\b/], ['moon ballers', /\bmoon\s*ballers?\b/], ['die cut', /\bdie-?\s?cut\b|\bdiecut\b/],
     ['future stars', /\bfuture\s*stars?\b/], ['national debut', /\bnational\s*debut\b/], ['shadow etch', /\bshadow\s*etch\b/],
     ['starball', /\bstar-?\s?ball\b/], ['prodigy', /\bprodig(?:y|ies)\b/], ['first xi', /\bfirst\s*xi\b/], ['behind the lens', /\bbehind\s*the\s*lens\b/],
     ['ultimate stage', /\bultimate\s*stage\b/], ['bonafide ballers', /\bbonafide\b/], ['progression', /\bprogression\b/], ['facing forward', /\bfacing\s*forward\b/], ['last dance', /\blast\s*dance\b/]];
@@ -1185,7 +1206,7 @@ const GM = (() => {
     return out.size === 1 ? [...out][0] : null;
   }
   const COLOR_DE = { rot: 'red', grun: 'green', gruen: 'green', blau: 'blue', lila: 'purple', violett: 'purple', schwarz: 'black', silber: 'silver', gelb: 'yellow', weiss: 'white' };
-  const TEXTURES = ['wave', 'raywave', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
+  const TEXTURES = ['wave', 'raywave', 'mini diamonds', 'mojo', 'speckle', 'shimmer', 'prism', 'prizm', 'atomic', 'pulsar', 'lava', 'sparkle', 'ice', 'geometric', 'negative', 'foilboard', 'superfractor', 'xfractor', 'sepia', 'lazer', 'laser', 'disco', 'snakeskin'];
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   // Vereins-Sets („Topps Chrome FC Bayern München“): Verein für die Such-Links zu anderen Preisquellen (nur ohne Liga im Titel)
   const TOPPS_TEAMS = [['Bayern', /\bbayern\b|\bfcb\b/], ['Dortmund', /\bdortmund\b|\bbvb\b/], ['Real Madrid', /\breal\s*madrid\b/],
@@ -1202,7 +1223,9 @@ const GM = (() => {
     let started = false;
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
-    const nameTitle = String(p.title).replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ');
+    // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
+    const nameTitle = String(p.title).replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
+      .replace(/\b(?:mini[-\s]*diamonds?|ray[-\s]*wave|members[-\s]*only)\b/gi, ' ');
     for (let raw of nameTitle.split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
       if (raw === '-' && player.length === 1) continue; // Getrennte Nachname - Vorname-Schreibweise
       if (/^[A-ZÀ-Þ][A-Za-zÀ-ÿ]{3,}RC$/.test(raw)) raw = raw.slice(0, -2); // „BELLINGHAMRC“ (Chrome-Test 14.12.)
@@ -1242,7 +1265,8 @@ const GM = (() => {
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
     // Codex-Test B-036 (16.12.): „Super Fractor“ und „Case-Hit“ sind keine Basisdrucke.
-    const pn = p.n.replace(/\b(x|super)[-\s]+fractor\b/g, '$1fractor').replace(/\bcase-hit\b/g, 'case hit').replace(/\btoppsnow\b/g, 'topps now');
+    const pn = p.n.replace(/\b(x|super)[-\s]+fractor\b/g, '$1fractor').replace(/\bcase-hit\b/g, 'case hit').replace(/\btoppsnow\b/g, 'topps now')
+      .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
     const serial = toppsSerial(pn);
@@ -1311,9 +1335,10 @@ const GM = (() => {
     // F-001: Setname vor Füllwörtern und Auflagenzusätzen, damit „D&P“ die Suche nicht abschneidet.
     if (p.game === 'pokemon' && p.species?.length) {
       const print = dpPrint(p.n);
-      if (print?.name) {
+      const series = p.lang === 'ja' && eSeriesName(p.n);
+      if (series || print?.name) {
         const name = p.species[0].find(x => p.w.includes(x));
-        if (name) return [J([name, print.name, gradeTxt])];
+        if (name) return [J([name, series || print.name, gradeTxt])];
       }
     }
     // unbekannt: Titel ohne Füllwörter
@@ -1352,8 +1377,11 @@ const GM = (() => {
   // Codex-Test B-027 (16.12.): „Sprung im Case“ und „case with crack“.
   const CRACK_RE = /\b(?:sprung|riss|crack)\s+(?:im|in|am|in the)\s+(?:case|slab|holder|hulle)\b|\b(?:case|slab|holder|hulle)\s+(?:mit|with)\s+(?:a |einem )?(?:riss|sprung|crack)\b|\bcrack(?:ed)?\s*(?:slab|case|holder|hulle)\b|\b(?:slab|case|holder)\s*(?:is\s*)?crack(?:ed)?\b|\b(?:broken|damaged|beschadigt\w*|gebrochen\w*|gesprungen\w*|kaputt\w*)\s*(?:slab|case|holder|hulle)\b|\b(?:slab|case|hulle)\s*(?:beschadigt|gebrochen|gesprungen|kaputt)\w*/;
   // Turnier-/Preiskarten (Treasure Cup, Winner, Judge …) sind eigene Drucke mit eigenem Preis
+  // F-009 (Chrome, 16.12.): „OP Day '24“ und „One Piece Day 2024“ benennen dieselbe Veranstaltung.
+  const OP_DAY = /\b(?:one\s*piece|op)\s*day\b/;
+  const dayYear = n => /\b(?:one\s*piece|op)\s*day\s*[-']?\s*(?:20)?(2\d|3\d)\b/.exec(n)?.[1];
   const OP_PRIZE = [[/\btreasure\s*cup\b/, 'Treasure Cup', 'treasure cup'], [/\bwinner\b/, 'Winner', 'winner'], [/\bjudge\b/, 'Judge', 'judge'],
-    [/\bchampion(?:ship)?s?\b/, 'Championship', 'championship'], [/\bfinalist\b/, 'Finalist', 'finalist'], [/\bone\s*piece\s*day\b|\bop\s*day\b/, 'One Piece Day', 'one piece day']];
+    [/\bchampion(?:ship)?s?\b/, 'Championship', 'championship'], [/\bfinalist\b/, 'Finalist', 'finalist'], [OP_DAY, 'One Piece Day', 'one piece day']];
   // Jubiläumsdrucke („2nd Anniversary“) sind eigene Karten (Gesamttest 15.12.: Teach 2nd Anniversary OP09-081 PSA 10 bekam
   // ST-27-Verkäufe für 24–40 € dazu, nur als Ausreißer aussortiert)
   const OP_ANNIV = /\b\d+\s*(?:st|nd|rd|th)\s*ann(?:iv\w*|i)?\b|\banniversary\b|\bjubil\w*/; // auch „2nd Anni Set“ (Stichprobe 15.12.), „3rd Ann“ (iPhone 15.12.)
@@ -1386,10 +1414,12 @@ const GM = (() => {
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_RANK = /\btop\s?(4|8|16|32|64|128|256)\b/;
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, OP_RANK,
-    /\bcampaign\b/, /\bone\s*piece\s*day\b/]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
+    /\bcampaign\b/, OP_DAY]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
   // Codex-Test B-032 (16.12.): Auch das Angebot kann den Sonderdruck tragen.
   const rankOf = n => (OP_RANK.exec(n) || [])[1];
   function otherEvent(p, q) {
+    const py = dayYear(p), qy = dayYear(q);
+    if (py && qy && py !== qy) return true;
     const a = rankOf(p), b = rankOf(q);
     if (a !== b && (a && b || ![p, q].every(x => OP_PRIZE_ANY.test(x) || prizeKinds(x).length))) return true;
     return OP_LOOSE.some(re => re.test(p) !== re.test(q) && re !== OP_RANK);
@@ -1408,7 +1438,7 @@ const GM = (() => {
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
-      if (otherEvent(p.n, q.n)) out.push(/\bcampaign\b|\bone\s*piece\s*day\b/.test(q.n) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
+      if (otherEvent(p.n, q.n)) out.push((/\bcampaign\b/.test(q.n) || OP_DAY.test(q.n)) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
       const qf = opForeignCodes(q, own);
       if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);
@@ -1503,12 +1533,33 @@ const GM = (() => {
       return !variants.some(re => re.test(p.n) !== re.test(q.n));
     };
   }
+  // F-007 (eBay, 16.12.): Auch „2002 28 PSA 10“ muss zu Nummer und Set passen.
+  const E_SERIES = /\b(?:mysterious mountains|wind from the sea|split earth|(?:the )?town on no map)\b/;
+  const eSeriesName = n => E_SERIES.exec(n)?.[0].replace(/^the /, '');
+  // F-012: Nummern im Promo Card Pack (https://bulbapedia.bulbagarden.net/wiki/S8aP).
+  // Index 0 bleibt frei. Trainer und nicht eindeutig verknüpfte Namen nie aus der Nummer ableiten.
+  const PACK_SPECIES = [null, 'charizard', 'venusaur', 'blastoise', null, 'gyarados', null, 'pikachu',
+    'zapdos', 'cleffa', 'magikarp', 'groudon', 'umbreon', null, 'mew', 'gardevoir', 'claydol', 'luxray',
+    'garchomp', 'donphan', 'reshiram', 'zekrom', 'mewtwo', 'xerneas', 'rayquaza', null];
+  const JP_PACK = { id: 'S8a-P', g: 'j', en: 'Promo Card Pack 25th Anniversary Edition',
+    o: 25, t: 25, r: '2021-10-22', k: [], nws: [['promo', 'card', 'pack', '25th', 'anniversary', 'edition']], codeList: ['s8ap'] };
+  const wrongPackYear = n => /\b(?:30th|30\s*jahre|(?:19|20)(?!21\b)\d{2})\b/.test(n);
+  const PACK_CODE = /\bs8a[- ]?p\b/;
+  const anniversaryJP = n => /\b25th\b/.test(n) || PACK_CODE.test(n);
+  const isAnniversaryPack = n => PACK_CODE.test(n) || (/\b25th\b/.test(n) &&
+    (slashDens(n).includes(25) || (/\bpromo\b/.test(n) && !slashDens(n).length && !JP_PROMO_RE.test(n) && !/\bs8a\b/.test(n))));
   // F-002: Bei alten japanischen Sets ohne Kartenliste müssen Nummer und Ausgabe zusammenpassen.
   function earlyJpFilter(p, match) {
     const set = match?.noCatalog && JP_EARLY[match.set.id] ? match.set : null;
-    if (!set && (match?.ok || p.lang !== 'ja' || !p.grading || cardNums(p.n).size)) return null;
-    const nums = set ? new Set([normId(match.card.localId)]) : jpTitleNumbers(p.n, false);
-    if (!nums.size) return earlySets(p.n).length ? () => false : null;
+    const pack = match?.set?.id === 'S8a-P';
+    if (match?.set?.id === 'S8a') return q => !isAnniversaryPack(q.n);
+    if (!set && !pack && (match?.ok || p.lang !== 'ja' || !p.grading)) return null;
+    const series = !set && eSeriesName(p.n);
+    const anniversary = pack || (!set && anniversaryJP(p.n) && !JP_PROMO_RE.test(p.n));
+    if (!set && !series && !anniversary && cardNums(p.n).size) return null;
+    const nums = set ? new Set([normId(match.card.localId)]) : jpTitleNumbers(p.n, series || anniversary);
+    if (!nums.size) return series || earlySets(p.n).length ? () => false : null;
+    const totals = slashDens(p.n);
     const years = p.n.match(/\b(?:19|20)\d{2}\b/g) || [];
     const marks = [/\bnon[- ]?holo\b/, /\blv[. -]*x\b/, /\bex\b/, /\bgx\b/, /\bv(?:star|max)?\b/];
     return q => {
@@ -1517,6 +1568,14 @@ const GM = (() => {
       const saleYears = q.n.match(/\b(?:19|20)\d{2}\b/g) || [];
       if (years.length && saleYears.some(y => !years.includes(y))) return false;
       if (marks.some(re => re.test(p.n) !== re.test(q.n))) return false;
+      if (series || anniversary) {
+        const dens = slashDens(q.n);
+        if (totals.length && dens.some(d => !totals.includes(d))) return false;
+        if (series) return eSeriesName(q.n) === series;
+        if (JP_PROMO_RE.test(q.n) || (/\bs8a\b/.test(q.n) && !PACK_CODE.test(q.n) && !dens.includes(25))) return false;
+        if (pack && (dens.some(d => d !== 25) || wrongPackYear(q.n) || [...jpCodes(q.n)].some(c => c !== 's8a'))) return false;
+        return anniversaryJP(q.n) || dens.includes(25);
+      }
       if (!set) return true;
       const ids = earlySets(q.n);
       if (ids.some(id => id !== set.id) || [...jpCodes(q.n)].some(c => !set.id.toLowerCase().startsWith(c))) return false;
@@ -1650,7 +1709,8 @@ const GM = (() => {
           if (opNum && !qw.has(opNum) && !qw.has(String(+opNum))) return false;
         }
       }
-      if (lotNumbers(q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
+      // F-011 (17.12.): „2025-26 #16 Gold 13/50“ ist eine Karte. Nur bei Topps die Saison herausnehmen.
+      if (lotNumbers(tp ? noSeason(q.n) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
@@ -1688,7 +1748,7 @@ const GM = (() => {
         const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
         if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
       } else if (p.game === 'pokemon' && match && match.ok) {
-        if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n)) return false; // Nachdruck ≠ Original
+        if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original
         // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
         if (ns !== null && ns < 0.5) return false;
@@ -1760,6 +1820,8 @@ const GM = (() => {
         // Auflage: muss gleich sein. Nennt das Angebot eine Farbe, aber keine Auflage („AUTO-GREEN“, iPhone 15.12.), zählt dieselbe
         // Farbe auch mit Auflage (Gold ist meist /50); die Mehrheitsprüfung wirft abweichende Auflagen dann heraus
         if (tp.serial ? tp.serial !== qt.serial : qt.serial && !tp.colors.size) return false;
+        // F-010: Members Only ist auch mit derselben Kartennummer ein eigener Druck.
+        if (tp.inserts.has('members only') !== qt.inserts.has('members only')) return false;
         if (tp.auto !== qt.auto) return false;
         if (tp.variation !== qt.variation || tp.relic !== qt.relic) return false;
         if (tp.parallelWord && !tp.refractor && !tp.colors.size && !tp.textures.size) { // nur „Parallel“: irgendeine Parallele
@@ -1939,7 +2001,7 @@ const GM = (() => {
     if (p.game === 'pokemon' && !p.lang && p.firstEd && yr >= 2003 && yr <= 2021) { p.lang = 'ja'; p.langFromSet = true; }
     // Bei japanischen E-Series-Slabs mit unklarer Auflage erst die Artikeldetails prüfen.
     if (p.game === 'pokemon' && p.grading && p.lang === 'ja' && !p.firstEd &&
-        /\b(?:mysterious mountains|wind from the sea|split earth|the town on no map)\b/.test(p.n) &&
+        E_SERIES.test(p.n) &&
         ctx.override?.firstEd !== false && !/\b(?:unlimited|unlimitiert\w*)\b/.test(p.n)) {
       r.kind = 'editionMissing'; return r;
     }
@@ -2046,7 +2108,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.29';
+  const VERSION = 'v1.4.30';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

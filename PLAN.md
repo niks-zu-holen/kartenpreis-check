@@ -16,6 +16,8 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 
 - 16.12.2026 · v1.4.29 · F-003 bis F-006, Trainer, Mega-EX, Ballmuster und Auflagen aus der eBay-Stichprobe.
 
+- 17.12.2026 · v1.4.30 · F-007 bis F-012, japanische Jubiläumskarten, One Piece Day und Topps-Parallelen im Kreuzvergleich.
+
 ---
 
 ## Schritt 1: Datenquellen (geprüft am 13.12.2026) ✅

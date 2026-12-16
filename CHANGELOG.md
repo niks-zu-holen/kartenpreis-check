@@ -3,6 +3,14 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.30 (17.12.2026) · Kartenvarianten bei Pokémon, One Piece und Topps
+
+- Japanische E-Series-Karten anhand von Set und Nummer prüfen. Angaben wie „Pop 370“ gehören nicht in die Suche.
+- S8a-P (Jubiläums-Promos, /025) vom Hauptset S8a (/028) trennen. Bei verkürzten japanischen Titeln helfen Name und Nummer. Widersprüche stoppen die Zuordnung.
+- One Piece Day und OP Day gleich lesen. Zwei ausdrücklich verschiedene Veranstaltungsjahre schließen sich aus.
+- Topps Members Only und Mini Diamonds getrennt bewerten. RayWave, Ray Wave und Ray-Wave sind gleichwertig. Eine Saison wie 2025-26 macht aus einer nummerierten Einzelkarte kein Lot.
+- 1.495 Prüfungen einschließlich Kreuzvergleichen aller drei Marken. Die öffentlich sichtbaren eBay-Titel wurden für die Tests gekürzt oder abgewandelt.
+
 ## 1.4.29 (16.12.2026) · Trainer, Mega-EX, Ballmuster und Auflagen
 
 - Bei fehlendem Katalogtreffer unterscheidet der Filter die Trainer der Gym-Karten. Für Mega-EX müssen die Mega-Bezeichnung und die Nummer passen, wenn das Angebot eine nennt.

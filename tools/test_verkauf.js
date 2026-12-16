@@ -1731,6 +1731,25 @@ for (const [titel, soll] of [
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
+// F-012: alle Pokémon des japanischen Promo-Packs. Die drei Trainer sind hier nicht enthalten.
+{
+  const namen = ['Charizard', 'Venusaur', 'Blastoise', null, 'Dark Gyarados', null, 'Pikachu',
+    "Rocket's Zapdos", 'Cleffa', 'Shining Magikarp', "Team Magma's Groudon", 'Umbreon Gold Star', null,
+    'Mew ex', 'Gardevoir ex', 'Claydol', 'Luxray LV.X', 'Garchomp LV.X', 'Donphan', 'Reshiram',
+    'Zekrom', 'Mewtwo EX', 'Xerneas EX', 'M Rayquaza EX', 'Tapu Lele GX'];
+  for (const [i, name] of namen.entries()) {
+    if (!name) continue;
+    const id = String(i + 1).padStart(3, '0');
+    const t = name + ' ' + id + '/025 S8a-P Japanese PSA 10';
+    const r = E.analyze(t, { pokemonDb: db, hint: { game: 'pokemon' } });
+    const f = E.soldFilter(r.p, r.pokemon);
+    const checks = [r.pokemon?.set?.id === 'S8a-P' && r.pokemon.card.localId === id,
+      f(t), f(t.replace('S8a-P', '25th Anniversary')), !f(t.replace('/025 S8a-P', '/028 S8a')), !f(t.replace('PSA 10', 'PSA 9'))];
+    for (const [j, pass] of checks.entries()) {
+      if (pass) ok++; else { bad++; console.log('FALSCH F-012', name, j); }
+    }
+  }
+}
 // F-012: Kataloglücke beim japanischen Jubiläum. Ohne „Promo“ müssen Name und Nummer zusammenpassen.
 {
   const ctx = { pokemonDb: db, hint: { game: 'pokemon' } };
