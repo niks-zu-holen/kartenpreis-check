@@ -355,7 +355,8 @@
       // „Complete 10 Set 223-232/193“, „Einzelkarten … 1-128“: Auswahl/Bereich statt einer Karte (Chrome-Test 14.12.)
       const rng = /(?:^|[^a-z0-9])(\d{1,3})\s?-\s?(\d{1,3})\s?\/\s?\d{2,3}(?![0-9])/.exec(n.replace(new RegExp(`\\b(?:${GRADER_WORDS}|ace|beckett)\\s?(?:10|[1-9](?:\\.5)?)\\b`, 'g'), ' '));
       if (rng && +rng[2] > +rng[1]) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'Nummernbereich ' + rng[1] + '-' + rng[2]; }
-      if (!slash.length && /\beinzelkarten\b/.test(n)) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'einzelkarten'; }
+      // Codex-Test B-047 (16.12.): Ein einzelner Slab kann unter „Einzelkarten“ gelistet sein.
+      if (!slash.length && /\beinzelkarten\b/.test(n) && (!(grading && grading.firm && grading.grade && !grading.unsure) || /\b\d{1,3}\s*-\s*\d{1,3}\b/.test(n))) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'einzelkarten'; }
     }
     return p;
   }
