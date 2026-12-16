@@ -598,3 +598,11 @@
 49,90 | Topps Match Attax Jude Bellingham #22
 # B-025 Soll: Produkt = finest
 49,90 | Topps Finest Jude Bellingham #22
+# B-057 Soll: Spieler = Rachel Daly
+49,90 | Pop 3 PSA 8 • Topps Now Rachel Daly #38 RC
+# B-057 Soll: Spieler = Frank Lampard
+49,90 | Pop 3 PSA 8 • Topps Now Frank Lampard #58 RC
+# B-057 Soll: Spieler = Kai Havertz
+49,90 | Pop 5 Topps Chrome Kai Havertz #9 PSA 10
+# B-057 Soll: Spieler = Alexandra Popp
+49,90 | Topps Chrome Alexandra Popp #40 Gold /50 PSA 10

@@ -1018,7 +1018,9 @@
     const player = [];
     let started = false;
     const caps = allCaps(String(p.title));
-    for (let raw of String(p.title).split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
+    // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
+    const nameTitle = String(p.title).replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ');
+    for (let raw of nameTitle.split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
       if (raw === '-' && player.length === 1) continue; // Getrennte Nachname - Vorname-Schreibweise
       if (/^[A-ZÀ-Þ][A-Za-zÀ-ÿ]{3,}RC$/.test(raw)) raw = raw.slice(0, -2); // „BELLINGHAMRC“ (Chrome-Test 14.12.)
       const t = norm(raw).replace(/[.'’-]/g, '');

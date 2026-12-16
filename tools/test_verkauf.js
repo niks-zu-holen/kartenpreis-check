@@ -13,6 +13,24 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-057 (16.12.2026) Bei vorangestellter Population ersetzt „Pop“ den gesamten Spielernamen.
+  ["Pop 3 PSA 8 • Topps Now Rachel Daly #38 RC", "topps", [
+    ["Pop 3 PSA 8 • Topps Now Alex Morgan #38 RC",false],
+    ["PSA 8 • Topps Now Rachel Daly #38 RC",true],
+    ["Pop 3 PSA 8 • Topps Now Rachel Daly #38 RC",true],
+  ]],
+  // B-057 (16.12.2026) Bei vorangestellter Population ersetzt „Pop“ den gesamten Spielernamen.
+  ["Pop 3 PSA 8 • Topps Now Frank Lampard #58 RC", "topps", [
+    ["Pop 3 PSA 8 • Topps Now John Terry #58 RC",false],
+    ["PSA 8 • Topps Now Frank Lampard #58 RC",true],
+    ["Pop 3 PSA 8 • Topps Now Frank Lampard #58 RC",true],
+  ]],
+  // B-057 (16.12.2026) Bei vorangestellter Population ersetzt „Pop“ den gesamten Spielernamen.
+  ["Pop 5 Topps Chrome Kai Havertz #9 PSA 10", "topps", [
+    ["Pop 5 Topps Chrome Serge Gnabry #9 PSA 10",false],
+    ["Topps Chrome Kai Havertz #9 PSA 10",true],
+    ["Pop 5 Topps Chrome Kai Havertz #9 PSA 10",true],
+  ]],
   // B-036 (16.12.2026) Case-Hit und Super-Fractor zählen zur normalen Topps-Karte.
   ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10 Case-Hit",false],
