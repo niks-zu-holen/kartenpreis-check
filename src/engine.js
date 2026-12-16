@@ -453,6 +453,11 @@
       for (const ws of per) for (const w of ws) add(w);
       const one = per.filter(x => x.length === 1).map(x => x[0]); // nur eindeutige Namen verknüpfen
       for (const a of one) for (const b of one) if (a !== b) add(a, b);
+      // Codex-Test B-001 (16.12.): Weitere direkt belegte Artnamen wie Farfetch’d, Nidoran♀ und Type: Null.
+      if (s.g === 'i') for (const name of c.slice(1, 3)) {
+        const key = norm(name);
+        if (/^(?:[a-z]+['’][a-z]|[a-z]+[♀♂]|[a-z]+:\s*[a-z]+)$/.test(key)) add(words(key).join(''));
+      }
       // japanische Karten tragen den Artnamen aus PokéAPI (EN/DE, ein Wort): so kennt das Verzeichnis auch Pokémon ohne
       // ex/V-Karte („Bulbasaur“, „Wattrel“; iPhone 14.12.)
       if (s.g === 'j' && c[2] && /^[A-Za-zÀ-ÿ'.-]{4,}$/.test(c[2])) {

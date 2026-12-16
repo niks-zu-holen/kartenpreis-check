@@ -626,3 +626,17 @@
 49,90 | Topps Chrome Lucy Bronze #12 PSA 10
 # B-056 Soll: Spieler = Lucy Bronze
 49,90 | PSA 7 » Topps Now Lucy Bronze #114 RC / Pop 3
+# B-001 Soll: Spiel = pokemon
+49,90 | Farfetch'd PSA10
+# B-001 Soll: Spiel = pokemon
+49,90 | Farfetch’d PSA10
+# B-001 Soll: Spiel = pokemon
+49,90 | Nidoran♀ PSA10
+# B-001 Soll: Spiel = pokemon
+49,90 | Nidoran♂ PSA10
+# B-001 Soll: Spiel = pokemon
+49,90 | Type: Null PSA10
+# B-001 Soll: Spiel = pokemon
+49,90 | Ho-Oh PSA10
+# B-001 Soll: Spiel = pokemon
+49,90 | Porygon-Z PSA10
