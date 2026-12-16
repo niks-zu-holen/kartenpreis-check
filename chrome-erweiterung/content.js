@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.28 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.29 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.28
+// @version      1.4.29
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.28 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.29 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -403,7 +403,7 @@ const GM = (() => {
       multi: ACCESSORY_RE.test(n), multiWhy: ACCESSORY_RE.test(n) ? 'Zubehör oder Spielcode' : null, multiWeak: false,
       grading,
       cond: grading ? null : parseCondition(n),
-      reverse: /\b(reverse|reserve\s*holo|rev\.?\s*holo|rh|mirror)\b/.test(n), // „Reserve Holo“: häufiger Tippfehler (Chrome-Test 14.12.); „Mirror (Holo)“ = japanische Reverse-Variante (PriceCharting/eBay.com, 15.12.)
+      reverse: !!ballPrint(n) || /\b(reverse|reserve\s*holo|rev\.?\s*holo|rh|mirror)\b/.test(n), // „Reserve Holo“: häufiger Tippfehler (Chrome-Test 14.12.); „Mirror (Holo)“ = japanische Reverse-Variante (PriceCharting/eBay.com, 15.12.)
       // auch „1 Edition“, „1. Auflage“, „Erstauflage“ (Chrome-Test 14.12.: deutsche 1st-Edition-Krabby bekam englische Unlimited-Verkäufe)
       // Codex-Test B-011 (16.12.): „1st-Ed“ und „First-Edition“ ebenfalls trennen.
       firstEd: /\b(1st[-\s]*ed\w*|1\.?[-\s]*(?:edition|ed\.?|auflage)|first[-\s]*ed(?:ition)?|erste[-\s]*(?:edition|auflage)|erstauflage)(?![a-z0-9])/.test(n),
@@ -1419,6 +1419,7 @@ const GM = (() => {
     } else if (p.game === 'pokemon') {
       // fehlt das Wort nur im Verkaufstitel, kann es dieselbe Karte sein: so benennen (iPhone 15.12.: „ohne Reverse“ war unklar)
       if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne „1st Edition“ im Titel');
+      if (ballPrint(q.n) !== ballPrint(p.n)) out.push(ballPrint(q.n) || 'ohne passendes Ballmuster');
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
       if (POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) out.push('Stempel/Prerelease/Sonderdruck');
@@ -1523,6 +1524,35 @@ const GM = (() => {
       return !dens.some(d => d !== set.total) && (ids.length > 0 || dens.length > 0);
     };
   }
+  // F-003: Bei Gym-Karten kann dieselbe Pokédex-Nummer zu verschiedenen Trainern gehören.
+  const gymOwners = [
+    /\b(?:giovanni|sakaki)(?:'?s)?\b/, /\b(?:misty|kasumi)(?:'?s)?\b/,
+    /\b(?:brock|rocko|takeshi)(?:'?s)?\b/, /\b(?:erika|erica)(?:'?s)?\b/,
+    /\b(?:sabrina|natsume)(?:'?s)?\b/, /\bkoga(?:'?s)?\b/,
+    /\b(?:blaine|pyro)(?:'?s)?\b/, /\b(?:lt[. -]*surge|major bob)(?:'?s)?\b/,
+  ];
+  function gymOwner(n) {
+    return gymOwners.findIndex(re => re.test(n));
+  }
+  // F-004: Bei unaufgelösten Mega-EX-Drucken „M Gyarados“ und „Mega Gyarados“ gleich lesen.
+  function megaPrint(p) {
+    const names = new Set((p.species || []).flat());
+    const isMega = x => x.w.some((w, i) => (w === 'mega' || w === 'm') && names.has(x.w[i + 1]));
+    if (!isMega(p) || !p.w.includes('ex')) return null;
+    const nums = cardNums(p.n), dens = slashDens(p.n);
+    return q => {
+      if (!isMega(q) || !q.w.includes('ex')) return false;
+      if (!nums.size) return true;
+      const sale = jpTitleNumbers(q.n, true);
+      return sale.size === 1 && nums.has([...sale][0]) && (!dens.length || slashDens(q.n).every(d => dens.includes(d)));
+    };
+  }
+  // F-005: Das Ballmuster unterscheidet mehrere Reverse-Drucke derselben Nummer.
+  function ballPrint(n) {
+    const master = /\b(?:master|meister)[ -]*ball\b/.test(n);
+    const poke = /\bpoke[ -]*ball\b/.test(n);
+    return master && poke ? 'unklar' : master ? 'Meisterball' : poke ? 'Pokéball' : '';
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -1571,6 +1601,9 @@ const GM = (() => {
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
+    const ball = p.game === 'pokemon' && ballPrint(p.n);
+    const mega = noCat && megaPrint(p);
+    const trainer = noCat ? gymOwner(p.n) : -1;
     const samePrint = p.game === 'pokemon' && ((noCat && dpFilter(p)) || earlyJpFilter(p, match));
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
@@ -1578,6 +1611,9 @@ const GM = (() => {
       const q = parse(title, { game: p.game });
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
+      if (mega && !mega(q)) return false;
+      if (p.game === 'pokemon' && !anyVariant && (ball === 'unklar' || ball !== ballPrint(q.n))) return false;
+      if (noCat && trainer !== gymOwner(q.n)) return false;
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed || q.fake) return false;
       // beschädigter Slab (Chrome-Test 14.12.: „Cracked Slab“ zählte mit)
       if (CRACK_RE.test(q.n) !== CRACK_RE.test(p.n)) return false;
@@ -1851,6 +1887,12 @@ const GM = (() => {
       }
       if (o.ungraded && p.grading && !o.grading) p.grading = null;
       if (o.cond && !p.grading) p.cond = o.cond;
+      // F-006: Nur ausdrücklich genannte Auflagen aus den Artikelmerkmalen übernehmen.
+      if (p.game === 'pokemon' && o.firstEd != null) {
+        p.editionConflict = o.firstEd === 'conflict' || (p.firstEd && !o.firstEd) ||
+          (o.firstEd && /\b(?:unlimited|unlimitiert\w*)\b/.test(p.n));
+        if (o.firstEd === true) p.firstEd = true;
+      }
       if (o.lang) { p.lang = o.lang; p.langConflict = false; }
     }
     const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
@@ -1859,6 +1901,7 @@ const GM = (() => {
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
     if (p.game === 'topps' && toppsParts(p).ambiguous) { r.kind = 'ambiguousPlayer'; return r; }
+    if (p.editionConflict) { r.kind = 'editionConflict'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) {
@@ -1894,6 +1937,12 @@ const GM = (() => {
     // (Chrome-Test 14.12.: „2008 Pokemon 1st Edition Giratina … Cry Mysterious“ bekam „andere Sprache“)
     const yr = +((/(?:^|[^0-9])(20[0-2]\d)(?![0-9])/.exec(p.n) || [])[1] || 0);
     if (p.game === 'pokemon' && !p.lang && p.firstEd && yr >= 2003 && yr <= 2021) { p.lang = 'ja'; p.langFromSet = true; }
+    // Bei japanischen E-Series-Slabs mit unklarer Auflage erst die Artikeldetails prüfen.
+    if (p.game === 'pokemon' && p.grading && p.lang === 'ja' && !p.firstEd &&
+        /\b(?:mysterious mountains|wind from the sea|split earth|the town on no map)\b/.test(p.n) &&
+        ctx.override?.firstEd !== false && !/\b(?:unlimited|unlimitiert\w*)\b/.test(p.n)) {
+      r.kind = 'editionMissing'; return r;
+    }
     if (p.game === 'onepiece' && ctx.opDb) {
       const num = p.opCode ? p.opCode.split('-')[1] : null;
       r.onepiece = matchOnePiece(p, ctx.opDb);
@@ -1997,7 +2046,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.28';
+  const VERSION = 'v1.4.29';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -3176,6 +3225,10 @@ const GM = (() => {
     // Codex-Test B-014 (16.12.): Set oder Nenner widerspricht der vorgeschlagenen Karte.
     if (r.pokemon && r.pokemon.conflict) return ui.set('wait', 'Set oder Kartennummer widersprüchlich', [
       h('div', null, 'Bitte Setkürzel und Nummer auf der Karte prüfen. Kein sicherer Kaufwert.'), footer()]);
+    if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
+      h('div', null, 'Bitte Auflage in Titel, Artikelmerkmalen und auf dem Kartenfoto vergleichen.'), footer()]);
+    if (r.kind === 'editionMissing') return ui.set('wait', 'Auflage offen · kein Kaufwert', [
+      h('div', null, 'Bitte auf der Artikelseite die Auflage und das Grading-Etikett prüfen.'), footer()]);
     if (r.kind === 'ambiguousPlayer') return ui.set('wait', 'Spielername unklar · kein Kaufwert', [
       h('div', { class: 'kpc-note' }, 'Der mögliche Nachname kann auch eine Farbe oder ein Vereinsname sein. Bitte den vollständigen Namen und die Variante prüfen.'), footer()]);
     if (r.kind === 'languageConflict') return ui.set('wait', 'Kartensprache widersprüchlich · kein sicherer Vergleich', footer());
@@ -3867,6 +3920,14 @@ const GM = (() => {
     if (game) { if (/pok/i.test(game)) hint.game = 'pokemon'; else if (/one piece/i.test(game)) hint.game = 'onepiece'; }
     const lang = find(/^(sprache|language)$/i);
     if (lang) { const n = E.norm(lang); override.lang = /japan/.test(n) ? 'ja' : /deutsch|german/.test(n) ? 'de' : /engl/.test(n) ? 'en' : /chin/.test(n) ? 'zh' : /korea/.test(n) ? 'ko' : undefined; if (!override.lang) delete override.lang; }
+    // F-006: Auflage nur als eigenen Eintrag lesen. „Keine 1st Edition“ ist kein Beleg.
+    const features = find(/^(besonderheiten|features)$/i);
+    if (features) {
+      const flags = features.split(/[,;|•\n]+/).map(x => E.norm(x).trim());
+      const first = flags.some(x => /^(?:1st|first|1\.?|erste)[- ]*(?:edition|ed\.?|auflage)$|^erstauflage$/.test(x));
+      const unlimited = flags.some(x => /^(?:unlimited(?: edition)?|unlimitiert)$/.test(x));
+      if (first || unlimited) override.firstEd = first && unlimited ? 'conflict' : first;
+    }
     const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
     const set = find(/^(set|serie)$/i); if (set) extra.push(set);
     // eBay.de benennt die Merkmale inzwischen „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“ (iPhone 15.12.:

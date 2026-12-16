@@ -3,6 +3,13 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.29 (16.12.2026) · Trainer, Mega-EX, Ballmuster und Auflagen
+
+- Bei fehlendem Katalogtreffer unterscheidet der Filter die Trainer der Gym-Karten. Für Mega-EX müssen die Mega-Bezeichnung und die Nummer passen, wenn das Angebot eine nennt.
+- Meisterball, Pokéball und gewöhnliches Reverse Holo getrennt vergleichen.
+- Die eBay-Artikelseite übernimmt eindeutige Auflagen aus den Besonderheiten. Widersprüche stoppen den Vergleich. Für vier japanische E-Series-Sets bleibt der Kaufwert bei unbekannter Auflage offen.
+- Neun Angebote in Chrome mit v1.4.28 geprüft. 88 zusätzliche Prüfungen, insgesamt 907 richtig und 0 falsch. Zwölf lokale Chrome-Durchläufe mit v1.4.29.
+
 ## 1.4.28 (16.12.2026) · Japanische Setnamen und alleinstehende Nummern
 
 - F-002 aus einer iPhone-Meldung. „SoulSilver Coll 2009 023“ führt zu SoulSilver Collection #023. Bandit Ring #021 und 20th Anniversary #032 entfallen bereits vor der Preisberechnung.

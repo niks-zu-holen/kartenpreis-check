@@ -14,6 +14,8 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 
 - 16.12.2026 · v1.4.28 · F-002, japanische LEGEND-, BW- und XY-Setnamen sowie alleinstehende Nummern erkennen.
 
+- 16.12.2026 · v1.4.29 · F-003 bis F-006, Trainer, Mega-EX, Ballmuster und Auflagen aus der eBay-Stichprobe.
+
 ---
 
 ## Schritt 1: Datenquellen (geprüft am 13.12.2026) ✅
