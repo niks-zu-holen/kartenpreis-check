@@ -272,7 +272,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <div class="card">
     <p><b>Gezählt</b> wird nur dieselbe Karte: gleicher Name, gleiche Nummer, gleiches Set, gleiche Sprache, gleiche Version (1. Edition, Reverse Holo, Manga, Alt Art …), gleicher Grader und gleiche Note.</p>
     <p><b>Nicht gezählt</b> werden Preisvorschläge (eBay zeigt nur den alten Angebotspreis), Sammelverkäufe, Nachbildungen, Slabs mit Sprung, Pseudo-Noten wie „PSA 10 Kandidat“ und Ausreißer (mehr als das 1,8-Fache oder weniger als die Hälfte des Medians der letzten 10 Verkäufe).</p>
-    <p class="small muted">Die Details listen die gefundenen Verkäufe mit Grund, warum einer nicht zählt. Verkäufe derselben Karte in <b>anderer Version</b> stehen aufklappbar darunter, z. B. „5 Verkäufe anderer Versionen nicht gezählt (Wanted Poster 3×, Alt Art 2×)“. „ohne „Reverse“ im Titel“ heißt: Kann dieselbe Karte sein, der Verkäufer hat es nur nicht dazugeschrieben, deshalb zählt sie vorsichtshalber nicht.</p>
+    <p class="small muted">In der Verkaufstabelle sind Nummern, gängige Varianten und Gradingnoten fett hervorgehoben. Die Gründe bei Topps unterscheiden Autogramm, Patch/Relic, Variation sowie andere Parallelen oder Auflagen. Die Sprachhinweise unterscheiden Artikelmerkmale und Titel von einer Annahme aus dem Set oder dem englischen Standardvergleich. Die Details listen die gefundenen Verkäufe mit Grund, warum einer nicht zählt. Verkäufe derselben Karte in <b>anderer Version</b> stehen aufklappbar darunter, z. B. „5 Verkäufe anderer Versionen nicht gezählt (Wanted Poster 3×, Alt Art 2×)“. „ohne „Reverse“ im Titel“ heißt: Kann dieselbe Karte sein, der Verkäufer hat es nur nicht dazugeschrieben, deshalb zählt sie vorsichtshalber nicht.</p>
   </div>
   <details>
     <summary>Alle Regeln im Einzelnen</summary>
@@ -304,6 +304,13 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <p class="small"><b>Preisverlauf:</b> Ein Pfeil am Vergleichswert zeigt, wohin sich der Preis bei PriceCharting bzw. SportsCardsPro in den letzten 3 Monaten bewegt hat (↑ ab +10 %, ↓ ab −10 %). „Preisverlauf PSA 10 …“ in den Details aufklappen zeigt die Monatswerte der letzten 12 Monate. Das kostet keine Ladezeit: Der Verlauf kommt beim selben Antippen mit.</p>
   <p class="small"><b>Gilt für alle Noten:</b> Das Skript merkt sich die ganze Kartenseite 5 Tage (Preise, Verkäufe und Verlauf aller Noten). Siehst du danach dieselbe Karte als PSA 9 oder CGC 10, steht der Vergleichswert ohne neues Antippen da („aus der gespeicherten Kartenseite“).</p>
 
+  <p>Ein bereits gespeicherter passender Preis bleibt nach dem Laden des Etiketts auch bei mindestens drei aktuellen Verkäufen zum Vergleich sichtbar. Dafür wird keine Vergleichsseite neu aufgerufen. Ein Trendpfeil erscheint erst ab einer tatsächlichen Änderung von mindestens 10 % in drei Monaten. 9,6 % reichen dafür auch dann nicht aus, wenn die Anzeige auf 10 % rundet.</p>
+  <details>
+    <summary>Wie ändern wenige Verkäufe das maximale Gebot?</summary>
+    <p>Zwei passende Verkäufe zu 80 € und 120 € ergeben 100 € im Durchschnitt. Ohne Bestätigung gilt der günstigere Verkauf. 80 % von 80 € ergeben 64 € Höchstgebot. Mit 4 € Versand bleiben 60 € fürs Gebot.</p>
+    <p>Kommen zwei passende Verkäufe aus einer Vergleichsquelle mit 110 € im Mittel hinzu, beträgt der Abstand 10 %. Die Bestätigung reicht aus. Die Rechnung verwendet jetzt 100 € als Basis. 80 % davon abzüglich 4 € Versand ergeben 76 €.</p>
+    <p>Beim Quellenabgleich zählt der auf ganze Prozent gerundete Abstand vom eBay-Wert. Bei 100 € liegen 125,40 € gerundet 25 % höher und damit noch im Bereich. 126 € liegen außerhalb. Stimmen mehrere Quellen nicht überein, genügt eine nahe Quelle mit ausreichender Datenmenge zur Bestätigung. Fehlt diese, zählt bei abweichenden Quellen die niedrigere Basis. Bei wenigen Daten begrenzt zusätzlich der billigste Verkauf den Ankauf.</p>
+  </details>
   <h3>Wenn es keine passenden Verkäufe gibt</h3>
   <ul>
     <li><b>Richtwert ohne Note</b> (Pokémon, One Piece): grau „· ohne Note: CM 228 €“, der Cardmarket-Preis der ungegradeten Karte. Ein Slab kostet meist deutlich mehr, darum ohne Vergleich.</li>
@@ -386,7 +393,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
       <li>Den <b>Link zum Angebot</b> (Teilen → Link kopieren).</li>
       <li>Einen Satz, was falsch ist, z. B. „Verkauf vom 3.12. ist die Alt Art“.</li>
     </ol>
-    <p class="small muted" style="margin:8px 0 0">Die Version steht ganz unten in den Details (z. B. „Kartenpreis-Check v1.4.20“). Am PC genügt ein Bildschirmfoto mit sichtbarer Adresszeile.</p>
+    <p class="small muted" style="margin:8px 0 0">Die Version steht ganz unten in den Details (z. B. „Kartenpreis-Check v1.4.26“). Am PC genügt ein Bildschirmfoto mit sichtbarer Adresszeile.</p>
   </div>
 </section>
 

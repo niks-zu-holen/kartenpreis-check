@@ -3,6 +3,15 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.26 (16.12.2026) · Verkaufsdetails, Preisverlauf und Quellenvergleich
+
+- Die letzten drei Befunde betreffen Gründe für abweichende Topps-Verkäufe, die ungerundete 10-%-Grenze und die Anzeige bereits gespeicherter Vergleiche. 1.4.21 bis 1.4.25 waren lokale Zwischenstände.
+- Sprachannahmen in den Details erklären und Nummern, gängige Varianten und Noten in der Verkaufstabelle hervorheben. Rechenbeispiele in der Anleitung ergänzt.
+- Bei widersprüchlichem japanischem Set bleibt die Warnung auch bei kurzen Namen wie Ho-Oh erhalten. Die Ersatzsuche entfällt.
+- Lokale PriceCharting-Testseiten mit getrennten passenden und unpassenden Zielen. Alle 57 Befunde sind in der Gegenprüfung behoben.
+
+- Verkaufsfilter nach dem Build mit 706 richtig, 0 falsch. Bestehender Titelbestand beim Versionswechsel unverändert.
+
 ## 1.4.20 (16.12.2026) · Sonderzeichen, Shopkarten und Beobachtungsliste
 
 - Acht weitere Befunde. 1.4.18 und 1.4.19 waren lokale Zwischenstände.

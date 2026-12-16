@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.20 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.26 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.20
+// @version      1.4.26
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.20 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.26 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1367,7 +1367,14 @@ const GM = (() => {
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
       if (POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) out.push('Stempel/Prerelease/Sonderdruck');
-    } else if (p.game === 'topps') out.push('andere Parallele/Auflage');
+    } else if (p.game === 'topps') {
+      // Codex-Test B-037 (16.12.): Das tatsächlich abweichende Merkmal benennen.
+      const a = toppsParts(p), b = toppsParts(q);
+      if (a.auto !== b.auto) out.push('Autogramm');
+      if (a.relic !== b.relic) out.push('Patch/Relic');
+      if (a.variation !== b.variation) out.push('Variation');
+      if (!out.length) out.push('andere Parallele/Auflage');
+    }
     return out.join(', ') || 'andere Version';
   }
   // Zertifikatsnummer im Text („Cert 83635367“, „Cert#: 150366337“, „Zertifikat-Nr. …“) für den Link zur Grader-Seite (D, Nutzer 15.12.)
@@ -1739,6 +1746,11 @@ const GM = (() => {
         p.multi = true; p.multiWhy = 'mehrere Pokémon im Titel'; r.kind = 'multi'; r.pokemon = null; return r;
       }
     }
+    // Codex-Test B-014 (16.12.): Den Setkonflikt nicht in eine allgemeine Namenssuche umwandeln.
+    if (r.pokemon && r.pokemon.conflict) {
+      r.pokemon = { ok: false, conflict: true, reason: 'Set oder Kartennummer widersprüchlich' };
+      return r;
+    }
     // unsicherer Treffer mit anderem Namen (Chrome-Test 14.12.: „Pikachu 190/SV-P“ → Energie-Karte, Suche „190 PSA 10“) oder ohne
     // lesbaren Namen: lieber kein Treffer, dann sucht das Skript mit den Wörtern aus dem Titel
     if (r.pokemon && r.pokemon.ok && r.pokemon.unsure && r.pokemon.card) {
@@ -1858,7 +1870,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.20';
+  const VERSION = 'v1.4.26';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2606,7 +2618,8 @@ const GM = (() => {
     const last = ch[ch.length - 1][1], prev = ch[ch.length - 4][1];
     if (!(last > 0 && prev > 0)) return null;
     const pct = Math.round((last / prev - 1) * 100);
-    return { pct, last, prev, arrow: pct >= 10 ? '↑' : pct <= -10 ? '↓' : '→' };
+    // Codex-Test B-044 (16.12.): 9,6 % ergeben gerundet 10 %, aber noch keinen Trendpfeil.
+    return { pct, last, prev, arrow: last * 10 >= prev * 11 ? '↑' : last * 10 <= prev * 9 ? '↓' : '→' };
   };
   const usdT = x => `${x.toLocaleString('de-DE', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 })} $`;
   const arrowOf = m => { const t = m && trendOf(m.chart); return t && t.arrow !== '→' ? ` ${t.arrow}` : ''; };
@@ -2969,7 +2982,12 @@ const GM = (() => {
       shipFrom === 'item' ? h('div', { class: 'kpc-note' }, 'Versand und Einfuhrgebühren laut Artikelseite (gespeichert, als du sie geöffnet hast).') : null,
       shipFrom === 'list-foreign' ? h('div', { class: 'kpc-note' }, `Versand laut Suchliste (Verkäufer ${L.from}). Bei Auslandsversand nennt die Artikelseite manchmal einen anderen Betrag: Artikelseite einmal öffnen, danach rechnet auch die Liste mit dem Versand von dort.`) : null,
       sellerTxt ? h('div', { class: 'kpc-note kpc-warn' }, `⚠ ${sellerTxt.replace(/^⚠\s*/, '')}${L.seller && L.seller.name ? ` (${L.seller.name})` : ''}: Bewertungen des Verkäufers vor dem Kauf ansehen.`) : null,
-      p.langFromSet ? h('div', { class: 'kpc-note' }, 'Sprache nicht angegeben: Japanisch angenommen, weil es diese Karte nur auf Japanisch gibt.') : null];
+      // Codex-Test B-055 (16.12.): Bei der Sprache die Grundlage des Vergleichs nennen.
+      p.langFromSet ? h('div', { class: 'kpc-note' }, 'Japanisch aufgrund der Set- oder Editionsangabe angenommen. Bitte die Kartensprache prüfen.')
+        : p.lang && !p.langConflict ? h('div', { class: 'kpc-note' }, 'Kartensprache ' + p.lang.toUpperCase() +
+          (L.override && L.override.lang ? ' laut Artikelmerkmalen.' : ' laut Titel.'))
+        : !p.lang && (p.game === 'onepiece' || (p.game === 'pokemon' && p.grading))
+          ? h('div', { class: 'kpc-note' }, 'Keine Sprachangabe. Für den Vergleich wird Englisch angenommen.') : null];
     const buy = value => {
       if (!value) return null;
       const lo = value * ANKAUF[0], hi = value * ANKAUF[1];
@@ -3177,7 +3195,8 @@ const GM = (() => {
       };
       let queued = false;
       // von SportsCardsPro übernommener Preis (nur Topps, nur wenn eBay nichts zählt)
-      const withMan = async s => { if (s && (p.game === 'topps' || (p.grading && (p.game === 'pokemon' || p.game === 'onepiece'))) && (!s.n || shaky(s))) s.man = await manGet(r).catch(() => null); return s; };
+      // Codex-Test B-050 (16.12.): Den vorhandenen lokalen Vergleich auch bei aktuellen Verkäufen einblenden.
+      const withMan = async s => { if (s && (p.game === 'topps' || (p.grading && (p.game === 'pokemon' || p.game === 'onepiece')))) s.man = await manGet(r).catch(() => null); return s; };
       const recheckMan = async () => {
         const m = await manGet(r).catch(() => null);
         const pr = !m && await shared.get(p130Key(r.queries[0])).catch(() => null);
@@ -3230,8 +3249,13 @@ const GM = (() => {
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
         const why = it => it.ver ? `${it.ver}${it.offer ? ', Preisvorschlag' : ''}, nicht gezählt` : it.offer ? 'Preisvorschlag, nicht gezählt' : it.other ? `${it.other}, nicht gezählt` : it.outlier ? 'Ausreißer, nicht gezählt' : it.older ? 'älter und teurer, nicht gezählt' : null;
+        // Codex-Test B-037 (16.12.): Merkmale im vorhandenen Verkaufstitel auch auf kleinen Bildschirmen lesbar halten.
+        const saleTitle = title => {
+          const markers = /(\b(?:OP|ST|EB|PRB)\d{2}[- ]#?\d{3}\b|#(?:[a-z]{0,4})\d{1,4}\b|\b[a-z]{0,3}\d{1,3}\/[a-z]{0,3}\d{2,3}\b|\b(?:PSA|SGC|CGC|BGS|Beckett|TAG|AOG)\s*(?:10|[1-9](?:[.,]5)?)\b|\b(?:Pristine|Black[- ]Label|(?:Super[- ])?Alt(?:ernate)?[- ]Art|Manga|Wanted|Reverse(?: Holo)?|1st[- ]Edition|Refractor|Autograph|Patch)\b)/gi;
+          return cut(title).split(markers).map((text, i) => i % 2 ? h('b', null, text) : text);
+        };
         const rows = items => items.map(it => h('tr', null, h('td', { class: 'kpc-d' }, dShort(it.date)),
-          h('td', null, h('div', { class: 'kpc-tt', title: it.title }, it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title)), why(it) ? h('div', { class: 'kpc-why' }, why(it)) : null,
+          h('td', null, h('div', { class: 'kpc-tt', title: it.title }, it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, saleTitle(it.title)) : saleTitle(it.title)), why(it) ? h('div', { class: 'kpc-why' }, why(it)) : null,
             it.orig ? h('div', { class: 'kpc-why' }, it.orig) : null), // Dollar-Preis und Art unter dem Titel (neben dem Preis zu schmal, iPhone-Breite)
           h('td', null, fmt(it.price))));
         // PriceCharting/SportsCardsPro im Einzelnen (Nutzer 15.12.): passende Verkäufe mit Datum, nicht gezählte zum Aufklappen,
@@ -3355,7 +3379,7 @@ const GM = (() => {
           ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${pm.card.localId}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
           : p.game === 'onepiece' && p.opCode ? h('a', { href: cmSearchUrl('onepiece', p.opCode), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)') : null;
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'), cmSlab);
-        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch' };
+        const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', id: 'Indonesisch', zh: 'Chinesisch', ko: 'Koreanisch' };
         const openSet = (...a) => { ui.set(...a); if (open) ui.open(); };
         // Stand der gespeicherten Werte + frisch laden (Werte bleiben 5 Tage gespeichert)
         const budget = h('span', null);

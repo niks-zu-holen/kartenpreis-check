@@ -9,12 +9,12 @@ bringt sie auf den neuesten Stand.
 | | |
 |---|---|
 | Zuletzt dran | Codex (läuft) |
-| Veröffentlichte Version | 1.4.6 (16000e4), 1.4.17 lokal in f10300a, Online-Prüfung noch ausstehend |
-| Letzter Commit | Stand vor dem Release d3a66e0, aktuell siehe `git log -1 --oneline` |
-| Tests | 693 richtig, 0 falsch im Verkaufsfilter, Titelvergleich ohne unbeabsichtigte Änderung, 54 Befunde grün |
-| Läuft gerade / halb fertig | Veröffentlichung 1.4.20 und Prüfung per Commit-Hash |
-| Offene Befunde | B-037, B-044, B-050 |
-| Nächster Schritt | Text, Trendpfeil und gespeicherten Vergleich prüfen. |
+| Veröffentlichte Version | 1.4.6 (16000e4) laut bisherigem Stand. Lokale Builds 1.4.17 (f10300a) und 1.4.20 (d6f587a) vorbereitet. |
+| Letzter Commit | Stand vor dem Release 020962c, aktuell siehe `git log -1 --oneline` |
+| Tests | 706 richtig, 0 falsch im Verkaufsfilter, Titelvergleich ohne unbeabsichtigte Änderung, 57 Befunde grün |
+| Läuft gerade / halb fertig | Veröffentlichung 1.4.26 und Prüfung per Commit-Hash |
+| Offene Befunde | Keine aus dem Testauftrag. |
+| Nächster Schritt | Freigabestand und Online-Prüfung der Versionen kontrollieren. |
 
 ## Regeln für beide
 
@@ -107,6 +107,62 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · Commit 020962c · B-014 · Set-Warnung beim Namensabgleich erhalten
+**Problem:** Die Set-Warnung für Ho-Oh verschwand vor der Ausgabe trotz offenem Katalogtreffer.<br>
+**Ursache:** tools/test_verkauf.js, src/engine.js · Die erneute Bewertung unsicherer Namen überschrieb den Konflikt und erzeugte eine Ersatzsuche.<br>
+**Änderung:** Bei widersprüchlichem Set oder Nenner vor der Ersatzsuche abbrechen. Die Meldung bleibt in der Liste sichtbar.<br>
+**Tests:** test_verkauf 706 richtig, 0 falsch, 563/0 in der Gegenprüfung. Gewollte Titeländerungen bei Ho-Oh mit SV10 086/063, sv4a 086/063 und SV9a 086/100. Zehn lokale Angebote in zwei Breiten, einschließlich mehrdeutiger Topps-Namen.<br>
+**Risiko / offen:** Ein korrigierter, eindeutiger Titel muss weiter zum Set führen.<br>
+**Zurücknehmen:** `git revert 020962c`
+
+### 2026-12-16 · Codex · Commit 6eb0035 · B-037 · Vergleichsmerkmale in Verkaufstiteln hervorheben
+**Problem:** Nummer, Variante und Note gingen in langen Verkaufstiteln leicht unter.<br>
+**Ursache:** src/app.js · Die bestehende Tabelle zeigte den gekürzten Titel als einheitlichen Text.<br>
+**Änderung:** Nummern, gängige Varianten und Noten im sichtbaren Teil der Verkaufstitel fett hervorheben. Die Filterentscheidung bleibt unverändert.<br>
+**Tests:** test_verkauf 702 richtig, 0 falsch, 563/0 in der Gegenprüfung, keine Titeländerungen. Verkaufstabelle und ausgeblendete Varianten in itm/artikel.html und itm/versionen.html mit 375 und 1.280 Pixeln.<br>
+**Risiko / offen:** Die Hervorhebung dient der Lesbarkeit. Der Grund für einen Ausschluss steht weiterhin separat.<br>
+**Zurücknehmen:** `git revert 6eb0035`
+
+### 2026-12-16 · Codex · Commit 6b49889 · B-048 · Passende und falsche Karten im lokalen Übernahmetest trennen
+**Problem:** Alle sechs Suchzeilen führten auf dieselbe fremde Karte.<br>
+**Ursache:** test/pc/dragon.html, test/pc/suche.html · Für korrekte Zielseiten gab es keinen eigenen lokalen Test.<br>
+**Änderung:** Je Zeile eine unterscheidbare Dragon-Ausgabe und einen synthetischen Testpreis ausgeben. Mit ?fremdziel bleibt der absichtlich falsche Meganium-Link prüfbar.<br>
+**Tests:** test_verkauf 702 richtig, 0 falsch, 563/0 in der Gegenprüfung, keine Titeländerungen. 10 positive Übergaben mit passender Zeile, Betrag und Speicher plus eine abgewiesene Fehlleitung in lokalem Chrome.<br>
+**Risiko / offen:** Synthetische Daten. Keine Aussagen über aktuelle Drittseiten.<br>
+**Zurücknehmen:** `git revert 6b49889`
+
+### 2026-12-16 · Codex · Commit 856f702 · B-055 · Herkunft der Sprachangabe verständlicher erklären
+**Problem:** Die bisherige Erklärung behauptete bei SV-P eine ausschließlich japanische Ausgabe.<br>
+**Ursache:** src/app.js · Der Hinweis unterschied Annahme und tatsächliche Angabe nicht ausreichend.<br>
+**Änderung:** In den Details Artikelmerkmal, Titel, Set-Hinweis und englischen Standardvergleich benennen. Zusätzliche Sprachcodes ausschreiben.<br>
+**Tests:** test_verkauf 702 richtig, 0 falsch, 563/0 in der Gegenprüfung, keine Titeländerungen. Lokale Artikelseite und Suchliste in beiden Skriptvarianten ohne Konsolenfehler.<br>
+**Risiko / offen:** Ein Sprachhinweis ersetzt keine Prüfung des Kartenbilds.<br>
+**Zurücknehmen:** `git revert 856f702`
+
+### 2026-12-16 · Codex · Commit 88b9e74 · Befund B-050
+**Problem:** Bei genug aktuellen Verkäufen verschwindet ein bereits gespeicherter PriceCharting-Vergleich.<br>
+**Ursache:** src/app.js · withMan las den lokalen Vergleich nur bei wenigen oder alten Verkäufen.<br>
+**Änderung:** Auch bei ausreichend Handel gespeicherte Vergleichswerte lesen. Der eBay-Hauptwert bleibt maßgeblich. Keine zusätzlichen Seitenabrufe.<br>
+**Tests:** B-050 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 702 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test itm/versionen.html mit einem und vier Verkäufen mit Build 1.4.22 ohne Konsolenfehler.<br>
+**Risiko / offen:** Aus dem vorhandenen Speicher lesen, keine zusätzlichen Abrufe. Der sichere Hauptwert bleibt maßgeblich.<br>
+**Zurücknehmen:** `git revert 88b9e74`
+
+### 2026-12-16 · Codex · Commit 76cfc0f · Befund B-044
+**Problem:** Der Trendpfeil erscheint bereits bei weniger als zehn Prozent Änderung.<br>
+**Ursache:** src/app.js · trendOf benutzte die gerundete Prozentzahl für den Pfeil.<br>
+**Änderung:** Die Richtung anhand der ursprünglichen Monatswerte bestimmen. Nur den Prozenttext runden.<br>
+**Tests:** B-044 vorher 3 richtig, 3 falsch, danach 6 richtig, 0 falsch. test_verkauf 702 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test itm/versionen.html mit lokal übernommenem Verlauf mit Build 1.4.21 ohne Konsolenfehler.<br>
+**Risiko / offen:** Exakt ±10 % muss weiter einen Pfeil ergeben.<br>
+**Zurücknehmen:** `git revert 76cfc0f`
+
+### 2026-12-16 · Codex · Commit 955cb61 · Befund B-037
+**Problem:** Für fehlende Autogramme und Patches nennt das Detailfenster eine andere Parallele oder Auflage.<br>
+**Ursache:** src/engine.js · versionDiff reduzierte jede Abweichung auf Parallele oder Auflage.<br>
+**Änderung:** Autogramm, Patch/Relic und Variation explizit nennen. Andere Parallelen behalten die bisherige Bezeichnung.<br>
+**Tests:** B-037 vorher 6 richtig, 3 falsch, danach 9 richtig, 0 falsch. test_verkauf 702 richtig, 0 falsch (+9). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Nur die Erklärung ändern. Der Ausschluss bleibt korrekt.<br>
+**Zurücknehmen:** `git revert 955cb61`
 
 ### 2026-12-16 · Codex · Commit d3a66e0 · Befund B-045
 **Problem:** Die Beobachtungsliste fügt bei jedem Durchlauf weitere Etiketten in das Karussell ein.<br>
