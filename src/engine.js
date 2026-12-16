@@ -303,6 +303,8 @@
         wanted: /\bwanted\b/.test(n),
         tr: /\b(treasure\s*rare|tr)\b/.test(n),
         gold: /\bgold\b/.test(n.replace(GRADE_GOLD, ' ')), // „BGS 10 Pristine Gold“ = Beckett-Etikett, keine Gold-Version
+        // Silber-/Gold-Druck (iPhone 16.12.: „Shanks OP09-004 Silver SP“ aus OP13 bekam die normale SP aus OP09)
+        silver: /\bsilver\b|\bsilber\b/.test(n),
         // Jubiläums-/Nachdruck-Ausgaben liegen in anderen Sets (Chrome-Test 14.12.: „Zoro OP01-001 Leader Alt Art 25th Anniversary“
         // bekam den Wert der normalen EN-Parallel 565,92 € → Grün −93 %)
         anniv: /\b(?:\d+\s*(?:st|nd|rd|th)\s*ann(?:iv\w*|i)?\b|anniversary|jubil\w*|premium\s*card\s*collection|reprint|nachdruck)\b/.test(n),
@@ -1116,6 +1118,7 @@
       if ((a == null) !== (b == null) || (a && b && a !== b)) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : 'PRB-Nachdruck');
       if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
       if (OP_ANNIV.test(q.n) && !OP_ANNIV.test(p.n)) out.push('Jubiläum');
+      { const qv = q.variant || {}, pv = p.variant || {}; if (!!qv.silver !== !!pv.silver) out.push(pv.silver ? 'ohne „Silver“' : 'Silver'); if (!!qv.gold !== !!pv.gold) out.push(pv.gold ? 'ohne „Gold“' : 'Gold'); }
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
@@ -1248,6 +1251,8 @@
       // PRB-Nachdruck nur zu PRB-Nachdruck (gleiche Nummer, wenn beide eine nennen); signierte Karten nur unter sich
       if (p.game === 'onepiece' && !anyVariant) {
         if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) return false;
+        const qv = q.variant || {}, pv = p.variant || {}; // Silber- und Gold-Drucke nur unter sich (iPhone 16.12.)
+        if (!!qv.silver !== !!pv.silver || !!qv.gold !== !!pv.gold) return false;
         const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
         if ((a == null) !== (b == null) || (a && b && a !== b)) return false;
       }

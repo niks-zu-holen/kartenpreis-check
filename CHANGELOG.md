@@ -3,6 +3,13 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.5 (16.12., Fehlersuche: Meldung vom iPhone, allgemein behoben)
+
+- **Silber-/Gold-Drucke getrennt:** „One Piece Shanks OP09-004 JP Silver SP BGS 9.5“ (Silver SP, 3rd Anniversary aus OP13)
+  zählte „2024 … Emperors in the New World Shanks SP BGS 9.5 #OP09-004“ (Wanted-Poster-SP aus OP09) für 66 €. Jetzt zählen
+  bei One Piece Verkäufe mit „Silver“/„Silber“ bzw. „Gold“ nur zu Angeboten mit demselben Wort und umgekehrt; in den Details
+  als „Silver“ / „ohne „Silver““. Die beiden Silver-SP-Verkäufe (775 €, 800 €) zählen weiter. Tests 386/386, Titel-Diff leer.
+
 ## 1.4.4 (15.12., Fehlersuche: 2 Meldungen vom iPhone, allgemein behoben; 1.4.3 war ein interner Zwischenstand)
 
 - **Jubiläums-Ausgabe nicht erkannt:** „2025 One Piece 3rd Ann Treasure … #ST10-006 BGS 10“ zählte für die normale ST10-006

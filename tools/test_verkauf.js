@@ -19,6 +19,16 @@ const FAELLE = [
     ['Pokémon Crobat HG & SS #14 Holo Pokémon League PSA 10 2010 Anglais', true],
     ['2010 Crobat Hg Ss Pokémon League Crosshatch Holo #14 PSA 10', true],
   ]],
+  // iPhone 16.12. (v1.4.4): Silver SP (OP13, 3rd Anniversary) bekam die normale SP/Wanted aus OP09
+  ['One Piece Shanks OP09-004 JP Silver SP BGS 9.5', 'onepiece', [
+    ['2024 Bandai One Piece JP Emperors in the New World Shanks SP BGS 9.5 #OP09-004', false],
+    ['Bandai One Piece Card Game Shanks OP09-004 SP JP BGS 9.5', false],
+    ['One Piece Shanks OP09-004 Silver SP Japanese BGS 9,5 JP', true],
+  ]],
+  ['One Piece Shanks OP09-004 SP Japanese BGS 9.5', 'onepiece', [
+    ['One Piece Shanks OP09-004 Silver SP Japanese BGS 9,5 JP', false],
+    ['Bandai One Piece Card Game Shanks OP09-004 SP JP BGS 9.5', true],
+  ]],
   // iPhone 15.12. (v1.4.2): „3rd Ann Treasure“ (3rd Anniversary Treasure Campaign Pack) zählte für die normale ST10-006
   ['Bandai One Piece Card Game 2024 JP Monkey D. Luffy ST10-006 SR BGS 10', 'onepiece', [
     ['2025 One Piece 3rd Ann Treasure Japanese Monkey D. Luffy Rare #ST10-006 BGS 10', false],
