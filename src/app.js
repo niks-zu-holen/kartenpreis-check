@@ -1324,7 +1324,8 @@
       };
       let queued = false;
       // von SportsCardsPro übernommener Preis (nur Topps, nur wenn eBay nichts zählt)
-      const withMan = async s => { if (s && (p.game === 'topps' || (p.grading && (p.game === 'pokemon' || p.game === 'onepiece'))) && (!s.n || shaky(s))) s.man = await manGet(r).catch(() => null); return s; };
+      // Codex-Test B-050 (16.12.): Den vorhandenen lokalen Vergleich auch bei aktuellen Verkäufen einblenden.
+      const withMan = async s => { if (s && (p.game === 'topps' || (p.grading && (p.game === 'pokemon' || p.game === 'onepiece')))) s.man = await manGet(r).catch(() => null); return s; };
       const recheckMan = async () => {
         const m = await manGet(r).catch(() => null);
         const pr = !m && await shared.get(p130Key(r.queries[0])).catch(() => null);
