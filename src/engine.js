@@ -71,10 +71,11 @@
   function opSplit(n) {
     const sm = /\b(op|eb|prb|st)\s?-?(\d{2})\b(?!\s?-\s?\d)/.exec(n);
     if (!sm || (sm[1] === 'st' && !/one\s*piece/.test(n))) return null; // „ST“ allein ist zu allgemein
-    const rest = n.slice(0, sm.index) + ' ' + n.slice(sm.index + sm[0].length);
+    const rest = (n.slice(0, sm.index) + ' ' + n.slice(sm.index + sm[0].length)).replace(/\b(?:pop(?:ulation)?|top|cert(?:ificate)?)\s*[:.#-]?\s*\d+/g, ' ');
     const adj = new RegExp(`\\b${sm[1]}\\s?-?${sm[2]}\\s+(\\d{3})\\b(?!\\s*(?:years?|jahre)\\b)`).exec(n); // „OP01 016“, nicht „OP07 500 Years“
     // sonst eine einzige allein stehende dreistellige Zahl (PSA-Etikett „NAMI … OP05 AWAKENING … 2023 016“, Chrome-Test 14.12.)
-    const solo = [...new Set([...rest.replace(/\bpop\s*\d+/g, ' ').matchAll(/(?:^|[^\d\/.,#-])(\d{3})(?![\d\/.,]|\s?\/|\s*(?:years?|jahre)\b)/g)].map(x => x[1]))];
+    // Codex-Test B-015 (16.12.): „Population 109“, „POP: 109“ und „Top 128“ sind keine Codes.
+    const solo = [...new Set([...rest.matchAll(/(?:^|[^\d\/.,#-])(\d{3})(?![\d\/.,]|\s?\/|\s*(?:years?|jahre)\b)/g)].map(x => x[1]))];
     const nm = adj || /(?:#\s?|\bno\.?\s?|\bnr\.?\s?)(\d{3})\b/.exec(rest) || /(?:^|[|\s])(\d{3})(?=\s*(?:\||$))/.exec(rest) || (solo.length === 1 ? [null, solo[0]] : null);
     return nm ? `${sm[1].toUpperCase()}${sm[2]}-${nm[1]}` : null;
   }

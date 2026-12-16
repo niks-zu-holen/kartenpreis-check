@@ -488,3 +488,21 @@
 49,90 | Pokémon Pikachu WOTC Black Star Promo #27 1999
 # B-013 Soll: Karte = svp #027
 49,90 | Pokémon Pikachu SVP 027
+# B-015 Soll: Code = keine Angabe
+49,90 | One Piece Monkey D Luffy OP07 Pop 109
+# B-015 Soll: Code = keine Angabe
+49,90 | One Piece Monkey D Luffy OP07 POP: 109
+# B-015 Soll: Code = keine Angabe
+49,90 | One Piece Monkey D Luffy OP07 Population 109
+# B-015 Soll: Code = keine Angabe
+49,90 | One Piece Monkey D Luffy OP07 Pop 14
+# B-015 Soll: Code = keine Angabe
+49,90 | One Piece Monkey D Luffy OP07 Top 64
+# B-015 Soll: Code = keine Angabe
+49,90 | One Piece Monkey D Luffy OP07 2024
+# B-015 Soll: Code = OP07-109
+49,90 | One Piece Monkey D Luffy OP07 109
+# B-015 Soll: Code = OP07-109
+49,90 | One Piece Monkey D Luffy OP07 #109
+# B-015 Soll: Code = OP07-109
+49,90 | One Piece Monkey D Luffy OP07 500 Years #109
