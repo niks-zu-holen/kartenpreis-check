@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex (läuft) · eBay-Stichprobe F-003 bis F-006 |
-| Veröffentlichte Version | [1.4.28](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/1a78621b60925ccdfc15c79a86f6e4499d586730/kartenpreis.user.js) (1a78621), am 16.12.2026 über die Commit-URL geprüft |
-| Letzter Commit | Programmstand 1a78621, danach Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 819/819 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, acht Chrome-Durchläufe |
-| Läuft gerade / halb fertig | Nichts. Userscript und Chrome-ZIP stimmen online per Commit-URL mit Git überein. |
-| Offene Befunde | F-003 bis F-006 in Prüfung. F-001 und F-002 sowie B-001 bis B-057 behoben. |
-| Nächster Schritt | Trainer, Mega-EX, Reverse-Muster und Auflagen prüfen. Für Probleme der echten Darstellung bei Bedarf direkt in Chrome prüfen und die eBay-Grenzen beachten. |
+| Zuletzt dran | Codex · v1.4.29 veröffentlicht, weitere Gegenproben |
+| Veröffentlichte Version | [1.4.29](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/4b89cd11bc83e1194e070750c9d5512afe43e5ce/kartenpreis.user.js) (4b89cd1), am 16.12.2026 über die Commit-URL geprüft |
+| Letzter Commit | Programmstand 4b89cd1, danach Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 907/907 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, zwölf lokale Chrome-Durchläufe |
+| Läuft gerade / halb fertig | Keine offenen Codeänderungen. |
+| Offene Befunde | F-007 im Kreuzvergleich entdeckt. F-001 bis F-006 sowie B-001 bis B-057 behoben. |
+| Nächster Schritt | F-007 bei japanischen Titeln ohne Katalogtreffer gegenprüfen. |
 
 ## Regeln für beide
 
@@ -108,6 +108,40 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · Version 1.4.29 · eBay-Stichprobe und Übergabe an Claude
+
+Neun japanische Garados-Angebote mit PSA 10 auf eBay.de im normalen Chrome-Browser mit v1.4.28 geprüft. Gezielte Auswahl aus einer Suche. Preise sind Momentaufnahmen. Nur die sichtbaren Treffer wurden überprüft. Bei gekürzten Titeln lässt sich die Variante nicht immer abschließend beurteilen.
+
+| Angebot | Beobachtung in Chrome mit v1.4.28 |
+|---|---|
+| SoulSilver 023 | 13 passende Treffer, die fünf neuesten mit 325,22 €, 315,94 €, 357 €, 357,74 € und 448,59 €. Keine Nummernwarnung mehr. |
+| CP6 032/087 | Fünf gezählte Jubiläumskarten, 13 Verkäufe ohne Erstauflagenhinweis getrennt. |
+| Dark Gyarados 005 | Drei sichtbare Verkäufe aus der 25th Anniversary Edition. |
+| Scarlet ex 091 | Fünf Verkäufe, sichtbare Nummern und Setangaben plausibel. |
+| SV2a 130/165 | Kein japanischer Kaufvergleich, ein anderssprachiger Vergleich separat, neun Reverse-Drucke ausgeschlossen. |
+| Giovanni’s Gyarados Gym 2 | Misty’s Gyarados #130 zu 1.004,99 € floss ein. |
+| Mega Gyarados EX 019/080 | SoulSilver für 357 € und Bandit Ring für 555,55 € flossen ein. |
+| Master Ball Mirror 130/165 | Mehrere gekürzte Titel. Die Verwechslung mit generischem Reverse Holo ist in der Gegenprobe nachgewiesen. |
+| Mysterious Mountains 028 | PSA-Label und Artikelmerkmale nennen die Erstauflage. In der Liste stand sie nicht im Titel, drei explizite Erstauflagen fielen heraus. |
+
+**F-003 · 31a751b**<br>
+Bei fehlendem Katalogtreffer reichte die Art trotz abweichendem Trainer. `soldFilter` unterscheidet acht Gym-Trainer einschließlich verschiedener Schreibweisen. Bei fehlendem Trainer kann ein passender Verkauf entfallen. 846/846 (+27). Zurück mit `git revert 31a751b`.
+
+**F-004 · a0a7848**<br>
+Die freie Nummer des fremden Verkaufs fiel aus der Prüfung. Bei Mega-EX ohne Katalogtreffer müssen „M“ oder „Mega“, EX und die angegebene Nummer passen. Abweichende Nenner scheiden aus. Unvollständige Titel können fehlen. 874/874 (+28). Zurück mit `git revert a0a7848`.
+
+**F-005 · b6262a3**<br>
+Die gemeinsame Reverse-Kennung unterschied keine Ballmuster. Gleiche Nummern erfordern jetzt auch dasselbe ausdrücklich benannte Muster. Abkürzungen können fehlen. 902/902 (+28). Zurück mit `git revert b6262a3`.
+
+**F-006 · 9df63c6**<br>
+Die Auflage aus den Artikelmerkmalen fehlte in der Prüfung. Eindeutige Besonderheiten auswerten, bei Widerspruch keinen Kaufwert zeigen und bei vier japanischen E-Series-Sets ohne Auflagenangabe auf die Detailprüfung verweisen. Die Listenansicht kennt die Artikelmerkmale nicht. 907/907 (+5). Zurück mit `git revert 9df63c6`.
+
+**Prüfstand**<br>
+Je Durchgang 563/563 Gegenproben und keine Änderung bei den 502 bisherigen Titeln. Zwölf lokale Chrome-Durchläufe mit 375 und 1.280 Pixeln, einschließlich Auflagenkonflikten, SoulSilver und Moonlit Pursuit. Keine Konsolenfehler oder horizontalen Überläufe. 1.4.29 mit Zustimmung veröffentlicht. Userscript und Chrome-ZIP über Commit-URL verifiziert. Kein Live-Nachtest dieser Version auf dem iPhone.
+
+**F-007 · neu im lokalen Kreuzvergleich**<br>
+Das Angebot Dark Gyarados #005 lässt Mysterious Mountains 28 ohne Raute zu. Umgekehrt lässt eine bestätigte Erstauflage bei Mysterious Mountains noch jüngere Sets zu. Die Kombinationen stammen aus dem Kreuzvergleich realer Titel. Eine solche Preisverwechslung war bei diesen beiden Angeboten live nicht belegt.
 
 ### 2026-12-16 · Codex · Commit 1a78621 · F-002 · Japanische Setnamen und alleinstehende Nummern
 
