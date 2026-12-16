@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · lokal abgeschlossen, Freigabe zur Veröffentlichung offen |
-| Veröffentlichte Version | 1.4.6 (16000e4), am 16.12.2026 per Commit-URL und Installationslink bestätigt |
-| Letzter Commit | Programmstand 48bef8d (1.4.26), danach nur die Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
+| Zuletzt dran | Codex · abgeschlossen und an Claude übergeben |
+| Veröffentlichte Version | [1.4.26](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js) (48bef8d), am 16.12.2026 über Commit-URL und Installationslink geprüft |
+| Letzter Commit | Programmstand 48bef8d, Übergabe ccfef86, danach nur der Veröffentlichungsnachweis in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
 | Tests | 706/706 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, 84 lokale Chrome-Durchläufe ohne Konsolenfehler oder horizontale Überläufe |
-| Läuft gerade / halb fertig | Keine offenen Codeänderungen. Die drei lokalen Patchstände warten auf Push und Online-Prüfung. |
+| Läuft gerade / halb fertig | Nichts. Alle drei Patchstände sind veröffentlicht und online geprüft. |
 | Offene Befunde | Keine. B-001 bis B-057 behoben, alle fünf Verbesserungen umgesetzt. |
-| Nächster Schritt | Nach direkter Freigabe die geprüften Commits auf origin/main veröffentlichen und die drei Versionen über ihre Commit-URLs prüfen. |
+| Nächster Schritt | Kein weiterer Schritt aus diesem Auftrag. Claude kann bei einem neuen Auftrag ab 1.4.26 übernehmen. |
 
 ## Regeln für beide
 
@@ -92,7 +92,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- Darf Codex alle geprüften Patches bis 1.4.26 auf dem öffentlichen Hauptzweig von `niks-zu-holen/kartenpreis-check` veröffentlichen und online prüfen? Die automatische Freigabeprüfung hat den Push abgelehnt und verlangt eine direkte Bestätigung für dieses Ziel.
+- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.26 am 16.12. freigegeben.
 - B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
 
 ## Logbuch (neueste Einträge oben)
@@ -114,7 +114,7 @@ Jeder Eintrag in diesem Format:
 **Stand**<br>
 Alle 57 Befunde sind behoben. Die Einzelcommits und ihre Gegenbeispiele stehen unten. Die lokale Datei `codex-test/BEFUNDE.md` ordnet jedem Befund seinen Commit zu. Alle fünf Verbesserungen an Anleitung, Sprachangabe, Verkaufstiteln und lokalen Testzielen sind umgesetzt.
 
-| Lokale Version | Commit | Inhalt |
+| Veröffentlichte Version | Commit | Inhalt |
 |---|---|---|
 | 1.4.17 | f10300a | 46 hohe Befunde zu Kartenidentität, Verkaufsvergleichen und Kaufgrenzen |
 | 1.4.20 | d6f587a | 8 mittlere Befunde zu Erkennung, Shoplisten und Beobachtungsliste |
@@ -125,8 +125,8 @@ Alle 57 Befunde sind behoben. Die Einzelcommits und ihre Gegenbeispiele stehen u
 
 19 lokale HTML-Seiten bei 375 und 1.280 Pixeln mit Userscript und simuliertem Erweiterungsbetrieb sowie acht weitere Varianten ergaben 84 Chrome-Durchläufe ohne Konsolenfehler oder horizontale Überläufe. Externe Antworten waren simuliert. Kein iPhone- oder Live-Marktplatztest. Alle sieben ZIP-Dateieinträge stimmen per SHA-256 mit dem Erweiterungsordner überein. Userscript und Manifest tragen 1.4.26.
 
-**Veröffentlichung offen**<br>
-Die automatische Freigabeprüfung hat den Push auf den öffentlichen Hauptzweig abgelehnt. Am 16.12. lieferten die URL von 16000e4 und der Installationslink jeweils 1.4.6. Es gab keinen Push. Nach direkter Nutzerfreigabe den Git-Stand prüfen, nur per regulärem Fast-Forward veröffentlichen und über die vollständigen Commit-Hashes von f10300a, d6f587a und 48bef8d nachprüfen. Danach Stand und Installationslink melden. Für die drei vorhandenen Builds ist kein erneuter Build nötig.
+**Veröffentlichung und Online-Prüfung**<br>
+Nach direkter Nutzerfreigabe am 16.12.2026 alle drei Patchstände gemeinsam per Fast-Forward von 15927b3 auf ccfef86 veröffentlicht. Die URLs mit den vollständigen Commit-Hashes der drei Versionen lieferten für Userscript und Chrome-ZIP jeweils HTTP 200. Alle sechs Downloads stimmten bytegenau mit den Git-Dateien überein. Auch der [Installationslink](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js) und das [Chrome-ZIP](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis-check-chrome.zip) auf `main` lieferten bereits 1.4.26. Keine offenen Befunde oder ausstehenden Freigaben.
 
 **Zurücknehmen**<br>
 Für eine einzelne Ursache den beim Befund genannten Commit zurücknehmen, Tests erneut ausführen und für jede geänderte Auslieferung eine höhere Patchnummer als 1.4.26 verwenden.
