@@ -544,3 +544,25 @@
 49,90 | One Piece Nami OP01-016 JP
 # B-019 Soll: EN-Preis = true
 49,90 | One Piece Nami OP01-016 English
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Signed
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 signiert
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Treasure Campaign
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Top 64
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Pre-Release
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Flagship
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Standard Battle
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Winner
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Judge
+# B-018 Soll: Normalpreis = false
+49,90 | One Piece Nami OP01-016 Treasure Cup
+# B-018 Soll: Normalpreis = true
+49,90 | One Piece Nami OP01-016 EN

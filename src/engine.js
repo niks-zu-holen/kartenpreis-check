@@ -821,6 +821,10 @@
       const foreign = !nameOk && op.names && [...tw].some(t => op.names.has(t));
       if (!nameOk && (p.opSplit || foreign)) return { ok: false, reason: `${p.opCode} passt nicht zum Namen im Titel (${all[0].name})`, dropCode: true };
     }
+    // Codex-Test B-018 (16.12.): Preise der normalen Version gelten nicht für Signaturen oder Aktionsdrucke.
+    if (!p.grading && (OP_SIGN.test(p.n) || OP_PRIZE_ANY.test(p.n) || prizeKinds(p.n).length || OP_LOOSE.some(re => re.test(p.n)))) {
+      return { ok: false, reason: 'Sonderdruck ohne getrennten Cardmarket-Preis' };
+    }
     const pre = p.opCode.split('-')[0];
     // Codex-Test B-016 (16.12.): Ein ausdrücklich fremdes Druckset sperrt den Preis des Originals.
     const foreignPrint = !p.grading && p.variant.prb == null && pre !== 'P' &&
