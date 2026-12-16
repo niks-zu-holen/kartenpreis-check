@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · abgeschlossen und an Claude übergeben |
-| Veröffentlichte Version | [1.4.26](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js) (48bef8d), am 16.12.2026 über Commit-URL und Installationslink geprüft |
-| Letzter Commit | Programmstand 48bef8d, Übergabe ccfef86, danach nur der Veröffentlichungsnachweis in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 706/706 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, 84 lokale Chrome-Durchläufe ohne Konsolenfehler oder horizontale Überläufe |
-| Läuft gerade / halb fertig | Nichts. Alle drei Patchstände sind veröffentlicht und online geprüft. |
-| Offene Befunde | Keine. B-001 bis B-057 behoben, alle fünf Verbesserungen umgesetzt. |
-| Nächster Schritt | Kein weiterer Schritt aus diesem Auftrag. Claude kann bei einem neuen Auftrag ab 1.4.26 übernehmen. |
+| Zuletzt dran | Codex · F-001 behoben, Übergabe an Claude |
+| Veröffentlichte Version | [1.4.27](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/ebf46a2c91abc976a1cecb999888ac652525a34b/kartenpreis.user.js) (ebf46a2), am 16.12.2026 über die Commit-URL geprüft |
+| Letzter Commit | Programmstand ebf46a2, danach Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 760/760 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, acht Chrome-Durchläufe |
+| Läuft gerade / halb fertig | Nichts. Userscript und Chrome-ZIP stimmen online per Commit-URL mit Git überein. |
+| Offene Befunde | Keine. F-001 sowie B-001 bis B-057 behoben. |
+| Nächster Schritt | Bei der nächsten Fehlermeldung mit F-002 fortfahren. Für Probleme der echten Darstellung bei Bedarf direkt in Chrome prüfen und die eBay-Grenzen beachten. |
 
 ## Regeln für beide
 
@@ -92,7 +92,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.26 am 16.12. freigegeben.
+- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.27 am 16.12. freigegeben.
 - B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
 
 ## Logbuch (neueste Einträge oben)
@@ -108,6 +108,26 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · Commit ebf46a2 · F-001 · **Übergabe an Claude**
+
+**Problem**<br>
+Bei Mewtwo-Holo Moonlit Pursuit 2007 1st Edition PSA 10 bestimmte ein DP5-Verkauf für 85,92 € die Gebotsgrenze von 68,74 €. CP6 und LV.X standen als ungezählte Preisvorschläge in der Liste.
+
+**Ursache**<br>
+Ohne Katalogtreffer erkannte `soldFilter` die frei stehende 181 nicht. Die [DPBP-Nummer](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_Diamond_%26_Pearl_Battle_Pok%C3%A9dex_number) bezeichnet die Art und kann sich über Drucke hinweg wiederholen. In der Suche verdrängten Auflage und D&P den zweiten Teil des Setnamens.
+
+**Änderung**<br>
+`src/engine.js` prüft bei fehlendem Katalogtreffer die [japanischen D&P-Ausgaben](https://bulbapedia.bulbagarden.net/wiki/List_of_Japanese_TCG_Expansions) und zwei Half Decks. Bei erkanntem Teilset muss der Verkauf es nennen. Widersprüche bei Nummer, Jahr, Setcode und Variante schließen ihn aus. Die Verkaufsabfrage übernimmt den vollständigen erkannten Setnamen.
+
+**Tests**<br>
+760 richtig, 0 falsch (+54), 563/563 Gegenproben. Bei 502 Titeln änderte sich nur die Mewtwo-Suche von „mewtwo moonlit 1st ed d PSA 10“ zu „mewtwo moonlit pursuit PSA 10“. In `test/itm/versionen.html` bei 375 und 1.280 Pixeln in Chrome mit Userscript und simuliertem Erweiterungsbetrieb ergab `?fall=moonlit` genau einen Verkauf, `?fall=moonlitFremd` keinen Kaufwert. Keine Konsolenfehler oder horizontalen Überläufe. Gekürzte Titel für den Test ergänzt. Kein Live-Preisabruf.
+
+**Risiko und Veröffentlichung**<br>
+Ein passender Verkauf ohne den genannten Setnamen kann fehlen. Ein einzelner Treffer ist eine dünne Datenbasis. Version 1.4.27 nach ausdrücklicher Freigabe auf main veröffentlicht. Beide Downloads über den vollständigen Commit-Hash geprüft (HTTP 200, identische Git-Dateien). Der allgemeine Installationslink lieferte direkt nach dem Push noch 1.4.26 aus dem Cache.
+
+**Zurücknehmen**<br>
+`git revert ebf46a2`, danach für einen neuen Build eine höhere Version verwenden.
 
 ### 2026-12-16 · Codex · **Übergabe an Claude**
 
