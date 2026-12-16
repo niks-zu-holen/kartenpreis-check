@@ -13,6 +13,13 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-029 (16.12.2026) Ohne Katalogtreffer können Trainerwörter einen falschen Pokémon-Namen ersetzen.
+  ["Pokémon Ethan’s Ho-Oh ex SV10 086/100 JP PSA 10", "pokemon", [
+    ["Ethan Pikachu 086/100 JP PSA 10",false],
+    ["Ethan Mew 086/100 JP PSA 10",false],
+    ["Ethan Lugia SV10 086/100 JP PSA 10",false],
+    ["Ethan Ho-Oh SV9a 086/063 JP PSA 10",false],
+  ]],
   // B-053 (16.12.2026) Die Gradingnote kann allein als vermeintliche Kartennummer genügen.
   ["Pokémon Charizard Base Set 4/102 PSA 4", "pokemon", [
     ["Charizard PSA 4",false],

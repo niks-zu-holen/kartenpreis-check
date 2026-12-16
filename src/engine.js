@@ -453,7 +453,14 @@
       || words(title).some(t => db.byCode.has(t) && !CODE_STOP.has(t));
   }
   // Pokémon-Namen im Titel, je mit Gegenstück: [["electivire", "elevoltek"], …]
-  function speciesOf(title, db) { const idx = speciesIndex(db); return [...new Set(words(title).filter(t => idx.has(t)))].map(t => [...idx.get(t)]); }
+  // Codex-Test B-029 (16.12.): Bei „Ethan’s Ho-Oh“ ist die Art maßgeblich.
+  function speciesTokens(w) {
+    return new Set([...w, ...w.slice(1).map((t, i) => w[i] + t)]);
+  }
+  function speciesOf(title, db) {
+    const idx = speciesIndex(db);
+    return [...speciesTokens(words(title))].filter(t => idx.has(t)).map(t => [...idx.get(t)]);
+  }
 
   function nameScore(names, wset, n) {
     let best = null;
@@ -1341,7 +1348,7 @@
       }
       // ohne Katalogtreffer: einer der Pokémon-Namen des Angebots (oder sein Gegenstück) muss im Verkauf stehen
       if (p.game === 'pokemon' && !(match && match.ok) && p.species && p.species.length) {
-        const qw = new Set(q.w);
+        const qw = speciesTokens(q.w);
         if (!p.species.some(g => g.some(x => qw.has(x)))) return false;
       }
       if (nameWords.length) { const qw = new Set(q.w); if (!nameWords.some(x => qw.has(x))) return false; }
