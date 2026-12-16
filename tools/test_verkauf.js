@@ -13,6 +13,61 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
+  ["One Piece Nami OP01-016 PSA 10 Treasure Campaign", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 128",false],
+    ["One Piece Nami OP01-016 PSA 10 Treasure Campaign",true],
+  ]],
+  // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
+  ["One Piece Nami OP01-016 PSA 10 Pre-Release", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 128",false],
+    ["One Piece Nami OP01-016 PSA 10 Pre-Release",true],
+  ]],
+  // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
+  ["One Piece Nami OP01-016 PSA 10 Top 64", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 128",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 64",true],
+  ]],
+  // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
+  ["One Piece Nami OP01-016 PSA 10 Flagship", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 128",false],
+    ["One Piece Nami OP01-016 PSA 10 Flagship",true],
+  ]],
+  // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
+  ["One Piece Nami OP01-016 PSA 10 Standard Battle", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 128",false],
+    ["One Piece Nami OP01-016 PSA 10 Standard Battle",true],
+  ]],
+  // B-032 (16.12.2026) Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.
+  ["One Piece Nami OP01-016 PSA 10", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10 Treasure Campaign",false],
+    ["One Piece Nami OP01-016 PSA 10 Pre-Release",false],
+    ["One Piece Nami OP01-016 PSA 10 Top 64",false],
+    ["One Piece Nami OP01-016 PSA 10 One Piece Day",false],
+    ["One Piece Nami OP01-016 PSA 10 Winner",false],
+    ["One Piece Nami OP01-016 PSA 10 Judge",false],
+    ["One Piece Nami OP01-016 PSA 10 Championship",false],
+    ["One Piece Nami OP01-016 PSA 10 Treasure Cup",false],
+    ["One Piece Nami OP01-016 PSA 10 2nd Anniversary",false],
+    ["One Piece Nami OP01-016 PSA 10 3rd Ann",false],
+    ["One Piece Nami OP01-016 PSA 10 Signed",false],
+    ["One Piece Nami OP01-016 PSA 10 PRB01",false],
+    ["One Piece Nami OP01-016 PSA 10 PRB02",false],
+    ["One Piece Nami OP01-016 PSA 10 Silver SP",false],
+    ["One Piece Nami OP01-016 PSA 10 Gold SP",false],
+    ["One Piece Nami OP01-016 PSA 10 Wanted Poster",false],
+    ["One Piece Nami OP01-016 PSA 10 Red Manga",false],
+    ["One Piece Nami OP01-016 PSA 10 Manga",false],
+    ["One Piece Nami OP01-016 PSA 10 Treasure Rare",false],
+    ["One Piece Nami OP01-016 PSA 10 AA",false],
+    ["One Piece Nami OP01-016 PSA 10 SP",false],
+    ["One Piece Nami OP01-016 PSA 10 EN",true],
+  ]],
   // B-031 (16.12.2026) Eine fremde Figur mit passender Kartennummer wird gezählt.
   ["One Piece Nami OP01-016 PSA 10", "onepiece", [
     ["One Piece Zoro OP01-016 PSA 10",false],

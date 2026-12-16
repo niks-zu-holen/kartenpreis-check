@@ -1152,8 +1152,16 @@
   };
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
-  const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, /\btop\s?(?:4|8|16|32|64|128|256)\b/,
+  const OP_RANK = /\btop\s?(4|8|16|32|64|128|256)\b/;
+  const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, OP_RANK,
     /\bcampaign\b/, /\bone\s*piece\s*day\b/]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
+  // Codex-Test B-032 (16.12.): Auch das Angebot kann den Sonderdruck tragen.
+  const rankOf = n => (OP_RANK.exec(n) || [])[1];
+  function otherEvent(p, q) {
+    const a = rankOf(p), b = rankOf(q);
+    if (a !== b && (a && b || ![p, q].every(x => OP_PRIZE_ANY.test(x) || prizeKinds(x).length))) return true;
+    return OP_LOOSE.some(re => re.test(p) !== re.test(q) && re !== OP_RANK);
+  }
   // Wie unterscheidet sich ein Verkauf (gleiche Karte) vom Angebot? Kurzer Name für „nicht gezählt“ im Etikett (D, Nutzer 15.12.)
   const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'ohne Versionsangabe im Titel' };
   function versionDiff(p, title) {
@@ -1168,7 +1176,7 @@
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
-      if (OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) out.push(/\bcampaign\b|\bone\s*piece\s*day\b/.test(q.n) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
+      if (otherEvent(p.n, q.n)) out.push(/\bcampaign\b|\bone\s*piece\s*day\b/.test(q.n) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
       const qf = opForeignCodes(q, own);
       if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);
@@ -1269,7 +1277,7 @@
         if (opYears.length === 1 && qy.length && !qy.some(y => Math.abs(y - opYears[0]) <= 1)) return false;
         // Winner, Judge, One Piece Day … sind eigene Karten (bei Promo-Codes „P-036“ bestimmt schon der Code die Karte)
         if (!/^P-/.test(p.opCode || '') && !anyVariant) {
-          if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) || OP_LOOSE.some(re => re.test(q.n) && !re.test(p.n))) return false;
+          if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) || otherEvent(p.n, q.n)) return false;
           const qs = opNamedSets(q.n);
           if (qs.length && !qs.some(c => opOwn.has(c))) return false; // anderes Set genannt: Nachdruck/SP
           if (opForeignCodes(q, opOwn).length) return false; // anderes Set-Kürzel genannt
