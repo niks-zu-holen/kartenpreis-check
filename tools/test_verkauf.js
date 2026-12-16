@@ -1506,6 +1506,22 @@ for (const [titel, soll] of [
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
 }
+// F-006: eBay-Merkmale können die Auflage des Slabs belegen, auch wenn sie im Titel fehlt.
+{
+  const title = 'GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10';
+  const cases = [
+    [title, true, true, false], [title, false, false, false],
+    [title + ' 1st Ed', true, true, false], [title + ' Unlimited', true, false, true],
+    [title + ' 1st Edition', false, true, true],
+  ];
+  for (const [t, edition, want, conflict] of cases) {
+    const r = E.analyze(t, { pokemonDb: db, override: { firstEd: edition } });
+    const pass = conflict ? r.kind === 'editionConflict' && !r.queries :
+      r.p.firstEd === want && E.soldFilter(r.p, r.pokemon)(title + ' 1st Edition') === want &&
+      E.soldFilter(r.p, r.pokemon)(title) === !want;
+    if (pass) ok++; else { bad++; console.log('FALSCH Auflage aus Artikelmerkmalen', t, edition); }
+  }
+}
 // F-002: Die 023 muss im eigentlichen Treffer stehen. Widersprüche dürfen keine Ersatzsuche auslösen.
 {
   const title = 'GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10';

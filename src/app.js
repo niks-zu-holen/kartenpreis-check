@@ -1183,6 +1183,10 @@
     // Codex-Test B-014 (16.12.): Set oder Nenner widerspricht der vorgeschlagenen Karte.
     if (r.pokemon && r.pokemon.conflict) return ui.set('wait', 'Set oder Kartennummer widersprüchlich', [
       h('div', null, 'Bitte Setkürzel und Nummer auf der Karte prüfen. Kein sicherer Kaufwert.'), footer()]);
+    if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
+      h('div', null, 'Bitte Auflage in Titel, Artikelmerkmalen und auf dem Kartenfoto vergleichen.'), footer()]);
+    if (r.kind === 'editionMissing') return ui.set('wait', 'Auflage offen · kein Kaufwert', [
+      h('div', null, 'Bitte auf der Artikelseite die Auflage und das Grading-Etikett prüfen.'), footer()]);
     if (r.kind === 'ambiguousPlayer') return ui.set('wait', 'Spielername unklar · kein Kaufwert', [
       h('div', { class: 'kpc-note' }, 'Der mögliche Nachname kann auch eine Farbe oder ein Vereinsname sein. Bitte den vollständigen Namen und die Variante prüfen.'), footer()]);
     if (r.kind === 'languageConflict') return ui.set('wait', 'Kartensprache widersprüchlich · kein sicherer Vergleich', footer());
@@ -1874,6 +1878,14 @@
     if (game) { if (/pok/i.test(game)) hint.game = 'pokemon'; else if (/one piece/i.test(game)) hint.game = 'onepiece'; }
     const lang = find(/^(sprache|language)$/i);
     if (lang) { const n = E.norm(lang); override.lang = /japan/.test(n) ? 'ja' : /deutsch|german/.test(n) ? 'de' : /engl/.test(n) ? 'en' : /chin/.test(n) ? 'zh' : /korea/.test(n) ? 'ko' : undefined; if (!override.lang) delete override.lang; }
+    // F-006: Auflage nur als eigenen Eintrag lesen. „Keine 1st Edition“ ist kein Beleg.
+    const features = find(/^(besonderheiten|features)$/i);
+    if (features) {
+      const flags = features.split(/[,;|•\n]+/).map(x => E.norm(x).trim());
+      const first = flags.some(x => /^(?:1st|first|1\.?|erste)[- ]*(?:edition|ed\.?|auflage)$|^erstauflage$/.test(x));
+      const unlimited = flags.some(x => /^(?:unlimited(?: edition)?|unlimitiert)$/.test(x));
+      if (first || unlimited) override.firstEd = first && unlimited ? 'conflict' : first;
+    }
     const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
     const set = find(/^(set|serie)$/i); if (set) extra.push(set);
     // eBay.de benennt die Merkmale inzwischen „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“ (iPhone 15.12.:

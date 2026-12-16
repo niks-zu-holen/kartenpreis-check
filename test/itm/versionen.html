@@ -44,7 +44,14 @@
     ['GYARADOS HOLO BANDIT RING-1ST ED. POKEMON JAP XY BANDIT RING 2015 021 PSA 10', 555.55],
     ['Leviator Garados 021 1st Ed PSA 10 Pokemon Bandit Ring Japanisch Gem Mint', 681],
   ] };
+  // F-006: Die Erstauflage steht bei eBay nur unter Besonderheiten.
+  const berg = { titel: 'GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, auflage: '1st Edition',
+    sold: [['GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', 5050], ['Gyarados Mysterious Mountains 1st Edition Japanese 028 PSA 10', 420]] };
   const FAELLE = {
+    erstauflage: berg,
+    auflageKonflikt: { ...berg, titel: berg.titel + ' Unlimited' },
+    auflageOffen: { ...berg, auflage: '' },
+    auflageDeutsch: { ...berg, dl: false, auflage: 'Holo, 1. Auflage' },
     garados: { ...garados, sold: [[garados.titel, 357], ...garados.sold,
       ['2009 Pokemon Japanese SoulSilver #023 Gyarados Holo 1st Ed PSA 10', 453.48]] },
     garadosFremd: garados,
@@ -83,6 +90,7 @@
   const f = FAELLE[new URLSearchParams(location.search).get('fall') || 'ace'];
   document.querySelector('.x-item-title__mainTitle span').textContent = f.titel;
   const merk = [['Artikelzustand', 'Bewertet - ' + ((/\b(PSA|CGC|BGS|SGC)\s*(\d+(?:\.\d)?)\b/.exec(f.titel) || [0, 'PSA', '10']).slice(1).join(' '))], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
+  if (f.auflage) merk.push(['Besonderheiten', f.auflage]);
   if (f.cert) merk.push([f.dl ? 'Zertifikationsnummer' : 'Zertifizierungsnummer', f.cert]);
   if (f.dl) merk.push(['Bewertungsexperte', 'Professional Sports Authenticator (PSA)'], ['Bewertung', '10']);
   document.getElementById('merkmale').innerHTML = f.dl ? '<dl>' + merk.map(([l, v]) => `<dt>${l}</dt><dd>${v}</dd>`).join('') + '</dl>' : merk.map(([l, v]) => `<div class="ux-labels-values"><div class="ux-labels-values__labels">${l}</div><div class="ux-labels-values__values">${v}</div></div>`).join('');

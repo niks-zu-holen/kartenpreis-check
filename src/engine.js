@@ -1787,6 +1787,12 @@
       }
       if (o.ungraded && p.grading && !o.grading) p.grading = null;
       if (o.cond && !p.grading) p.cond = o.cond;
+      // F-006: Nur ausdrücklich genannte Auflagen aus den Artikelmerkmalen übernehmen.
+      if (p.game === 'pokemon' && o.firstEd != null) {
+        p.editionConflict = o.firstEd === 'conflict' || (p.firstEd && !o.firstEd) ||
+          (o.firstEd && /\b(?:unlimited|unlimitiert\w*)\b/.test(p.n));
+        if (o.firstEd === true) p.firstEd = true;
+      }
       if (o.lang) { p.lang = o.lang; p.langConflict = false; }
     }
     const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
@@ -1795,6 +1801,7 @@
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
     if (p.game === 'topps' && toppsParts(p).ambiguous) { r.kind = 'ambiguousPlayer'; return r; }
+    if (p.editionConflict) { r.kind = 'editionConflict'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) {
@@ -1830,6 +1837,12 @@
     // (Chrome-Test 14.12.: „2008 Pokemon 1st Edition Giratina … Cry Mysterious“ bekam „andere Sprache“)
     const yr = +((/(?:^|[^0-9])(20[0-2]\d)(?![0-9])/.exec(p.n) || [])[1] || 0);
     if (p.game === 'pokemon' && !p.lang && p.firstEd && yr >= 2003 && yr <= 2021) { p.lang = 'ja'; p.langFromSet = true; }
+    // Bei japanischen E-Series-Slabs mit unklarer Auflage erst die Artikeldetails prüfen.
+    if (p.game === 'pokemon' && p.grading && p.lang === 'ja' && !p.firstEd &&
+        /\b(?:mysterious mountains|wind from the sea|split earth|the town on no map)\b/.test(p.n) &&
+        ctx.override?.firstEd !== false && !/\b(?:unlimited|unlimitiert\w*)\b/.test(p.n)) {
+      r.kind = 'editionMissing'; return r;
+    }
     if (p.game === 'onepiece' && ctx.opDb) {
       const num = p.opCode ? p.opCode.split('-')[1] : null;
       r.onepiece = matchOnePiece(p, ctx.opDb);
