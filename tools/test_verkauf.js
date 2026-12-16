@@ -13,6 +13,16 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-034 (16.12.2026) Umgedrehte Vornamen lassen Jobe als Jude Bellingham zählen.
+  ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
+    ["Topps Chrome Bellingham, Jobe #22 PSA 10",false],
+    ["Topps Chrome Bellingham Jobe #22 PSA 10",false],
+    ["Topps Chrome BELLINGHAM - JOBE #22 PSA 10",false],
+    ["Topps Chrome Jobe Bellingham #22 PSA 10",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10",true],
+    ["Topps Chrome Bellingham, Jude #22 PSA 10",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Pop 3",true],
+  ]],
   // B-025 (16.12.2026) Match-Attax verliert seine Produktlinie und kann dadurch andere Serien zulassen.
   ["Topps Match-Attax Jude Bellingham #22 PSA 10", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10",false],

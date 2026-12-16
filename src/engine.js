@@ -1019,6 +1019,7 @@
     let started = false;
     const caps = allCaps(String(p.title));
     for (let raw of String(p.title).split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
+      if (raw === '-' && player.length === 1) continue; // Getrennte Nachname - Vorname-Schreibweise
       if (/^[A-ZÀ-Þ][A-Za-zÀ-ÿ]{3,}RC$/.test(raw)) raw = raw.slice(0, -2); // „BELLINGHAMRC“ (Chrome-Test 14.12.)
       const t = norm(raw).replace(/[.'’-]/g, '');
       const bare = raw.replace(/[-.]/g, '');
@@ -1419,6 +1420,9 @@
           if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
         }
         const qt = toppsParts(q);
+        // Codex-Test B-034 (16.12.): Auch „Bellingham, Jobe“ nennt einen anderen Vornamen.
+        if (tp.first && !qw.includes(tp.first) && qt.first === sur && qt.surname && qt.surname !== tp.first &&
+            !/^(?:pop|population|signed|signiert|player|photo|german|deutsch|japanese)$/.test(qt.surname)) return false;
         if (!anyVariant) {
         // Auflage: muss gleich sein. Nennt das Angebot eine Farbe, aber keine Auflage („AUTO-GREEN“, iPhone 15.12.), zählt dieselbe
         // Farbe auch mit Auflage (Gold ist meist /50); die Mehrheitsprüfung wirft abweichende Auflagen dann heraus
