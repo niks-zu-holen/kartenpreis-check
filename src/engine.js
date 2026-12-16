@@ -1448,6 +1448,8 @@
         if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;
       }
       // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
+      // Codex-Test B-035 (16.12.): Unterschiedliche explizite Sprachen nicht zusammenfassen.
+      if (p.game === 'topps' && !anyLang && p.lang && q.lang && p.lang !== q.lang) return false;
       if (p.game !== 'topps' && !anyLang) {
         if (p.lang && p.lang !== 'en') { if (q.lang !== p.lang && !(p.langFromSet && !q.lang)) return false; } // Karte gibt es nur auf JP
         else if (q.lang && q.lang !== 'en') return false;

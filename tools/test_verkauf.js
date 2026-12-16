@@ -13,6 +13,15 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-035 (16.12.2026) Topps vergleicht ausdrücklich verschiedene Kartensprachen.
+  ["Topps Chrome Jude Bellingham #22 PSA 10 Card language English", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Kartensprache Deutsch",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Card language Japanese",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Card language French",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Card language Korean",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Kartensprache Englisch",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Card language English",true],
+  ]],
   // B-034 (16.12.2026) Umgedrehte Vornamen lassen Jobe als Jude Bellingham zählen.
   ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
     ["Topps Chrome Bellingham, Jobe #22 PSA 10",false],
