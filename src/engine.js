@@ -469,7 +469,12 @@
     return db.species = idx;
   }
   // auch zweiteilige Namen („Ho-Oh“ → „hooh“, „Porygon-Z“, „Chi-Yu“; iPhone 16.12.: „Ethans Ho-Oh ex … PSA 10“ ohne Etikett)
-  function pokemonNamed(title, db) { const idx = speciesIndex(db), w = words(title); return w.some((t, i) => idx.has(t) || (i && idx.has(w[i - 1] + t))); }
+  function pokemonNamed(title, db) {
+    // Codex-Test B-046 (16.12.): „Golem Statue“ allein ist kein Kartenangebot.
+    if (/\b(?:statue\w*|figur(?:en|e|ine|ines|es)?|plush|plusch\w*)\b/.test(norm(title)) && !cardLike(title, db)) return false;
+    const idx = speciesIndex(db), w = words(title);
+    return w.some((t, i) => idx.has(t) || (i && idx.has(w[i - 1] + t)));
+  }
   // sieht nach einer Karte aus: Nummer („009/185“, „232/SV-P“, „#133“) oder ein Set-Kürzel („MEG“, „s4a“); damit nicht jede
   // „Golem-Statue“ als Pokémon gilt
   function cardLike(title, db) {
