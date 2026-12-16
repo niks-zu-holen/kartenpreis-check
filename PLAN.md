@@ -4,6 +4,8 @@
 **europäische Marktwert**. Das gilt für **Pokémon, One Piece und Topps**, für **RAW-Karten** (mit passendem Zustand) und
 für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 
+- 16.12.2026 · v1.4.17 · Kartenidentität und Kaufwerte absichern (46 Befunde behoben).
+
 ---
 
 ## Schritt 1: Datenquellen (geprüft am 13.12.2026) ✅

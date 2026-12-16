@@ -3,6 +3,16 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.17 (16.12.2026) · Kartenidentität und Kaufwerte absichern
+
+- 46 priorisierte Befunde mit Einzelcommits und Gegenproben im Logbuch. 1.4.7 bis 1.4.16 waren lokale Zwischenstände.
+- Pokémon und One Piece trennen Sprachen, Promoreihen, Aktionen, Nummern und Nachdrucke genauer. Für Manga und fremde Set-Drucke entfällt der unbelegte Normal- oder Parallelpreis.
+- Topps prüft Spieler, Auflage, Serie, Sonderdrucke und Jahrgänge. Bei unklarem Spielernamen, unvereinbaren Jahren oder Serien entfällt die Kaufempfehlung.
+- Echte Gradingnoten, PSA-Zusätze und Gehäuseschäden getrennt prüfen. Zustand, Zubehör und Nachbildungen präziser erkennen.
+- Alte Verkäufe, angenommene Preisvorschläge, Kosten und Preisbereiche vorsichtiger rechnen. Zielkarte bei manueller Übernahme erneut prüfen, Dezimaltrennzeichen erhalten.
+
+- Verkaufsfilter nach dem Build mit 686 richtig, 0 falsch. Bestehender Titelbestand beim Versionswechsel unverändert.
+
 ## 1.4.6 (16.12., Fehlersuche: 2 Meldungen vom iPhone, allgemein behoben)
 
 - **One Piece Nachdrucke aus neuen Sets:** „Charlotte Katakuri OP11-067 Alternate Art PSA 10“ zählte „2026 One Piece The Time of

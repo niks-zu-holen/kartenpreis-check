@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Claude |
-| Veröffentlichte Version | 1.4.6 (Commit `16000e4`, 16.12.2026) |
-| Letzter Commit | siehe `git log --oneline -1` |
-| Tests | `node tools/test_verkauf.js` → 391 richtig, 0 falsch |
-| Läuft gerade / halb fertig | – |
-| Offene Befunde | siehe `codex-test/BEFUNDE.md` (Codex-Testlauf) |
-| Nächster Schritt | Codex behebt die Befunde (`codex-test/AUFTRAG_CODEX_2.md`) |
+| Zuletzt dran | Codex (läuft) |
+| Veröffentlichte Version | 1.4.6 (16000e4), nächster geprüfter Build 1.4.17 |
+| Letzter Commit | Stand vor dem Release da08c04, aktuell siehe `git log -1 --oneline` |
+| Tests | 686 richtig, 0 falsch im Verkaufsfilter, Titelvergleich ohne unbeabsichtigte Änderung, 46 Befunde grün |
+| Läuft gerade / halb fertig | Veröffentlichung 1.4.17 und Prüfung per Commit-Hash |
+| Offene Befunde | B-001, B-014, B-020, B-021, B-023, B-037, B-044, B-045, B-046, B-047, B-050 |
+| Nächster Schritt | Danach die acht mittleren Befunde bearbeiten. |
 
 ## Regeln für beide
 
@@ -92,7 +92,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- –
+- Keine. B-056 am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus.
 
 ## Logbuch (neueste Einträge oben)
 
@@ -107,6 +107,374 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · Commit da08c04 · Befund B-056
+**Problem:** Nachnamen wie Villa und Bronze verschwinden als Vereinswort oder Farbe.<br>
+**Ursache:** src/app.js und src/engine.js · Ein Namenswort mit Vereins- oder Farbbedeutung verschwand und ein Vorname genügte als Identität.<br>
+**Änderung:** Auf Nutzerentscheidung bei unklarem Spielernamen keinen Kaufwert anzeigen. Möglichen Nachnamen im Vergleich mitprüfen. Eindeutige Teamnamen und Farbparallelen bleiben erhalten.<br>
+**Tests:** B-056 vorher 3 richtig, 10 falsch, danach 13 richtig, 0 falsch. test_verkauf 686 richtig, 0 falsch (+7). 6 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test mye/beobachtungsliste.html und whatnot/liste.html mit Build 1.4.16 ohne Konsolenfehler.<br>
+**Risiko / offen:** Aston Villa nach einem vollständigen Spielernamen bleibt Verein. David Silva darf nur zu David Silva zählen.<br>
+**Zurücknehmen:** `git revert da08c04`
+
+### 2026-12-16 · Codex · Commit 42edf76 · Befund B-051
+**Problem:** Bei Gleichstand von Jahrgang oder Produktlinie fehlt die versprochene Warnung und der gemischte Wert bleibt nutzbar.<br>
+**Ursache:** src/app.js und src/engine.js · mixedNumbers bemerkte nur ungleiche Kartennummern.<br>
+**Änderung:** Nach Mehrheitsfilter nur gemeinsame Saison oder Produktlinie zulassen. Andernfalls statt eines gemischten Kaufwerts Warnung mit der Verkaufstabelle zeigen.<br>
+**Tests:** B-051 vorher 2 richtig, 4 falsch, danach 6 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test itm/versionen.html und mye/beobachtungsliste.html mit Build 1.4.15 ohne Konsolenfehler.<br>
+**Risiko / offen:** Bei klarer Mehrheit abweichende Verkäufe aussortieren und keine unnötige Warnung zeigen.<br>
+**Zurücknehmen:** `git revert 42edf76`
+
+### 2026-12-16 · Codex · Commit d01400f · Befund B-049
+**Problem:** Ein Dezimalkomma macht im 130point-Import aus 65,00 € einen Verkauf zu 6.500 €.<br>
+**Ursache:** src/app.js · p130Cards entfernte jedes Komma unabhängig von der Position.<br>
+**Änderung:** Ein oder zwei Endziffern hinter dem letzten Trenner als Dezimalstellen lesen. Vorherige Tausendergruppen validieren.<br>
+**Tests:** B-049 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test lokaler 130point-Nachbau und itm/versionen.html mit Build 1.4.14 ohne Konsolenfehler.<br>
+**Risiko / offen:** Englische Tausender und echte Dollarwerte erhalten. Unbekannte Formate besser verwerfen.<br>
+**Zurücknehmen:** `git revert d01400f`
+
+### 2026-12-16 · Codex · Commit 9641e7c · Befund B-048
+**Problem:** Die PriceCharting-Übernahme speichert eine widersprüchliche Zielkarte unter der gewählten Suchzeile.<br>
+**Ursache:** src/app.js · Die Suchzeile ersetzte den Namen auf der Zielseite.<br>
+**Änderung:** Zielüberschrift immer selbst abgleichen. Nur eine auf der verifizierten Suchzeile belegte fehlende Auflage ergänzen. Manuelle Auswahl bleibt möglich.<br>
+**Tests:** B-048 vorher 0 richtig, 6 falsch, danach 6 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test pc/suche.html und pc/karte.html mit falschem Ziel mit Build 1.4.13 ohne Konsolenfehler.<br>
+**Risiko / offen:** Aus der Zeile ergänzte Auflagen und abweichende Schreibweisen zulassen. Einen expliziten Spiel- oder Namenswechsel blockieren.<br>
+**Zurücknehmen:** `git revert 9641e7c`
+
+### 2026-12-16 · Codex · Commit 5b2eed1 · Befund B-043
+**Problem:** Spannen und Ab-Preise werden wie feste Kaufpreise behandelt.<br>
+**Ursache:** src/app.js und src/engine.js · Die Adapter kürzten Preisbereiche schon vor der Einzelpreisprüfung.<br>
+**Änderung:** Unverbindliche Werte auch mit Gedankenstrich, bis oder to bei Shops, Kleinanzeigen und Fremdwährungen aussortieren.<br>
+**Tests:** B-043 vorher 3 richtig, 6 falsch, danach 9 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test shop/liste.html, ka/liste.html und fixture_suche.html mit Build 1.4.12 ohne Konsolenfehler.<br>
+**Risiko / offen:** Einzelpreise und VB mit konkreter Zahl beibehalten, „bis“ weiterhin ausnehmen.<br>
+**Zurücknehmen:** `git revert 5b2eed1`
+
+### 2026-12-16 · Codex · Commit d56ea49 · Befund B-041
+**Problem:** Unter einem Euro zeigt dasselbe Etikett „lohnt nicht“ und „✓ lohnt“.<br>
+**Ursache:** src/app.js · buy setzte den Haken unabhängig vom Mindestbetrag.<br>
+**Änderung:** Das vorhandene Minimum von einem Euro gilt auch für das Häkchen.<br>
+**Tests:** B-041 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test shop/liste.html und ka/liste.html mit Build 1.4.11 ohne Konsolenfehler.<br>
+**Risiko / offen:** 1 € und darüber weiterhin zulassen, wenn die Gesamtkosten passen.<br>
+**Zurücknehmen:** `git revert d56ea49`
+
+### 2026-12-16 · Codex · Commit 5991d02 · Befund B-040
+**Problem:** Ist der Versand unbekannt, verschwinden bereits bekannte feste Einfuhrgebühren.<br>
+**Ursache:** src/app.js · buy koppelte die Gebühren an bekannte Versandkosten.<br>
+**Änderung:** Bei fehlender Versandangabe die bekannte Gebühr in der Summe und beiden Gebotsgrenzen berücksichtigen. Den offenen Versand weiter anzeigen.<br>
+**Tests:** B-040 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test fixture_suche.html und itm/artikel.html mit Build 1.4.10 ohne Konsolenfehler.<br>
+**Risiko / offen:** Bei Gratisversand nicht doppelt addieren. Bekannte Versandkosten weiter einzeln berücksichtigen.<br>
+**Zurücknehmen:** `git revert 5991d02`
+
+### 2026-12-16 · Codex · Commit 4aafdc8 · Befund B-039
+**Problem:** Ein deutscher angenommener Preisvorschlag ohne durchgestrichenen Preis zählt als Verkauf.<br>
+**Ursache:** src/app.js · soldItems prüfte nur englische Texte und durchgestrichene Preise.<br>
+**Änderung:** Auch akzeptierte, angenommene und mit Preisvorschlag verkaufte Angebote kennzeichnen.<br>
+**Tests:** B-039 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test itm/artikel.html und sch/verkauft.html mit Build 1.4.9 ohne Konsolenfehler.<br>
+**Risiko / offen:** „oder Preisvorschlag“ allein belegt keine Annahme. Der echte erzielte Preis bei 130point ist ein anderer Fall.<br>
+**Zurücknehmen:** `git revert 4aafdc8`
+
+### 2026-12-16 · Codex · Commit fb37b29 · Befund B-038
+**Problem:** Drei oder mehr veraltete Verkäufe behalten das volle Höchstgebot.<br>
+**Ursache:** src/app.js · fewEff hing ausschließlich von der Anzahl ab.<br>
+**Änderung:** Auch über 42 Tage alte unbestätigte Verkäufe führen zur vorsichtigen Rechnung ab dem Minimum.<br>
+**Tests:** B-038 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test itm/versionen.html und itm/artikel.html mit Build 1.4.8 ohne Konsolenfehler.<br>
+**Risiko / offen:** Frische Dreiergruppen und bestätigte Werte bleiben beim Mittel.<br>
+**Zurücknehmen:** `git revert fb37b29`
+
+### 2026-12-16 · Codex · Commit 6313876 · Befund B-052
+**Problem:** Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.<br>
+**Ursache:** src/app.js und src/engine.js · detectLang entschied nach dem ersten Fund.<br>
+**Änderung:** Uneindeutige Sprachangaben für Angebot und Verkauf ausschließen. Verlässliche Artikelmerkmale haben Vorrang.<br>
+**Tests:** B-052 vorher 10 richtig, 10 falsch, danach 20 richtig, 0 falsch. test_verkauf 679 richtig, 0 falsch (+20). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test fixture_suche.html, itm/artikel.html mit Build 1.4.7 ohne Konsolenfehler.<br>
+**Risiko / offen:** Eindeutige Übersetzungen wie „JP Japanese“ weiter zählen. Fehlende Sprache getrennt behandeln.<br>
+**Zurücknehmen:** `git revert 6313876`
+
+### 2026-12-16 · Codex · Commit 55ca24f · Befund B-042
+**Problem:** Gruppierte Eurobeträge verlieren führende Stellen oder werden zu Centbeträgen.<br>
+**Ursache:** src/engine.js · parsePrice konnte mitten in einer Zahl beginnen.<br>
+**Änderung:** Gruppierte Beträge mit Punkt, Komma oder Leerzeichen und beiden Dezimalformaten verarbeiten.<br>
+**Tests:** B-042 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 659 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Deutsche Punktgruppierung und Komma-Cent erhalten. Bei Mehrdeutigkeit den Vergleich sperren.<br>
+**Zurücknehmen:** `git revert 55ca24f`
+
+### 2026-12-16 · Codex · Commit 3e4690a · Befund B-055
+**Problem:** Das Kürzel SV-P erzwingt Japanisch sogar bei indonesischen Batik-Promos.<br>
+**Ursache:** src/engine.js · LANGS kannte indonesische Titel nicht.<br>
+**Änderung:** Indonesische Sprachangaben erkennen und ohne passenden Katalog keinen JP-Preis übernehmen.<br>
+**Tests:** B-055 vorher 3 richtig, 6 falsch, danach 9 richtig, 0 falsch. test_verkauf 659 richtig, 0 falsch (+5). 4 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Echte japanische Promos mit passendem Datensatz weiter erkennen. Die Standardannahme nicht über ausdrückliche Herkunft stellen.<br>
+**Zurücknehmen:** `git revert 3e4690a`
+
+### 2026-12-16 · Codex · Commit 6cc08d9 · Befund B-057
+**Problem:** Bei vorangestellter Population ersetzt „Pop“ den gesamten Spielernamen.<br>
+**Ursache:** src/engine.js · toppsParts hielt ein vorangestelltes Pop für einen Spielernamen.<br>
+**Änderung:** Nur Pop oder Population mit Zahl entfernen. Popp als Nachname bleibt erhalten.<br>
+**Tests:** B-057 vorher 4 richtig, 9 falsch, danach 13 richtig, 0 falsch. test_verkauf 654 richtig, 0 falsch (+9). 4 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Alexandra Popp bleibt ein Name. Dieselbe Karte zählt auch ohne Population, andere Spieler mit gleicher Population bleiben draußen.<br>
+**Zurücknehmen:** `git revert 6cc08d9`
+
+### 2026-12-16 · Codex · Commit 93217f3 · Befund B-036
+**Problem:** Case-Hit und Super-Fractor zählen zur normalen Topps-Karte.<br>
+**Ursache:** src/engine.js · toppsParts erkannte nur die zusammengeschriebene Textur.<br>
+**Änderung:** Bezeichnungen der Sonderdrucke vor dem Textur- und Variantenvergleich normalisieren.<br>
+**Tests:** B-036 vorher 29 richtig, 3 falsch, danach 32 richtig, 0 falsch. test_verkauf 645 richtig, 0 falsch (+32). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** X-Fractor, normale Base, Original-Autogramme und Farbparallelen weiterhin trennen.<br>
+**Zurücknehmen:** `git revert 93217f3`
+
+### 2026-12-16 · Codex · Commit 754bd49 · Befund B-035
+**Problem:** Topps vergleicht ausdrücklich verschiedene Kartensprachen.<br>
+**Ursache:** src/engine.js · Die Sprachregel nahm sämtliche Sportkarten aus.<br>
+**Änderung:** Bei zwei ausdrücklichen, verschiedenen Sprachen ausschließen. Fehlende Angaben bleiben offen.<br>
+**Tests:** B-035 vorher 2 richtig, 4 falsch, danach 6 richtig, 0 falsch. test_verkauf 613 richtig, 0 falsch (+6). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Vereinsland und Sprache der Beschreibung nicht mit der Kartensprache verwechseln.<br>
+**Zurücknehmen:** `git revert 754bd49`
+
+### 2026-12-16 · Codex · Commit feadbee · Befund B-034
+**Problem:** Umgedrehte Vornamen lassen Jobe als Jude Bellingham zählen.<br>
+**Ursache:** src/engine.js · soldFilter prüfte den Vornamen nur links vom Nachnamen.<br>
+**Änderung:** Auch in der Reihenfolge Nachname, Vorname bei erkennbar abweichendem Namen ablehnen.<br>
+**Tests:** B-034 vorher 4 richtig, 3 falsch, danach 7 richtig, 0 falsch. test_verkauf 607 richtig, 0 falsch (+7). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Beide Reihenfolgen mit Jude behalten. Jobe vor und nach dem Nachnamen ausschließen.<br>
+**Zurücknehmen:** `git revert feadbee`
+
+### 2026-12-16 · Codex · Commit 75a8c67 · Befund B-025
+**Problem:** Match-Attax verliert seine Produktlinie und kann dadurch andere Serien zulassen.<br>
+**Ursache:** src/engine.js · TOPPS_PRODUCTS erkannte nur die Schreibweise mit Leerraum.<br>
+**Änderung:** Trennzeichen in der Produktbezeichnung vereinheitlichen.<br>
+**Tests:** B-025 vorher 3 richtig, 5 falsch, danach 8 richtig, 0 falsch. test_verkauf 600 richtig, 0 falsch (+3). 5 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Match Attax mit Leerzeichen weiter erkennen, Finest getrennt halten.<br>
+**Zurücknehmen:** `git revert 75a8c67`
+
+### 2026-12-16 · Codex · Commit 16921d9 · Befund B-024
+**Problem:** Trotz eindeutiger Saison verschwindet das Exemplar 24/25 als vermeintlicher zweiter Jahrgang.<br>
+**Ursache:** src/engine.js · noSeason verwarf jede Zahlenfolge mit aufeinanderfolgenden Jahren.<br>
+**Änderung:** Ausdrücklich als Auflage bezeichnete Brüche oder weitere kurze Brüche neben einer vollständigen Saison als Exemplarnummer lesen.<br>
+**Tests:** B-024 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 597 richtig, 0 falsch (+0). 5 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** 24/25 allein bleibt mehrdeutig. Eine einzelne Saison 2023/24 nie zu /24 machen.<br>
+**Zurücknehmen:** `git revert 16921d9`
+
+### 2026-12-16 · Codex · Commit dde68fe · Befund B-022
+**Problem:** Bindestriche in Vereins- und Graderbezeichnungen erzeugen falsche Farbparallelen.<br>
+**Ursache:** src/engine.js · Die Farbabfragen erwarteten nur Leerzeichen.<br>
+**Änderung:** Auch Bindestriche innerhalb von Red Bull, Red Star, Black Label und Gold Label als Trennung behandeln.<br>
+**Tests:** B-022 vorher 5 richtig, 4 falsch, danach 9 richtig, 0 falsch. test_verkauf 597 richtig, 0 falsch (+3). 6 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Eine echte Red-, Black- oder Gold-Parallele bleibt relevant.<br>
+**Zurücknehmen:** `git revert dde68fe`
+
+### 2026-12-16 · Codex · Commit 283488e · Befund B-018
+**Problem:** Signaturen und mehrere Aktions- oder Preiskarten erhalten den normalen RAW-Preis.<br>
+**Ursache:** src/engine.js · matchOnePiece nahm bei nicht aufgeschlüsselten Sonderaktionen den Standarddruck.<br>
+**Änderung:** Bei Preiskarten die vorhandene spezielle Suche nutzen, für nicht belegte Sonderdrucke keinen Standardpreis zeigen.<br>
+**Tests:** B-018 vorher 4 richtig, 7 falsch, danach 11 richtig, 0 falsch. test_verkauf 594 richtig, 0 falsch (+0). 11 zusätzliche Titel. 1 beabsichtigte Änderungen durch die genannte Regel bei „Tony Tony.Chopper OP04-010 Winner Promo ONE PIECE Card Game“.<br>
+**Risiko / offen:** Eine normale Nami bleibt bepreisbar. Winner, Judge und Treasure Cup weiter gesondert bewerten.<br>
+**Zurücknehmen:** `git revert 283488e`
+
+### 2026-12-16 · Codex · Commit 3dcdfc2 · Befund B-054
+**Problem:** P-Promocodes überspringen die Prüfung auf Turnier- und Finalistendrucke.<br>
+**Ursache:** src/engine.js · Die P-Reihe war vom Vergleich der Turniermerkmale ausgenommen.<br>
+**Änderung:** Bei P-Codes Event Pack, Gift Collection, Finalist, Turnierart und Rang prüfen, Kurzform CS als Championship einordnen.<br>
+**Tests:** B-054 vorher 2 richtig, 5 falsch, danach 7 richtig, 0 falsch. test_verkauf 594 richtig, 0 falsch (+7). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Gleich bezeichnete Drucke desselben Codes behalten. Unterschiedliche Finalisten- und Geschenkfassungen nicht vermischen.<br>
+**Zurücknehmen:** `git revert 3dcdfc2`
+
+### 2026-12-16 · Codex · Commit 3b742a0 · Befund B-033
+**Problem:** Trennzeichen verschieben Verkäufe in die falsche Versionsklasse.<br>
+**Ursache:** src/engine.js · Varianten und Preisereignisse erkannten nur einzelne Schreibweisen.<br>
+**Änderung:** Bindestriche innerhalb von Versionswörtern und getrenntes Pre Release vor der Klassifikation vereinheitlichen. Kartencodes bleiben erhalten.<br>
+**Tests:** B-033 vorher 14 richtig, 6 falsch, danach 20 richtig, 0 falsch. test_verkauf 587 richtig, 0 falsch (+20). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Normales AA von Manga und Red Manga getrennt halten. V.2, Parallel und Alt weiter gleich behandeln.<br>
+**Zurücknehmen:** `git revert 3b742a0`
+
+### 2026-12-16 · Codex · Commit 9f6d47d · Befund B-032
+**Problem:** Aktionsangebote übernehmen Verkäufe gewöhnlicher Drucke und anderer Platzierungen.<br>
+**Ursache:** src/engine.js · OP_LOOSE wies Sonderdrucke nur in einer Richtung ab.<br>
+**Änderung:** Abweichende Aktionen, Signaturen, Pre-Releases und Platzierungen ausfiltern. Eine ungenannte Platzierung bei ausdrücklich passender Preiskarte bleibt möglich.<br>
+**Tests:** B-032 vorher 31 richtig, 6 falsch, danach 37 richtig, 0 falsch. test_verkauf 567 richtig, 0 falsch (+37). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Gleiche Aktionen zählen. Ein expliziter anderer Rang ist ein Konflikt. Generische Preiskarten mit passender Turnierinformation gesondert beurteilen.<br>
+**Zurücknehmen:** `git revert 9f6d47d`
+
+### 2026-12-16 · Codex · Commit 02436e6 · Befund B-031
+**Problem:** Eine fremde Figur mit passender Kartennummer wird gezählt.<br>
+**Ursache:** src/engine.js · soldFilter vertraute einem Code auch bei falscher Figur.<br>
+**Änderung:** Die im Katalog bekannten Figurenwörter mit den Namen des Codes abgleichen. Angebote ohne Namenshinweis bleiben zulässig.<br>
+**Tests:** B-031 vorher 7 richtig, 3 falsch, danach 10 richtig, 0 falsch. test_verkauf 530 richtig, 0 falsch (+10). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Kurzformen und reine Codetitel nicht pauschal ablehnen. Andere Nummern bleiben ausgeschlossen.<br>
+**Zurücknehmen:** `git revert 02436e6`
+
+### 2026-12-16 · Codex · Commit f032fd2 · Befund B-029
+**Problem:** Ohne Katalogtreffer können Trainerwörter einen falschen Pokémon-Namen ersetzen.<br>
+**Ursache:** src/engine.js · speciesOf verlor durch Trennzeichen zerlegte Arten. Der Ersatzvergleich benutzte dann den Trainer.<br>
+**Änderung:** Benachbarte Namensbestandteile beim Abgleich mit dem Artverzeichnis und bei Verkäufen gemeinsam prüfen.<br>
+**Tests:** B-029 vorher 1 richtig, 3 falsch, danach 4 richtig, 0 falsch. test_verkauf 520 richtig, 0 falsch (+4). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Ho-Oh und Ho Oh als gleiche Art behandeln. Keine Zuordnung nur nach dem Trainer zulassen.<br>
+**Zurücknehmen:** `git revert f032fd2`
+
+### 2026-12-16 · Codex · Commit 612c716 · Befund B-053
+**Problem:** Die Gradingnote kann allein als vermeintliche Kartennummer genügen.<br>
+**Ursache:** src/engine.js · Die Nummernsuche bezog Noten und Graderpräfixe mit ein.<br>
+**Änderung:** Die Note vor der Suche nach der Nummer ausblenden, explizite Nummern mit # oder Nenner erhalten.<br>
+**Tests:** B-053 vorher 4 richtig, 3 falsch, danach 7 richtig, 0 falsch. test_verkauf 516 richtig, 0 falsch (+7). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Ein echtes #4 oder 4/102 weiter zählen. Eine ohne # gedruckte Nummer neben dem Grader zulassen, wenn separat vorhanden.<br>
+**Zurücknehmen:** `git revert 612c716`
+
+### 2026-12-16 · Codex · Commit eea0b76 · Befund B-028
+**Problem:** Die richtigen Ziffern reichen trotz falscher Nummernserie oder zweiter Karte.<br>
+**Ursache:** src/engine.js · sameNum entfernte unterschiedliche Präfixe und akzeptierte eine von mehreren Nummern.<br>
+**Änderung:** Abweichende Reihen wie TG und GG ausschließen und alle genannten Kartennummern abgleichen. Reine Ziffern bleiben möglich.<br>
+**Tests:** B-028 vorher 6 richtig, 5 falsch, danach 11 richtig, 0 falsch. test_verkauf 509 richtig, 0 falsch (+11). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Führende Nullen und eine wiederholte identische Nummer nicht wie ein Lot behandeln.<br>
+**Zurücknehmen:** `git revert eea0b76`
+
+### 2026-12-16 · Codex · Commit f4e9ee5 · Befund B-027
+**Problem:** Beschädigte Slabs und intakte Slabs werden vermischt.<br>
+**Ursache:** src/engine.js · CRACK_RE deckte Lücken und umgekehrte Fälle nicht ab.<br>
+**Änderung:** Riss, Sprung und crack am Gehäuse auch mit Bindewörtern auswerten. Nur gleichen Schadensstatus zählen.<br>
+**Tests:** B-027 vorher 5 richtig, 6 falsch, danach 11 richtig, 0 falsch. test_verkauf 498 richtig, 0 falsch (+11). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Ein bloßes „Case“ bedeutet keinen Riss. Keine normale Empfehlung für einen beschädigten Slab.<br>
+**Zurücknehmen:** `git revert f4e9ee5`
+
+### 2026-12-16 · Codex · Commit 7e562e4 · Befund B-026
+**Problem:** PSA-Noten mit Qualifier fließen in reguläre Verkäufe ein.<br>
+**Ursache:** src/engine.js · soldFilter verglich nur die Note.<br>
+**Änderung:** Direkt zur PSA-Note gehörende Qualifier und ausdrücklich benannte Einschränkungen müssen übereinstimmen.<br>
+**Tests:** B-026 vorher 6 richtig, 7 falsch, danach 13 richtig, 0 falsch. test_verkauf 487 richtig, 0 falsch (+13). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Zertifikat, gewöhnliche Note und Gem Mint bleiben zulässig. Keine frei stehenden Buchstaben in Namen interpretieren.<br>
+**Zurücknehmen:** `git revert 7e562e4`
+
+### 2026-12-16 · Codex · Commit c22eafa · Befund B-019
+**Problem:** Eine ausdrücklich andere Kartensprache wird als Englisch ohne Annahmehinweis angezeigt.<br>
+**Ursache:** src/engine.js · matchOnePiece behandelte unbekannte Ausgaben wie Englisch.<br>
+**Änderung:** Nur EN, JP und die bisherige kenntlich gemachte Annahme verwenden.<br>
+**Tests:** B-019 vorher 3 richtig, 3 falsch, danach 6 richtig, 0 falsch. test_verkauf 474 richtig, 0 falsch (+0). 6 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Keine neue Sprachversion behaupten. Ohne Sprache bleibt EN als markierte Annahme möglich.<br>
+**Zurücknehmen:** `git revert c22eafa`
+
+### 2026-12-16 · Codex · Commit 1177452 · Befund B-017
+**Problem:** Manga ohne passende Sonderversion wird als reguläre Parallelkarte bepreist.<br>
+**Ursache:** src/engine.js · matchOnePiece wählte ohne Sonderdruck den teuersten Heimatdruck.<br>
+**Änderung:** Fehlt die Sonderstufe, keinen konkreten Preis annehmen.<br>
+**Tests:** B-017 vorher 2 richtig, 4 falsch, danach 6 richtig, 0 falsch. test_verkauf 474 richtig, 0 falsch (+0). 6 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** AA bleibt Parallel. Ein explizites PRB01 darf die eigene Preisgruppe nutzen.<br>
+**Zurücknehmen:** `git revert 1177452`
+
+### 2026-12-16 · Codex · Commit e426107 · Befund B-016
+**Problem:** RAW-Nachdrucke mit explizitem späterem Set bekommen den Preis des Originals.<br>
+**Ursache:** src/engine.js · matchOnePiece nahm bei Nachdrucken das Heimatset der Nummer.<br>
+**Änderung:** Fremde Drucksets ohne sichere Zuordnung offenlassen. PRB und bekannte EB04-Zuordnung bleiben separat.<br>
+**Tests:** B-016 vorher 2 richtig, 5 falsch, danach 7 richtig, 0 falsch. test_verkauf 474 richtig, 0 falsch (+0). 7 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Ohne Widerspruch bleibt die normale Karte gültig. PRB separat beibehalten.<br>
+**Zurücknehmen:** `git revert e426107`
+
+### 2026-12-16 · Codex · Commit 8b6b40c · Befund B-030
+**Problem:** Nachdrucke aus OP17 und OP18 zählen beim ausgeschriebenen Setnamen zur ursprünglichen Karte.<br>
+**Ursache:** src/engine.js · OP_SET_NAMES endete bei OP16.<br>
+**Änderung:** OP17, OP18 und angekündigten OP19-Namen mit Apostroph- und Kommaschreibweisen berücksichtigen.<br>
+**Tests:** B-030 vorher 12 richtig, 3 falsch, danach 15 richtig, 0 falsch. test_verkauf 474 richtig, 0 falsch (+15). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Eigener Name und gleiches Set zählen. OP16, OP17, OP18 und PRB als fremde Kürzel weiter ausschließen.<br>
+**Zurücknehmen:** `git revert 8b6b40c`
+
+### 2026-12-16 · Codex · Commit 987dced · Befund B-015
+**Problem:** Eine dreistellige Populationsangabe erzeugt eine erfundene Kartennummer.<br>
+**Ursache:** src/engine.js · opSplit entfernte nur das kurze Pop ohne Satzzeichen.<br>
+**Änderung:** Nur eine verbleibende alleinstehende Nummer als Kartennummer verwenden.<br>
+**Tests:** B-015 vorher 6 richtig, 3 falsch, danach 9 richtig, 0 falsch. test_verkauf 459 richtig, 0 falsch (+0). 9 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Echte Nummern hinter #, neben OP07 oder am Ende behalten.<br>
+**Zurücknehmen:** `git revert 987dced`
+
+### 2026-12-16 · Codex · Commit a334527 · Befund B-013
+**Problem:** Pikachu Nr. 27 aus der Wizards-Zeit wird sicher als moderne SVP-Promo erkannt.<br>
+**Ursache:** src/engine.js · matchPokemon suchte bei Promo und loser Nummer nur moderne Reihen.<br>
+**Änderung:** Bei explizitem WOTC- oder Wizards-Hinweis die Nummer gegen die Wizards-Reihe prüfen.<br>
+**Tests:** B-013 vorher 1 richtig, 3 falsch, danach 4 richtig, 0 falsch. test_verkauf 459 richtig, 0 falsch (+0). 4 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Bei eindeutigem SVP-Kürzel weiter die moderne Karte wählen. Bei unklarer Serie lieber offenlassen.<br>
+**Zurücknehmen:** `git revert a334527`
+
+### 2026-12-16 · Codex · Commit 5d7e285 · Befund B-012
+**Problem:** Die Pokémon-Center-Promo ohne das Wort Stamp erhält den normalen Wert.<br>
+**Ursache:** src/engine.js · POKE_VARIANTS verlangte Stamp oder Stempel.<br>
+**Änderung:** Ausdrückliche Pokémon-Center-Promo und Logo wie einen gestempelten Druck behandeln.<br>
+**Tests:** B-012 vorher 4 richtig, 6 falsch, danach 10 richtig, 0 falsch. test_verkauf 459 richtig, 0 falsch (+5). 5 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Eine Händlerangabe „gekauft im Pokémon Center“ und gewöhnliche SVP 051 bleiben zulässig.<br>
+**Zurücknehmen:** `git revert 5d7e285`
+
+### 2026-12-16 · Codex · Commit 06ed455 · Befund B-011
+**Problem:** Mit Bindestrich wird eine 1st Edition zum normalen RAW-Preis bewertet.<br>
+**Ursache:** src/engine.js · firstEd erlaubte nur Leerraum.<br>
+**Änderung:** Trennzeichen zwischen Ordinalzahl und Edition sowie Pre und Release zulassen.<br>
+**Tests:** B-011 vorher 10 richtig, 6 falsch, danach 16 richtig, 0 falsch. test_verkauf 454 richtig, 0 falsch (+10). 6 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Bekannte Schreibweisen behalten, „Unlimited“ bleibt Standard.<br>
+**Zurücknehmen:** `git revert 06ed455`
+
+### 2026-12-16 · Codex · Commit d2f7859 · Befund B-010
+**Problem:** „Kein Black Label“ erzeugt die höchste BGS-Stufe, „Black-Label“ die normale.<br>
+**Ursache:** src/engine.js · tierFlags ignorierte Negation und Trennzeichen.<br>
+**Änderung:** Black Label nur ohne unmittelbare Verneinung und auch mit Bindestrich als Sondernote erkennen.<br>
+**Tests:** B-010 vorher 5 richtig, 5 falsch, danach 10 richtig, 0 falsch. test_verkauf 444 richtig, 0 falsch (+4). 6 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** BGS Pristine und Gold Label bleiben reguläre Zehnen.<br>
+**Zurücknehmen:** `git revert d2f7859`
+
+### 2026-12-16 · Codex · Commit f175af9 · Befund B-009
+**Problem:** Bindestriche lassen ausdrücklich nachgemachte Karten wie Originale erscheinen.<br>
+**Ursache:** src/engine.js · FAKE_RE erwartete Leerzeichen.<br>
+**Änderung:** Fan-Art, Fan-Made und Custom-Card auch mit Bindestrich ausschließen.<br>
+**Tests:** B-009 vorher 22 richtig, 13 falsch, danach 35 richtig, 0 falsch. test_verkauf 440 richtig, 0 falsch (+27). 8 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Originale und reine „Metal Energy“ behalten. Die Schreibweise mit Leerzeichen bleibt ausgeschlossen.<br>
+**Zurücknehmen:** `git revert f175af9`
+
+### 2026-12-16 · Codex · Commit 95bb509 · Befund B-008
+**Problem:** Zubehör und digitale Codes mit Kartenname und Nummer erhalten einen Einzelkartenwert.<br>
+**Ursache:** src/engine.js · parse prüfte Zubehör nicht.<br>
+**Änderung:** Nur-Zubehör und explizite Codekarten als Nicht-Einzelkarte kennzeichnen. Mitgeliefertes Zubehör bleibt zulässig.<br>
+**Tests:** B-008 vorher 4 richtig, 8 falsch, danach 12 richtig, 0 falsch. test_verkauf 413 richtig, 0 falsch (+5). 7 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Karte „inkl. Toploader“ und „mit Sleeve“ behalten.<br>
+**Zurücknehmen:** `git revert 95bb509`
+
+### 2026-12-16 · Codex · Commit b4a7747 · Befund B-007
+**Problem:** Verneinte Schäden senken den NM-Wert auf 30 %.<br>
+**Ursache:** src/engine.js · parseCondition prüfte Schadenswörter isoliert.<br>
+**Änderung:** Nur direkt verneinte Schadensangaben entfernen. Andere Schäden im selben Titel bleiben wirksam.<br>
+**Tests:** B-007 vorher 2 richtig, 4 falsch, danach 6 richtig, 0 falsch. test_verkauf 408 richtig, 0 falsch (+0). 6 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** „Knick vorhanden“ und „creased“ weiter abwerten.<br>
+**Zurücknehmen:** `git revert b4a7747`
+
+### 2026-12-16 · Codex · Commit 4df4bbd · Befund B-006
+**Problem:** Die aufgedruckten HP halbieren auch bei NM den RAW-Wert.<br>
+**Ursache:** src/engine.js · parseCondition wertete HP auch neben einer Trefferpunktzahl als starken Verschleiß.<br>
+**Änderung:** HP in Verbindung mit zwei- oder dreistelliger Zahl vor dem Zustandsvergleich entfernen.<br>
+**Tests:** B-006 vorher 2 richtig, 3 falsch, danach 5 richtig, 0 falsch. test_verkauf 408 richtig, 0 falsch (+0). 5 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** HP ohne Zahl als Zustand erhalten.<br>
+**Zurücknehmen:** `git revert 4df4bbd`
+
+### 2026-12-16 · Codex · Commit 79c7e01 · Befund B-005
+**Problem:** Die im Handbuch angegebenen Abschläge für Played, Good und Poor greifen falsch.<br>
+**Ursache:** src/engine.js · COND und conditionFromEbay übersprangen einfache Zustände oder stuften Poor zu hoch ein.<br>
+**Änderung:** Poor dem schlechtesten Zustand zuordnen und einfache Played-, Good- und Bespielt-Angaben nach den mehrteiligen Ausdrücken auswerten.<br>
+**Tests:** B-005 vorher 4 richtig, 4 falsch, danach 8 richtig, 0 falsch. test_verkauf 408 richtig, 0 falsch (+0). 8 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Lightly Played bleibt EX, MP bleibt GD. „ex“ im Kartennamen darf keinen Abschlag auslösen.<br>
+**Zurücknehmen:** `git revert 79c7e01`
+
+### 2026-12-16 · Codex · Commit b260398 · Befund B-004
+**Problem:** Erhoffte Noten werden als vorhandene Slabs angeboten und gezählt.<br>
+**Ursache:** src/engine.js · PSEUDO_RE erkannte nur einen Teil der Grader und Wunschformulierungen.<br>
+**Änderung:** Kandidaten, Chancen und mögliche Noten gruppenübergreifend als unbewertet behandeln.<br>
+**Tests:** B-004 vorher 5 richtig, 8 falsch, danach 13 richtig, 0 falsch. test_verkauf 408 richtig, 0 falsch (+5). 8 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Eine echte Note mit „Gem Mint“ behalten. Die Kandidaten dürfen auch als Verkauf keine Slabs sein.<br>
+**Zurücknehmen:** `git revert b260398`
+
+### 2026-12-16 · Codex · Commit 32b4051 · Befund B-003
+**Problem:** Direkt angehängte Noten machen mehrere Slabs zu RAW-Karten.<br>
+**Ursache:** src/engine.js · words und GRADERS verwendeten unterschiedliche Listen.<br>
+**Änderung:** Graderpräfixe aus der zentralen Graderliste ableiten. Die Sonderprüfung für Figuren wie Ace bleibt bestehen.<br>
+**Tests:** B-003 vorher 2 richtig, 6 falsch, danach 8 richtig, 0 falsch. test_verkauf 403 richtig, 0 falsch (+0). 8 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Portgas D. Ace bleibt ein Figurenname. PSA10 und ARS 10 weiter erkennen.<br>
+**Zurücknehmen:** `git revert 32b4051`
+
+### 2026-12-16 · Codex · Commit 8085484 · Befund B-002
+**Problem:** Sprachangaben wie japonais oder Spanish bleiben leer und können in englischen Vergleichen landen.<br>
+**Ursache:** src/engine.js · LANGS ließ Übersetzungen und kurze Sprachcodes aus.<br>
+**Änderung:** Japanische und spanische Bezeichnungen ergänzen, IT und ES als Großbuchstaben auswerten. Kein EN-Vergleich für explizit andere Sprachen.<br>
+**Tests:** B-002 vorher 9 richtig, 13 falsch, danach 22 richtig, 0 falsch. test_verkauf 403 richtig, 0 falsch (+12). 10 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** „it“ im englischen Satz und „de“ als französische Präposition sind keine verlässlichen Kürzel.<br>
+**Zurücknehmen:** `git revert 8085484`
 
 ### 2026-12-16 · Claude · Commit 125f07f · Start der Zusammenarbeit
 **Stand:** v1.4.6 veröffentlicht. Letzte Korrekturen:

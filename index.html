@@ -157,7 +157,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
   <h3>Die Farben</h3>
   <div class="card legend">
     <span class="kp green">grün</span><span>mehr als 10 % unter dem Marktwert und mit Versand „✓ lohnt“</span>
-    <span class="kp lightgreen">hellgrün</span><span>lohnt, aber nur 1–2 Verkäufe („wenig Daten“): Bilder und Verkäufe prüfen, am besten PriceCharting oder 130point antippen (bestätigt es den Wert, wird die Farbe normal)</span>
+    <span class="kp lightgreen">hellgrün</span><span>lohnt, aber wenige oder alte Verkäufe („wenig Daten“): Bilder und Verkäufe prüfen, am besten PriceCharting oder 130point antippen (bestätigt es den Wert, wird die Farbe normal)</span>
     <span class="kp yellow">gelb</span><span>bis 10 % darunter oder darüber; auch grün ohne „✓ lohnt“ (Versand zu hoch) und bei „Nr. unklar“ (Topps)</span>
     <span class="kp red">rot</span><span>mehr als 10 % über dem Marktwert</span>
     <span class="kp wait">grau</span><span>nur Information, kein Vergleich (z. B. andere Sprache, Preise uneinheitlich, Nr. fehlt, keine passenden Verkäufe, Startpreis einer Auktion)</span>
@@ -169,7 +169,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <li><b>Marktwert</b>: „CM“ = Cardmarket, „eBay“ = Durchschnitt der letzten 5 passenden Verkäufe, in Klammern deren Anzahl. Ab 100 € ohne Cent, die Details nennen den genauen Wert.</li>
     <li><b>max. Gebot</b> (Auktion) bzw. <b>max. Preis</b>: so viel darfst du höchstens bieten oder zahlen, damit Preis und Versand (bei Vinted plus Käuferschutz) unter 80 % des Marktwerts bleiben. „abzgl. Versand“: Versand nicht bekannt. „lohnt nicht“: unter 1 €.</li>
     <li><b>✓ lohnt</b>: Angebot plus Versand liegen unter dieser Ankauf-Grenze.</li>
-    <li><b>Kleine Zeile darunter</b>: „lädt weiter …“ (die 2. eBay-Suche läuft noch), „wenig Daten“ (unter 3 Verkäufe, dann rechnet das Skript vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts, unter 20 € mit Cent).</li>
+    <li><b>Kleine Zeile darunter</b>: „lädt weiter …“ (die 2. eBay-Suche läuft noch), „wenig Daten“ (unter 3 Verkäufe oder der neueste ist über 42 Tage alt, dann rechnet das Skript ohne ausreichende Bestätigung vorsichtig vom billigsten), Spanne der gezählten Verkäufe, Alter des neuesten, Abstand zum Marktwert („(Gebot)“ = laufende Auktion, „(VB)“ = Verhandlungsbasis) und <b>Ankauf bis</b> (75–80 % des Marktwerts, unter 20 € mit Cent).</li>
     <li><b>⚠ Verkäufer …</b>: unter 10 Bewertungen oder unter 97 % positiv. <b>⚠ Preise uneinheitlich</b>: Die meisten neuesten Verkäufe fallen als Ausreißer heraus, meist verschiedene Versionen ohne Angabe im Titel (z. B. Red Manga ohne „Red“), deshalb kein Vergleich. <b>⚠ zuletzt gefallen</b>: Die neuesten Verkäufe liegen deutlich unter den älteren, gezählt werden nur die neuesten. <b>Nr. unklar</b> (Topps): Die Verkäufe nennen verschiedene Kartennummern, Nummer auf den Bildern prüfen. <b>⚠ Nr. fehlt</b> (Pokémon): Im Titel steht keine Kartennummer, und es gibt mehrere passende Karten (z. B. Glurak ex in 151: #6, #183, #199) oder die Verkäufe nennen verschiedene Nummern. Dann ist offen, welche Karte es ist: grau, ohne Vergleich und max. Gebot; unter „gezählt“ steht, welche Nummern im Wert stecken.</li>
     <li><b>Vergleichswerte</b> hinter dem Marktwert: „PC“ = PriceCharting, „SCP“ = SportsCardsPro, „130p“ = 130point (nur nach Antippen in den Details). <b>✓</b> = bestätigt den eBay.de-Wert, „(−34 %)“ = Abstand. <b>↑ / ↓</b> = Preisverlauf bei PriceCharting bzw. SportsCardsPro: in den letzten 3 Monaten um mindestens 10 % gestiegen oder gefallen.</li>
     <li><b>?</b> am Ende: Karte nicht ganz sicher erkannt, die Details nennen die anderen Kandidaten.</li>
@@ -253,10 +253,16 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     </ul>
   </details>
 
+  <h3>Wann der Vergleich ausbleibt</h3>
+  <p>Preisbereiche mit „bis“, „to“ oder Strich und Beträge „ab“ sind kein fester Kaufpreis. Tausendergruppen wie „1 234,56“ und „1,234.56“ werden als ganze Beträge gelesen. Bei 130point bleibt auch das Dezimalkomma erhalten. Preisvorschläge mit „angenommen“ oder „akzeptiert“ zählen bei eBay auch ohne durchgestrichenen Preis nicht.</p>
+  <p>Bekannte feste Einfuhrgebühren mindern das maximale Gebot auch bei unbekanntem Versand. Dann musst du den Versand noch abziehen. Liegt der errechnete Höchstpreis unter 1 €, entfällt auch der Haken „lohnt“.</p>
+  <p>Reine Hüllen, digitale Codekarten und Nachbildungen wie Fan-Art oder Custom-Card scheiden aus. Eine mitgelieferte Hülle allein ist kein Ausschlussgrund.</p>
   <h3>Zustand bei RAW-Karten</h3>
+  <p>„Good“, „Played“ (bespielt) und „Poor“ entsprechen 70, 50 und 30 %. „HP“ allein bedeutet stark bespielt. „330 HP“ bezeichnet Trefferpunkte. „Ohne Knick“ gilt nicht als Schaden.</p>
   <p>Steht der Zustand im Titel (auf der eBay-Artikelseite auch in den Artikelangaben), gibt es einen geschätzten Abschlag: Near Mint 100 %, Excellent 85 %, Good 70 %, Played 50 %, Poor 30 %; „NM/EX“ zählt als Excellent. Ohne Angabe gilt Near Mint, bei Karten vor 2004 Excellent („EX?“ im Etikett, den Near-Mint-Wert nennen die Details).</p>
 
   <h3>Grader und Zertifikat</h3>
+  <p>Ein Grader mit angehängter Note wie „ARS10“ wird wie „ARS 10“ gelesen. „Ready“, „Kandidat“ oder „könnte PSA 10 werden“ sind Wunschangaben. PSA-Einschränkungen wie OC oder MK, verneinte Black Labels und Risse im Gehäuse schließen den Vergleich mit einem normalen, intakten Slab aus.</p>
   <p>Erkannt werden PSA, BGS, CGC, SGC, TAG, AOG, PGS und viele kleinere Grader (GSG, ACE, Rubin, Gradify, HGA, KSA, CSG, ARS …), auf Kleinanzeigen auch aus der Beschreibung, aber nichts Vermutetes wie „könnte eine PSA 10 werden“. Bei unbekannten Gradern mit „NO PSA“ im Titel steht „anderer Grader · kein Vergleich“.</p>
   <p>Steht eine <b>Zertifikatsnummer</b> im Titel, in den eBay-Artikelmerkmalen oder in der Kleinanzeigen-Beschreibung, gibt es in den Details einen Link wie „PSA-Zertifikat 83635367 prüfen“ zur Prüfseite von PSA, CGC oder Beckett. So siehst du, ob Slab und Angebot zusammenpassen.</p>
 
@@ -270,16 +276,20 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
     <summary>Alle Regeln im Einzelnen</summary>
     <ul class="small">
       <li><b>Set:</b> Eine andere Gesamtzahl („4/130“ statt „4/102“), ein anderes Jahr laut Slab-Etikett oder der Name eines anderen Sets mit derselben Karte schließt den Verkauf aus. Nennt das Angebot nur den Set-Namen ohne Nummer (z. B. „151 Glurak SIR“), zählen nur Verkäufe mit der Nummer einer Karte dieses Pokémon aus diesem Set. Ohne Katalogtreffer müssen Name und Nummer passen, ein anderes japanisches Set-Kürzel zählt nicht (sv1S ≠ sv1V).</li>
-      <li><b>Sprache:</b> Deutsch und Japanisch nur bei ausdrücklicher Angabe. Gibt es eine Karte nur auf Japanisch (z. B. „SV-P“-Promos), nimmt das Skript Japanisch an und sagt das in den Details.</li>
+      <li><b>Sprache:</b> Deutsch und Japanisch nur bei ausdrücklicher Angabe. Ohne Angabe kann eine rein japanische Ausgabe oder ein Promo-Kürzel wie SV-P zu einer japanischen Annahme führen. Eine ausdrückliche Angabe wie „Indonesia“ geht vor. Auch „japonais“, „日本語“, spanische Bezeichnungen sowie die Kürzel ES und IT werden erkannt. Bei widersprüchlichen Sprachen entfällt der Vergleich, sofern eindeutige Artikelmerkmale fehlen. Bei Topps müssen zwei explizite Sprachen übereinstimmen.</li>
+      <li><b>Pokémon</b> · Bei Wizards-Promos hat die ältere Reihe Vorrang. „1st-Edition“, „Pre Release“ und Pokémon-Center-Logo oder -Promo kennzeichnen besondere Drucke. GG und TG bleiben getrennt. Zusätzliche Kartennummern, die bloße Gradingnote und ein gemeinsamer Trainername reichen für dieselbe Karte nicht aus.</li>
       <li><b>Sonderstufen:</b> CGC/SGC/TAG „Pristine 10“, CGC „Perfect 10“ und BGS „Black Label“ zählen nur unter sich. „PSA Gem Mint“ ohne Zahl gilt als PSA 10. BGS „Pristine 10“ bzw. „Pristine Gold“ (goldenes Etikett) ist die normale BGS 10.</li>
       <li><b>One Piece:</b> Normal, Alt Art, Super Alternate Art/Manga, Red Manga, Wanted Poster, SP und Treasure Rare zählen nur unter sich, ebenso PRB-Nachdrucke, signierte Karten, Jubiläumsdrucke („3rd Anniversary“, „3rd Ann“), Aktions-Drucke (Treasure Campaign, One Piece Day), Silber- und Gold-Drucke („Silver SP“) und Turnier-/Preiskarten (Treasure Cup, Winner, Judge, Championship, „Top 64“ …). „Alt“ oder „Alternate“ allein (z. B. „Alt Leader“) und „(V.2)“ gelten als Alt Art. Neudrucke mit mehr als 1 Jahr Abstand zählen nicht, ebenso Nachdrucke aus einem anderen Set (z. B. „The Time of Battle“ oder „OP16“ im Titel einer OP11-Karte).</li>
+      <li><b>One-Piece-Drucke</b> · Pop und Top-Platzierungen sind keine Kartennummer. Figur und Code dürfen sich nicht widersprechen. Ausgeschriebene Setnamen bis OP19, abweichende Aktionen und Platzierungen sowie Event- und Finalistendrucke bei P-Promos werden geprüft. Bei „Super-Alt-Art“, „Red-Manga“ und „Treasure-Cup“ darf ein Bindestrich stehen. Unbelegte Sonderdrucke, Signaturen, fremde Sets und Manga erhalten keinen ersatzweisen Normal- oder Alt-Art-Preis. Ohne Sprachangabe bleibt die EN-Annahme, ausdrücklich andere Sprachen als EN oder JP erhalten keinen englischen Cardmarket-Preis.</li>
       <li><b>Topps:</b> gleicher Spieler (Vor- und Nachname), gleiche Produktlinie (Chrome ≠ Stadium Club Chrome ≠ Topps Now …), Kartennummer, Jahrgang, Liga, Parallele (Refractor, Farbe, Wave …), Nummerierung („/50“, „1/1“), Autogramm/Patch und Insert (Wonderkids, Cup Hunters …). Topps Now ohne Nummer: Das Skript sucht mit dem Ereignistext („Hat-Trick“) und nimmt die Nummer, die die Verkäufe dazu nennen.</li>
-      <li><b>Fehlt etwas im Angebot</b> (Jahrgang, Nummer, Produktlinie), gilt, was die meisten Verkäufe nennen; ohne klare Mehrheit steht „Nr. unklar“ am Etikett.</li>
+      <li><b>Topps-Namen und Varianten</b> · „Pop 3“ ist kein Spieler. Die Reihenfolge von Vor- und Nachname kann wechseln. Bei mehrdeutigen Namen wie „Lucy Bronze“ gibt es keinen Kaufwert. „Red-Bull“ und „Gold-Label“ sind keine Farben der Karte. „Match-Attax“, „Case-Hit“ und „Super-Fractor“ zählen zu ihrer jeweiligen Serie oder Variante. Neben einer eindeutigen Saison kann 24/25 ein Exemplar der Auflage 25 sein.</li>
+      <li><b>Fehlt etwas im Angebot</b> (Jahrgang, Nummer, Produktlinie), gilt, was die meisten Verkäufe nennen; bei verschiedenen Nummern steht „Nr. unklar“ am Etikett. Bleiben unvereinbare Jahrgänge oder Produktlinien übrig, warnt das Etikett und zeigt keinen Kaufwert.</li>
       <li><b>Ausreißer</b> erst ab 4 Verkäufen, bei 3 nur grobe (über das 2,5-Fache, unter 40 %). Sind mindestens 2 der 3 neuesten Verkäufe „zu billig“ und liegen nah beieinander, ist der Preis gefallen („⚠ zuletzt gefallen“).</li>
     </ul>
   </details>
 
   <h3>Wenn eBay.de nur wenige Verkäufe hat</h3>
+  <p>Bei PriceCharting und SportsCardsPro wird die Zielkarte zusätzlich zur ausgewählten Suchzeile geprüft. Eine passende Zeile kann eine fehlende Auflage ergänzen. Bei Widerspruch bleibt nur die ausdrückliche manuelle Übernahme.</p>
   <p>Bei unter 3 passenden Verkäufen oder wenn der neueste älter als 6 Wochen ist, bieten die Details US-Preise zum Absichern an, nur auf Antippen: zuerst <b>PriceCharting: Preis übernehmen ▸</b> (Pokémon- und One-Piece-Slabs, englisch oder japanisch), dann <b>130point: Verkäufe übernehmen ▸</b> (Topps: SportsCardsPro statt PriceCharting). eBay.de bleibt der Hauptwert, weil du in Europa kaufst und verkaufst; die US-Werte dienen zur Prüfung.</p>
   <p>Von PriceCharting und SportsCardsPro übernimmt das Skript die <b>einzelnen Verkäufe</b> der Karte mit Datum und Preis, prüft sie mit denselben Regeln wie bei eBay (gleiche Karte, Version, Note) und rechnet daraus den Durchschnitt der bis zu 5 neuesten passenden: Das ist der Vergleichswert, z. B. „PC 112 €“. Verkäufe, die laut Titel nicht passen, stehen aufklappbar darunter und zählen nicht. Gibt es dort keine Einzelverkäufe, gilt der Preis, den PriceCharting selbst angibt.</p>
   <ul>
@@ -374,7 +384,7 @@ footer{padding:34px 0 50px;color:var(--sub);font-size:14px}
       <li>Den <b>Link zum Angebot</b> (Teilen → Link kopieren).</li>
       <li>Einen Satz, was falsch ist, z. B. „Verkauf vom 3.12. ist die Alt Art“.</li>
     </ol>
-    <p class="small muted" style="margin:8px 0 0">Die Version steht ganz unten in den Details (z. B. „Kartenpreis-Check v1.4.6“). Am PC genügt ein Bildschirmfoto mit sichtbarer Adresszeile.</p>
+    <p class="small muted" style="margin:8px 0 0">Die Version steht ganz unten in den Details (z. B. „Kartenpreis-Check v1.4.17“). Am PC genügt ein Bildschirmfoto mit sichtbarer Adresszeile.</p>
   </div>
 </section>
 
