@@ -1775,7 +1775,9 @@
     // eBay baut die Beobachtungsliste kurz nach dem Laden neu auf (Gesamttest 15.12.: die ersten 4–5 Angebote verloren ihr Etikett
     // und bekamen keins mehr): Block mit gezeigtem, aber verschwundenem Etikett noch einmal bearbeiten
     for (const b of document.querySelectorAll('[data-kpc]')) {
-      if (b.__kpcMye && b.__kpcShown && !b.__kpcGone && !b.querySelector('.kpc')) { b.removeAttribute('data-kpc'); b.__kpcShown = false; b.__kpc = null; }
+      // Codex-Test B-045 (16.12.): Wird direkt hinter einem Link montiert, ist das Etikett dessen Nachbar.
+      if (b.__kpcMye && b.__kpcShown && !b.__kpcGone && !b.querySelector('.kpc') &&
+          !(b.nextElementSibling && b.nextElementSibling.classList.contains('kpc'))) { b.removeAttribute('data-kpc'); b.__kpcShown = false; b.__kpc = null; }
     }
     for (const a of document.querySelectorAll('a[href*="/itm/"]')) {
       const id = itmId(a);
