@@ -652,3 +652,11 @@
 49,90 | Pokémon Ethan’s Ho-Oh ex SV10 086/100 JP
 # B-014 Soll: Zuordnung = SV9a #086
 49,90 | Pokémon Ethan’s Ho-Oh ex SV9a 086/063 JP
+# B-020 Soll: Spieler = Jude Bellingham
+49,90 | topps chrome jude bellingham #22
+# B-020 Soll: Spieler = Erling Haaland
+49,90 | Topps Chrome erling haaland #9
+# B-020 Soll: Spieler = Harry Kane
+49,90 | Topps Finest harry kane #10
+# B-020 Soll: Spieler = Jude Bellingham
+49,90 | TOPPS CHROME JUDE BELLINGHAM #22

@@ -1069,6 +1069,19 @@
       if (isName) { player.push(raw.replace(/[.'’]$/, '')); started = true; if (player.length === 3) break; }
       else if (started) break;
     }
+    // Codex-Test B-020 (16.12.): Namen nach der Serie auch in Kleinschreibung lesen.
+    if (!player.length) {
+      const candidate = [];
+      for (const word of nameTitle.split(/[^A-Za-zÀ-ÿ'’-]+/)) {
+        const k = norm(word);
+        if (/^[a-zà-ÿ][a-zà-ÿ'’-]+$/.test(word) && !TOPPS_VOCAB.has(k) && !TEAM.has(k) &&
+            !NO_NAME.has(k) && !GRADERS[k] && !COLOR_DE[k] && !TEXTURES.includes(k)) candidate.push(nameCase(word));
+        else if (candidate.length >= 2) break;
+        else candidate.length = 0;
+        if (candidate.length === 3) break;
+      }
+      if (candidate.length >= 2) player.push(...candidate);
+    }
     if (caps) player.forEach((w, i) => { player[i] = nameCase(w); });
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
