@@ -1116,13 +1116,14 @@
       // Codex-Test B-040 (16.12.): Der bekannte Teil bleibt auch bei offenem Versand fällig.
       const fixedCosts = shipVal == null ? impVal : shipVal;
       const total = offerVal == null ? null : (withFee ? fee.value : offerVal) * (1 + vatRate) + fixedCosts;
-      const ok = total != null && total <= hi;
       const what = (withFee ? 'Preis mit Käuferschutz' : L.auction ? 'Aktuelles Gebot' : 'Angebot') + (shipVal != null ? ' + Versand' : ' (Versand nicht bekannt)') + (impVal || vatRate ? ' + Einfuhr' : '');
       // Höchstgebot bzw. Höchstpreis (Nutzer 14.12.): so viel darf man höchstens bieten/zahlen, damit Preis + Versand
       // (Vinted: + Käuferschutz 5 % + 0,70 €) noch innerhalb der Ankauf-Grenze bleibt
       const vinted = withFee && Math.abs(offerVal * 1.05 + 0.7 - fee.value) < 0.1;
       const net = limit => { const v = limit - fixedCosts; return Math.max(0, withFee ? (vinted ? (v - 0.7) / 1.05 : v * offerVal / fee.value) : v / (1 + vatRate)); };
       const maxHi = net(hi), maxLo = net(lo);
+      // Codex-Test B-041 (16.12.): Unter der Mindestgrenze kein widersprüchliches „lohnt“.
+      const ok = maxHi >= 1 && total != null && total <= hi;
       const word = L.auction ? 'Gebot' : 'Preis';
       const showMax = true; // Nutzer 14.12.: max. Gebot bzw. Preis generell zeigen
       // unter 1 €: kein sinnvolles Gebot (Chrome-Test 14.12.: „max. Preis 0 €“ bei 0,26-€-Karten)
