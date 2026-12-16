@@ -13,6 +13,19 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-031 (16.12.2026) Eine fremde Figur mit passender Kartennummer wird gezählt.
+  ["One Piece Nami OP01-016 PSA 10", "onepiece", [
+    ["One Piece Zoro OP01-016 PSA 10",false],
+    ["One Piece Luffy OP01-016 PSA 10",false],
+    ["One Piece Sanji OP01-016 PSA 10",false],
+    ["Nami OP01-017 PSA10",false],
+    ["Nami OP01-016 PSA9",false],
+    ["Nami OP01-016 CGC 10",false],
+    ["One Piece Nami OP01-016 PSA 10 JP",false],
+    ["Nami OP01-016 PSA10",true],
+    ["ONE PIECE OP01 #016 NAMI PSA 10",true],
+    ["One Piece OP01-016 PSA 10",true],
+  ]],
   // B-029 (16.12.2026) Ohne Katalogtreffer können Trainerwörter einen falschen Pokémon-Namen ersetzen.
   ["Pokémon Ethan’s Ho-Oh ex SV10 086/100 JP PSA 10", "pokemon", [
     ["Ethan Pikachu 086/100 JP PSA 10",false],

@@ -1295,6 +1295,10 @@
         if (!anyGrade && gradeKey(q.grading) !== gradeKey(g)) return false;
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode && !opReprint(q)) return false;
+      if (p.opIdentity && q.opCode === p.opCode) {
+        const names = opNameWords(q.n).filter(t => p.opIdentity.names.has(t));
+        if (names.length && !names.some(t => p.opIdentity.expected.has(t))) return false;
+      }
       // Varianten kosten ein Vielfaches (14.12.): One Piece Manga/SP/Treasure/Alt Art, Pokémon 1. Edition, Shadowless, Reverse Holo
       // Nachdruck im anderen Set laut PSA-Etikett ohne Versionswort: Das Set selbst ist die Version (OP03 #003 Kaido gibt es nur als Wanted)
       const viaReprint = p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode && opVariant(q) === 'normal' && opReprint(q) !== p.opCode.split('-')[0]; // nur echtes anderes Set
@@ -1544,6 +1548,11 @@
       const num = p.opCode ? p.opCode.split('-')[1] : null;
       r.onepiece = matchOnePiece(p, ctx.opDb);
       if (r.onepiece.dropCode) { p.opCode = null; p.opNum = num; }
+      // Codex-Test B-031 (16.12.): Das Namensverzeichnis nur referenzieren, nicht mit dem Angebot speichern.
+      if (p.opCode && ctx.opDb.names) {
+        const expected = new Set((ctx.opDb.codes.get(p.opCode) || []).flatMap(x => opNameWords(x.name)));
+        if (expected.size) Object.defineProperty(p, 'opIdentity', { value: { expected, names: ctx.opDb.names } });
+      }
       p.opNames = [...new Set(p.w.flatMap(t => t.split('.')))].filter(t => ctx.opDb.names && ctx.opDb.names.has(t));
     }
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
