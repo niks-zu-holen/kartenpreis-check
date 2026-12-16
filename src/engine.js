@@ -32,7 +32,9 @@
   }
   function parsePrice(text) {
     if (!text) return null;
-    const nums = [...String(text).matchAll(/(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/g)].map(m => parseFloat(m[1].replace(/\./g, '') + '.' + m[2]));
+    // Codex-Test B-042 (16.12.): Nur vollständige Beträge lesen, auch „1 234,56“ und „1,234.56“.
+    const nums = [...String(text).matchAll(/(?:^|[^\d.,])(\d{1,3}(?:[., \u00a0\u202f]\d{3})+|\d+)[.,](\d{2})(?!\d)/g)]
+      .map(m => Number(m[1].replace(/\D/g, '') + '.' + m[2]));
     if (!nums.length) return null;
     return { value: nums[0], max: nums[nums.length - 1], range: nums.length > 1 && /bis|-/.test(text) };
   }
