@@ -1266,8 +1266,11 @@
   // Codex-Test B-027 (16.12.): „Sprung im Case“ und „case with crack“.
   const CRACK_RE = /\b(?:sprung|riss|crack)\s+(?:im|in|am|in the)\s+(?:case|slab|holder|hulle)\b|\b(?:case|slab|holder|hulle)\s+(?:mit|with)\s+(?:a |einem )?(?:riss|sprung|crack)\b|\bcrack(?:ed)?\s*(?:slab|case|holder|hulle)\b|\b(?:slab|case|holder)\s*(?:is\s*)?crack(?:ed)?\b|\b(?:broken|damaged|beschadigt\w*|gebrochen\w*|gesprungen\w*|kaputt\w*)\s*(?:slab|case|holder|hulle)\b|\b(?:slab|case|hulle)\s*(?:beschadigt|gebrochen|gesprungen|kaputt)\w*/;
   // Turnier-/Preiskarten (Treasure Cup, Winner, Judge …) sind eigene Drucke mit eigenem Preis
+  // F-009 (Chrome, 16.12.): „OP Day '24“ und „One Piece Day 2024“ benennen dieselbe Veranstaltung.
+  const OP_DAY = /\b(?:one\s*piece|op)\s*day\b/;
+  const dayYear = n => /\b(?:one\s*piece|op)\s*day\s*[-']?\s*(?:20)?(2\d|3\d)\b/.exec(n)?.[1];
   const OP_PRIZE = [[/\btreasure\s*cup\b/, 'Treasure Cup', 'treasure cup'], [/\bwinner\b/, 'Winner', 'winner'], [/\bjudge\b/, 'Judge', 'judge'],
-    [/\bchampion(?:ship)?s?\b/, 'Championship', 'championship'], [/\bfinalist\b/, 'Finalist', 'finalist'], [/\bone\s*piece\s*day\b|\bop\s*day\b/, 'One Piece Day', 'one piece day']];
+    [/\bchampion(?:ship)?s?\b/, 'Championship', 'championship'], [/\bfinalist\b/, 'Finalist', 'finalist'], [OP_DAY, 'One Piece Day', 'one piece day']];
   // Jubiläumsdrucke („2nd Anniversary“) sind eigene Karten (Gesamttest 15.12.: Teach 2nd Anniversary OP09-081 PSA 10 bekam
   // ST-27-Verkäufe für 24–40 € dazu, nur als Ausreißer aussortiert)
   const OP_ANNIV = /\b\d+\s*(?:st|nd|rd|th)\s*ann(?:iv\w*|i)?\b|\banniversary\b|\bjubil\w*/; // auch „2nd Anni Set“ (Stichprobe 15.12.), „3rd Ann“ (iPhone 15.12.)
@@ -1300,10 +1303,12 @@
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_RANK = /\btop\s?(4|8|16|32|64|128|256)\b/;
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, OP_RANK,
-    /\bcampaign\b/, /\bone\s*piece\s*day\b/]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
+    /\bcampaign\b/, OP_DAY]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
   // Codex-Test B-032 (16.12.): Auch das Angebot kann den Sonderdruck tragen.
   const rankOf = n => (OP_RANK.exec(n) || [])[1];
   function otherEvent(p, q) {
+    const py = dayYear(p), qy = dayYear(q);
+    if (py && qy && py !== qy) return true;
     const a = rankOf(p), b = rankOf(q);
     if (a !== b && (a && b || ![p, q].every(x => OP_PRIZE_ANY.test(x) || prizeKinds(x).length))) return true;
     return OP_LOOSE.some(re => re.test(p) !== re.test(q) && re !== OP_RANK);
@@ -1322,7 +1327,7 @@
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
-      if (otherEvent(p.n, q.n)) out.push(/\bcampaign\b|\bone\s*piece\s*day\b/.test(q.n) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
+      if (otherEvent(p.n, q.n)) out.push((/\bcampaign\b/.test(q.n) || OP_DAY.test(q.n)) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
       const qf = opForeignCodes(q, own);
       if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);

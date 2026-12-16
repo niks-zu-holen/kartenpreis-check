@@ -18,6 +18,93 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-009: Echte Kurzschreibweise aus Chrome, Jahrgänge zur Gegenprobe verändert.
+  ["One Piece Card Japanese - Luffy One Piece Day '24 #OP07-109 - PSA 10 GEM MINT", 'onepiece', [
+    ["Luffy OP07-109 One Piece Day 2024 JP PSA10", true],
+    ["Luffy OP07-109 OP Day '24 JP PSA10", true],
+    ["Luffy OP07-109 One Piece Day '25 JP PSA10", false],
+    ["Luffy OP07-109 OP Day 2025 JP PSA10", false],
+    ["Luffy OP07-109 One Piece Day JP PSA10", true],
+  ]],
+  ["One Piece Luffy P-036 OP Day 2025 EN PSA 10", 'onepiece', [
+    ["Luffy P-036 One Piece Day '25 English PSA10", true],
+    ["Luffy P-036 OP Day 24 English PSA10", false],
+    ["Luffy P-036 One Piece Day 2024 English PSA10", false],
+    ["Luffy P-036 English PSA10", false],
+  ]],
+  // F-009 (Chrome, 16.12.): echte Titel und gezielt veränderte Versionen, keine Marktpreise.
+  ...kreuzvergleich('onepiece', [
+    "MONKEY D. LUFFY ONE PIECE OP05-119 AWAKENING OF THE NEW ERA 2023 ENGLISH PSA 10",
+    "MONKEY D LUFFY ALTART ONEPIECE JAP OP05-119 AWAKENING OF THE NEW ERA 2023 PSA 10",
+    "One Piece Monkey D. Luffy OP05-119 aus PRB01 PSA 10 SEC EN Bandai",
+    "One Piece Monkey D. Luffy OP05-119 Manga Rare PSA 10 EN",
+    "One Piece Monkey D. Luffy OP05-119 Wanted OP09 PSA 10 EN",
+    "2024 One Piece PRB01 Premium Booster Monkey.D.Luffy Alt Art OP05-119 PSA 10 EN"
+  ]),
+  ["MONKEY D. LUFFY ONE PIECE OP05-119 AWAKENING OF THE NEW ERA 2023 ENGLISH PSA 10", 'onepiece', [
+    ["One Piece TCG 2023 Monkey D. Luffy OP05-119 Secret Rare Foil PSA 10 EN",true],
+    ["Luffy OP05-119 2nd Anniversary PSA 10 EN",false],
+    ["One Piece Monkey D Luffy OP05-119 Alt Art English PSA 10",false],
+    ["One Piece Luffy OP05-119 PSA 10 Japanese",false],
+    ["One Piece Monkey D Luffy OP05-119 PSA 9 English",false],
+  ]],
+  ["MONKEY D LUFFY ALTART ONEPIECE JAP OP05-119 AWAKENING OF THE NEW ERA 2023 PSA 10", 'onepiece', [
+    ["Monkey D. Luffy OP05-119 Alternate Art Japanisch One Piece PSA 10 Gem Mint",true],
+    ["Monkey D. Luffy SEC-P [OP05-119] One Piece JP PSA10",true],
+    ["Bandai One Piece TCG Monkey D. Luffy OP05-119 Alt Art Foil Japanese PSA 10",true],
+    ["Monkey D Luffy OP05-119 Manga Rare PSA 10 JP",false],
+    ["Monkey D Luffy OP05-119 Alt Art PRB01 PSA 10 JP",false],
+  ]],
+  ["One Piece Monkey D. Luffy OP05-119 aus PRB01 PSA 10 SEC EN Bandai", 'onepiece', [
+    ["Monkey D. Luffy 2024 English One Piece PRB01 #OP05-119 Secret Rare PSA 10",true],
+    ["2024 One Piece PRB01 Premium Booster OP05-119 Monkey D. Luffy PSA 10",true],
+    ["Monkey D. Luffy 2024 English One Piece PRB01 #OP05-119 Alt Art PSA 10",false],
+  ]],
+  ["One Piece Card Game PSA 10 Monkey D. Luffy P-036 OP04 PreRelease Winner Promo", 'onepiece', [
+    ["One Piece Luffy P-036 OP04 Pre Release Winner English PSA10",true],
+    ["One Piece Luffy P-036 OP04 PreRelease Promo PSA10",false],
+    ["One Piece Luffy P-036 OP04 PreRelease Judge Promo PSA10",false],
+    ["One Piece Luffy P-036 OP04 PreRelease Winner Promo JP PSA10",false],
+  ]],
+  ["One Piece Card Japanese - Luffy One Piece Day 2024 #OP07-109 - PSA 10 GEM MINT", 'onepiece', [
+    ["Luffy OP07-109 One Piece Day 2024 JP PSA10",true],
+    ["Luffy OP07-109 JP PSA10",false],
+    ["Luffy OP07-109 One Piece Day 2025 JP PSA10",false],
+  ]],
+  ...kreuzvergleich('topps', [
+    "Lamine Yamal RC PSA 10 Wonderkids Barcelona Topps Chrome UCC 2023-24",
+    "2023/24 Topps UEFA Chrome Euro Lamine Yamal /25 Orange RC National Debut PSA 10",
+    "Topps Stadium Club Chrome UCC 2023-24 Lamine Yamal #27 PSA 10 RC",
+    "Lamine Yamal 2023-24 Topps Stadium Club Chrome UEFA Rookie RC PSA 9 Barcelona",
+    "Topps Chrome UEFA UCC Lamine Yamal 2023-24 PSA 10 RC",
+    "Topps Stadium Club Chrome UCC 2023-24 Lamine Yamal #27 PSA 10 RC Auto"
+  ]),
+  ["Lamine Yamal RC PSA 10 Wonderkids Barcelona Topps Chrome UCC 2023-24", 'topps', [
+    ["2023-24 Topps Chrome UEFA Club Competitions Wonderkids Lamine Yamal RC PSA 10",true],
+    ["2023-24 Topps Chrome UCC - Lamine Yamal, Wonderkids RC PSA10",true],
+    ["Lamine Yamal RC Wonderkids PSA 10 - Barcelona - 2023-24 Topps Chrome UCC",true],
+    ["Lamine Yamal RC Wonderkids PSA 10 Topps Chrome UCC 2024-25",false],
+    ["Lamine Yamal Wonderkids Topps Chrome 2023-24 Refractor PSA 10",false],
+  ]],
+  ["2023/24 Topps UEFA Chrome Euro Lamine Yamal /25 Orange RC National Debut PSA 10", 'topps', [
+    ["Lamine Yamal 2023/24 Topps UEFA Chrome Euro National Debut Orange 11/25 PSA 10",true],
+    ["Lamine Yamal 2023/24 Topps UEFA Chrome Euro National Debut Orange /50 PSA 10",false],
+    ["Lamine Yamal 2023/24 Topps UEFA Chrome Euro National Debut Gold /25 PSA 10",false],
+    ["Lamine Yamal 2023/24 Topps UEFA Chrome Euro National Debut Orange Wave /25 PSA 10",false],
+  ]],
+  ["Topps Stadium Club Chrome UCC 2023-24 Lamine Yamal #27 PSA 10 RC", 'topps', [
+    ["Topps Stadium Club Chrome UCL 23/24 Lamine Yamal RC ROOKIE #27 PSA 10",true],
+    ["LAMINE YAMAL 2023-24 TOPPS STADIUM CLUB CHROME UCC ROOKIE RC #27 PSA 10",true],
+    ["Topps Stadium Club Chrome UCC 2023-24 Lamine Yamal #28 PSA 10 RC",false],
+    ["Topps Stadium Club Chrome UCC 2023-24 Lamine Yamal #27 PSA 10 RC Variation",false],
+    ["Topps Stadium Club Chrome UCC 2023-24 Lamine Yamal #27 PSA 10 RC Gold /50",false],
+  ]],
+  ["Lennart Karl Topps Stadium Club Chrome Members Only Green RC 83/99 FC Bayern", 'topps', [
+    ["Lennart Karl Topps Stadium Club Chrome Members Only Green RC 11/99 FC Bayern",true],
+    ["Lennart Karl Topps Stadium Club Chrome Green RC 83/99 FC Bayern",false],
+    ["Lennart Karl Topps Stadium Club Chrome Members Only Green RC 83/99 Auto",false],
+    ["Lennart Karl Topps Stadium Club Chrome Members Only Green RC /50",false],
+  ]],
   // F-008: weiterer Treffer aus dem Titelvergleich.
   ["Pokémon TCG Team Magma's Groudon 011/025 25th Anniversary Holo JP PSA 10 2021", 'pokemon', [
     ["Team Magma's Groudon 011/025 S8a-P Japanisch PSA 10", true],
