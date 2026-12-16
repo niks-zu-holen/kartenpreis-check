@@ -1383,8 +1383,13 @@
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
         const why = it => it.ver ? `${it.ver}${it.offer ? ', Preisvorschlag' : ''}, nicht gezählt` : it.offer ? 'Preisvorschlag, nicht gezählt' : it.other ? `${it.other}, nicht gezählt` : it.outlier ? 'Ausreißer, nicht gezählt' : it.older ? 'älter und teurer, nicht gezählt' : null;
+        // Codex-Test B-037 (16.12.): Merkmale im vorhandenen Verkaufstitel auch auf kleinen Bildschirmen lesbar halten.
+        const saleTitle = title => {
+          const markers = /(\b(?:OP|ST|EB|PRB)\d{2}[- ]#?\d{3}\b|#(?:[a-z]{0,4})\d{1,4}\b|\b[a-z]{0,3}\d{1,3}\/[a-z]{0,3}\d{2,3}\b|\b(?:PSA|SGC|CGC|BGS|Beckett|TAG|AOG)\s*(?:10|[1-9](?:[.,]5)?)\b|\b(?:Pristine|Black[- ]Label|(?:Super[- ])?Alt(?:ernate)?[- ]Art|Manga|Wanted|Reverse(?: Holo)?|1st[- ]Edition|Refractor|Autograph|Patch)\b)/gi;
+          return cut(title).split(markers).map((text, i) => i % 2 ? h('b', null, text) : text);
+        };
         const rows = items => items.map(it => h('tr', null, h('td', { class: 'kpc-d' }, dShort(it.date)),
-          h('td', null, h('div', { class: 'kpc-tt', title: it.title }, it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, cut(it.title)) : cut(it.title)), why(it) ? h('div', { class: 'kpc-why' }, why(it)) : null,
+          h('td', null, h('div', { class: 'kpc-tt', title: it.title }, it.url ? h('a', { href: it.url, target: '_blank', rel: 'noopener' }, saleTitle(it.title)) : saleTitle(it.title)), why(it) ? h('div', { class: 'kpc-why' }, why(it)) : null,
             it.orig ? h('div', { class: 'kpc-why' }, it.orig) : null), // Dollar-Preis und Art unter dem Titel (neben dem Preis zu schmal, iPhone-Breite)
           h('td', null, fmt(it.price))));
         // PriceCharting/SportsCardsPro im Einzelnen (Nutzer 15.12.): passende Verkäufe mit Datum, nicht gezählte zum Aufklappen,
