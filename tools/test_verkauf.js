@@ -13,6 +13,70 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // F-002 (iPhone 16.12.2026) SoulSilver 023 ohne Raute. Gekürzte Titel für die Gegenproben ergänzt.
+  ['GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10', 'pokemon', [
+    ['GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10', true],
+    ['2009 Pokemon Japanese SoulSilver #023 Gyarados Holo 1st Ed PSA 10', true],
+    ['PSA 10 Gyarados 021/081 1st Ed Holo Bandit Ring XY7 Japanese Pokemon Card MINT', false],
+    ['GYARADOS HOLO POKEMON 20TH ANNIVERSARY 1ST ED #032 JP 2016 PSA 10', false],
+    ['PSA 10 Gyarados Holo 032/087 CP6 20th Anniversary 1st Ed 2016 Japanese', false],
+    ['GYARADOS HOLO BANDIT RING-1ST ED. POKEMON JAP XY BANDIT RING 2015 021 PSA 10', false],
+    ['Leviator Garados 021 1st Ed PSA 10 Pokemon Bandit Ring Japanisch Gem Mint', false],
+    ['Gyarados Japanese SoulSilver Collection 023/070 1st Ed PSA 10', true],
+    ['Garados Japanisch Soul Silver Coll. Nr. 23 1. Auflage PSA 10', true],
+    ['Gyarados 1st Edition JPN Soul-Silver 23 PSA10', true],
+    ['Gyarados JPN 1st Edition L1b #023 PSA 10', true],
+    ['Gyarados PSA 10 023/070 Japanese Holo 1st Ed', true],
+    ['Gyarados JP 2009 L1 023/070 PSA 10 1st Ed', true],
+    ['Gyarados JP SoulSilver Coll. 1st Ed PSA 10 POP 021 Cert 12345678 023', true],
+    ['Gyarados JP SoulSilver 130 HP #023 1st Ed PSA 10 Pop 32', true],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 021', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 021 Pop 23', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver POP 023', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 021 #023', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 023/081', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 023 2015', false],
+    ['Gyarados JP 1st Ed PSA 10 HeartGold Collection 023/070', false],
+    ['Gyarados JP 1st Ed PSA 10 Bandit Ring 023', false],
+    ['Gyarados JP 1st Ed PSA 10 XY7 023', false],
+    ['Gyarados JP 1st Ed PSA 10 CP6 023', false],
+    ['Gyarados JP 1st Ed PSA 10 L1a 023', false],
+    ['Gyarados JP 1st Ed PSA 10 023/093 EX Battle Boost', false],
+    ['Gyarados JP 1st Ed PSA 10 023', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver Holo', false],
+    ['Gyarados JP 1st Ed PSA 9 SoulSilver 023', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 023 Reverse Holo', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 023 Non-Holo', false],
+    ['Gyarados JP 1st Ed PSA 10 SoulSilver 023 EX', false],
+    ['Gyarados JP PSA 10 SoulSilver 023 Unlimited', false],
+    ['Gyarados English 1st Ed PSA 10 SoulSilver 023', false],
+    ['Pikachu JP 1st Ed PSA 10 SoulSilver 023', false],
+  ]],
+  ['Pokemon Gyarados Bandit Ring JP 2015 021 1st Ed PSA 10', 'pokemon', [
+    ['Garados 021/081 XY7 Japanisch PSA 10 1. Auflage', true],
+    ['Gyarados 020/081 Bandit Ring Japanese 1st Edition PSA 10', false],
+    ['Gyarados Japanese 1st Edition #021 SoulSilver PSA 10', false],
+    ['Gyarados 023 SoulSilver JP 2009 PSA 10 1st Edition', false],
+  ]],
+  ['Gyarados 20th Anniversary JP 2016 032 1st Ed PSA 10', 'pokemon', [
+    ['PSA 10 Gyarados Holo 032/087 CP6 Japanese 1st Edition', true],
+    ['Gyarados SoulSilver 032 JP 1st Edition PSA 10', false],
+  ]],
+  ['Pokemon Pikachu HeartGold Coll 2009 015 Japanisch PSA 9', 'pokemon', [
+    ['Pikachu Heart Gold Collection #15 JP PSA 9', true],
+    ['Pikachu SoulSilver Collection #15 JP PSA 9', false],
+    ['Pikachu HeartGold 016 Japanisch PSA 9', false],
+  ]],
+  ['Pokemon Charizard Wild Blaze JP 2014 081 PSA 10', 'pokemon', [
+    ['Glurak JP XY2 081/080 PSA 10', true],
+    ['Charizard JP XY7 081 PSA 10', false],
+  ]],
+  ['Pokemon Pikachu JP 2006 025 PSA 10', 'pokemon', [
+    ['Pikachu JP 2006 #025 PSA 10', true],
+    ['Pikachu JP 2006 026 PSA 10', false],
+    ['Pikachu JP 2016 #025 PSA 10', false],
+    ['Pikachu JP PSA 10 POP 025', false],
+  ]],
   // F-001 (iPhone, 16.12.2026) Gekürzte Verkaufstitel aus der Meldung mit Testangaben ergänzt.
   // Eine DPBP-Nummer gehört zur Pokémon-Art. Selbst #181 kann auf unterschiedlichen Drucken stehen.
   ['MEWTWO-HOLO MOONLIT 1ST ED. POKEMON JP D&P MOONLIT PURSUIT 2007 181 PSA 10', 'pokemon', [
@@ -1317,6 +1381,26 @@ for (const [titel, soll] of [
   const ist = E.certNo(titel);
   if (ist === soll) ok++; else bad++;
   console.log(`\nZertifikat: ${titel} → ${ist}${ist === soll ? '' : ' FALSCH (soll ' + soll + ')'}`);
+}
+// F-002: Die 023 muss im eigentlichen Treffer stehen. Widersprüche dürfen keine Ersatzsuche auslösen.
+{
+  const title = 'GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10';
+  const ctx = { pokemonDb: db };
+  const r = E.analyze(title, ctx);
+  const own = r.pokemon;
+  const checks = [
+    own.ok && own.set.id === 'L1b' && own.card.localId === '023' && own.set.total === 70 && own.noCatalog,
+    r.queries?.includes('gyarados 023 PSA 10') && r.queries.includes('023/070 PSA 10'),
+    ...['023/081', '023 021', '023 XY7'].map(x => {
+      const bad = E.analyze(title.replace('023', x), ctx);
+      return bad.pokemon.conflict && !bad.queries;
+    }),
+    ...[{ anyGrade: true }, { anyLang: true }, { anyVariant: true }].map(opts =>
+      !E.soldFilter(r.p, own, opts)('Gyarados Japanese Bandit Ring 021/081 1st Ed PSA 10')),
+  ];
+  for (const [i, pass] of checks.entries()) {
+    if (pass) ok++; else { bad++; console.log('FALSCH F-002', i); }
+  }
 }
 // F-001: Auch die Ersatznote und die Sprach-/Versionshinweise dürfen keinen anderen Druck durchlassen.
 {

@@ -35,7 +35,19 @@
     ['Mewtwo | DP5 | PSA 10 | JPN Diamond & Pearl Regigigas Half Deck 1st Edition', 85.92],
   ];
   const moonlit = { titel: 'MEWTWO-HOLO MOONLIT 1ST ED. POKEMON JP D&P MOONLIT PURSUIT 2007 181 PSA 10', spiel: 'Pokémon TCG', sprache: 'Japanisch', sold: fremdeDrucke };
+  // F-002 (iPhone 16.12.): Bandit Ring und CP6 müssen vor der Preisberechnung ausscheiden.
+  const garados = { titel: 'GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10', spiel: 'Pokémon TCG', sprache: 'Japanisch', sold: [
+    ['PSA 10 Gyarados 021/081 1st Ed Holo Bandit Ring XY7 Japanese Pokemon Card MINT', 638.98],
+    ['GYARADOS HOLO POKEMON 20TH ANNIVERSARY 1ST ED #032 JP 2016 PSA 10', 104],
+    ['GYARADOS HOLO POKEMON 20TH ANNIVERSARY 1ST ED #032 JP 2016 PSA 10', 129],
+    ['PSA 10 Gyarados Holo 032/087 CP6 20th Anniversary 1st Ed 2016 Japanese', 162.88],
+    ['GYARADOS HOLO BANDIT RING-1ST ED. POKEMON JAP XY BANDIT RING 2015 021 PSA 10', 555.55],
+    ['Leviator Garados 021 1st Ed PSA 10 Pokemon Bandit Ring Japanisch Gem Mint', 681],
+  ] };
   const FAELLE = {
+    garados: { ...garados, sold: [[garados.titel, 357], ...garados.sold,
+      ['2009 Pokemon Japanese SoulSilver #023 Gyarados Holo 1st Ed PSA 10', 453.48]] },
+    garadosFremd: garados,
     moonlit: { ...moonlit, sold: [[moonlit.titel, 1100], ...fremdeDrucke] },
     moonlitFremd: moonlit,
     ace: { titel: 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on His Will Foil PSA 10 EN', spiel: 'One Piece Card Game', cert: '83635367', sold: [

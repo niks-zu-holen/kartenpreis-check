@@ -12,6 +12,8 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 
 - 16.12.2026 · v1.4.27 · F-001, japanische D&P-Ausgaben ohne Katalogtreffer im Verkaufsvergleich trennen.
 
+- 16.12.2026 · v1.4.28 · F-002, japanische LEGEND-, BW- und XY-Setnamen sowie alleinstehende Nummern erkennen.
+
 ---
 
 ## Schritt 1: Datenquellen (geprüft am 13.12.2026) ✅

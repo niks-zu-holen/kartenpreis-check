@@ -3,6 +3,12 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.28 (16.12.2026) · Japanische Setnamen und alleinstehende Nummern
+
+- F-002 aus einer iPhone-Meldung. „SoulSilver Coll 2009 023“ führt zu SoulSilver Collection #023. Bandit Ring #021 und 20th Anniversary #032 entfallen bereits vor der Preisberechnung.
+- Weitere japanische LEGEND-, BW- und XY-Setnamen mit den vorhandenen Setdaten verknüpft. Bei fehlender Kartenliste prüft der Filter Nummer, Set und Nenner. Bei japanischen Slabs mit unbekanntem Set können dreistellige Nummern mit führender Null den Vergleich eingrenzen.
+- 59 neue Prüfungen, insgesamt 819 richtig und 0 falsch. Chrome-Test mit zwei passenden Verkäufen und Gegenprobe ohne passenden Verkauf.
+
 ## 1.4.27 (16.12.2026) · Japanische Diamond-&-Pearl-Drucke
 
 - F-001 aus einer iPhone-Meldung. Bei japanischen D&P-Karten ohne Katalogtreffer prüft der Verkaufsfilter die Ausgabe, auch bei gleicher DPBP-Nummer. Moonlit Pursuit, Regigigas Half Deck und CP6 werden getrennt.

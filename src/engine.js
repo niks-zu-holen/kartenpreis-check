@@ -404,6 +404,37 @@
   const JP_SET_LABEL = { S1H: 'Shield', S1W: 'Sword', SM1S: 'Collection Sun', SM1M: 'Collection Moon', SM5S: 'Ultra Sun', SM5M: 'Ultra Moon',
     SM5p: 'Ultra Force', SV1S: 'Scarlet ex', SV1V: 'Violet ex', SV2a: 'Pokemon Card 151', SV11W: 'White Flare', SV11B: 'Black Bolt',
     'SV-P': 'Scarlet & Violet Promo', 'M-P': 'Mega Promo', M6a: '30th Celebration' };
+  // F-002 (iPhone 16.12.): englische Namen der japanischen LEGEND-, BW- und XY-Sets ohne Kartenliste.
+  // Nur im japanischen Kontext auswerten. HeartGold & SoulSilver ist auch ein internationales Set.
+  const JP_EARLY = {
+    L1a: 'HeartGold Collection', L1b: 'SoulSilver Collection', L2: 'Reviving Legends', L3: 'Clash at the Summit',
+    BW1a: 'Black Collection', BW1b: 'White Collection', BW2: 'Red Collection', BW3a: 'Psycho Drive', BW3b: 'Hail Blizzard',
+    BW4: 'Dark Rush', BW5a: 'Dragon Blast', BW5b: 'Dragon Blade', BW6a: 'Freeze Bolt', BW6b: 'Cold Flare',
+    BW7: 'Plasma Gale', BW8b: 'Thunder Knuckle', BW9: 'Megalo Cannon',
+    XY1a: 'Collection X', XY1b: 'Collection Y', XY2: 'Wild Blaze', XY3: 'Rising Fist', XY4: 'Phantom Gate',
+    XY5a: 'Gaia Volcano', XY5b: 'Tidal Storm', XY6: 'Emerald Break', XY7: 'Bandit Ring', XY8a: 'Blue Shock',
+    XY8b: 'Red Flash', XY9: 'Rage of the Broken Heavens', XY10: 'Awakening Psychic King',
+    XY11a: 'Fever-Burst Fighter', XY11b: 'Cruel Traitor', CP6: '20th Anniversary',
+  };
+  const earlyNames = Object.entries(JP_EARLY).map(([id, name]) =>
+    [id, ' ' + norm(name).replace(/-/g, ' ').replace(/^(heartgold|soulsilver) collection$/, '$1') + ' ']);
+  function earlySets(n) {
+    const text = ' ' + n.replace(/\bsoul[- ]*silver\b/g, 'soulsilver').replace(/\bheart[- ]*gold\b/g, 'heartgold')
+      .replace(/\bcoll\b/g, 'collection').replace(/[^a-z0-9]+/g, ' ') + ' ';
+    return earlyNames.filter(([id, name]) => text.includes(name) || text.includes(' ' + id.toLowerCase() + ' ')).map(([id]) => id);
+  }
+  // Keine Population, KP, Note oder Zertifikatsnummer als Karte lesen. „023“, „#23“ und „023/070“ sind gleichwertig.
+  function jpTitleNumbers(n, withSet) {
+    const clean = n.replace(/\b(?:pop(?:ulation)?|lv|level|hp|kp|cert(?:ificate)?|zertifikat)\b[. :#-]*\d+|\b\d+\s*(?:hp|kp)\b/g, ' ')
+      .replace(/\b(?:1|2|3)\.?\s*(?:auflage|edition|ed)\b/g, ' ');
+    const nums = cardNums(clean);
+    for (const m of clean.matchAll(/\b(?:nr|no)\.?\s*(\d{1,3})\b/g)) nums.add(normId(m[1]));
+    const rest = clean.replace(/\b\d+\s*\/\s*\d+\b/g, ' ');
+    for (const m of rest.matchAll(/\b(\d{2,3})\b/g)) {
+      if (/^0\d\d$/.test(m[1]) || (withSet && +m[1] > 10)) nums.add(normId(m[1]));
+    }
+    return nums;
+  }
   function preparePokemon(index) {
     // japanische Promo-Reihen, die TCGdex gar nicht führt („227/S-P“, „SM-P 288“): leere Sets, Karte über emptySetMatch
     for (const [id, en] of [['S-P', 'Sword & Shield Promo'], ['SM-P', 'Sun & Moon Promo'], ['XY-P', 'XY Promo'], ['BW-P', 'BW Promo']])
@@ -525,6 +556,22 @@
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
 
+    // F-002: Ein eindeutiger japanischer Setname hat Vorrang vor zufälligen Treffern über „/070“.
+    if (group === 'j' || (!group && p.firstEd && /\b20(?:0\d|1\d)\b/.test(n))) {
+      const ids = earlySets(n);
+      const set = db.byId.get(ids[0]);
+      if (set && !set.k.length) {
+        const nums = jpTitleNumbers(n, true);
+        if (ids.length > 1 || nums.size > 1 || slashDens(n).some(d => d !== set.o) ||
+            [...jpCodes(n)].some(c => !set.id.toLowerCase().startsWith(c))) return { ok: false, conflict: true };
+        if (nums.size) {
+          const num = [...nums][0];
+          const raw = w.find(x => /^\d{1,3}$/.test(x) && normId(x) === num) || num;
+          return emptySetMatch(p, db, [], new Set([set]), okGroup, raw);
+        }
+        return { ok: false, reason: 'keine Kartennummer im Set erkannt' };
+      }
+    }
     // Zahl, die selbst der Set-Name ist („Mew 151“, „Evoli … 151“), ist keine Kartennummer (Chrome-Test 14.12.: „Evoli Reverse
     // Holo (Mew 151)“ wurde zu Mew ex 151/165). Ausnahmen: Zahl steht zweimal im Titel, oder die einzige Pokémon-Art im Titel
     // ist genau die Karte mit dieser Nummer („Mew ex 151“)
@@ -709,7 +756,7 @@
     const rivals = db.sets.filter(st => okGroup(st) && !nameSets.has(st) && st.k.some(isSp)).map(st => setTags(st, true)).filter(t => t.nws.length || t.codes.length);
     return { nums: [...nums], dens: [...dens], suf: [...suf], own, rivals, sets: [...nameSets].filter(st => st.k.some(isSp)).map(st => st.de || st.en || st.id) };
   }
-  function emptySetMatch(p, db, codeHits, nameSets, okGroup) {
+  function emptySetMatch(p, db, codeHits, nameSets, okGroup, suppliedNum) {
     const w = p.w, n = p.n;
     const empty = s => s && s.g === 'j' && !s.k.length && okGroup(s);
     const isNum = t => /^\d{1,3}$/.test(t);
@@ -719,7 +766,7 @@
     const local = x => { const pr = pairs.find(q => q.den === x); return pr ? pr.local : x; }; // „095/069 S6a“: nicht die 069
     const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1]);
     const bare = w.filter((t, i) => isNum(t) && !afterGrade(i) && !(isGrade(t) && GRADERS[w[i + 1]]) && !dens.has(t)); // nicht die Note („PSA 10“, „10 PSA“)
-    const anyNum = (pairs[0] && pairs[0].local) || loose[0] || bare[0] || null;
+    const anyNum = suppliedNum || (pairs[0] && pairs[0].local) || loose[0] || bare[0] || null;
     const cand = new Map(); // Set → { num, how }
     const add = (s, num, how) => { if (empty(s) && num && !cand.has(s)) cand.set(s, { num, how }); };
     for (const m of n.matchAll(/(?:^|[^a-z0-9])(s|sm|xy|bw)\s?-\s?p\s?#?(\d{1,3})(?![0-9])/g)) add(db.byId.get(m[1].toUpperCase() + '-P'), m[2], 'promo');
@@ -758,7 +805,7 @@
     const tags = setTags(s, false);
     return {
       ok: true, unsure: !sure, reason: null, noCatalog: true,
-      set: { id: s.id, name: s.en || s.ja, en: s.en || null, g: 'j', total: s.o, totalAll: s.t, released: s.r || null, classic: false },
+      set: { id: s.id, name: s.en || JP_EARLY[s.id] || s.ja, en: s.en || JP_EARLY[s.id] || null, g: 'j', total: s.o, totalAll: s.t, released: s.r || null, classic: false },
       mainDens: [...db.mainDens],
       card: { localId: num, name: en, en, de, ja: null },
       setTags: tags, rivals: [], jpOnly: true,
@@ -1355,6 +1402,27 @@
       return !variants.some(re => re.test(p.n) !== re.test(q.n));
     };
   }
+  // F-002: Bei alten japanischen Sets ohne Kartenliste müssen Nummer und Ausgabe zusammenpassen.
+  function earlyJpFilter(p, match) {
+    const set = match?.noCatalog && JP_EARLY[match.set.id] ? match.set : null;
+    if (!set && (match?.ok || p.lang !== 'ja' || !p.grading || cardNums(p.n).size)) return null;
+    const nums = set ? new Set([normId(match.card.localId)]) : jpTitleNumbers(p.n, false);
+    if (!nums.size) return earlySets(p.n).length ? () => false : null;
+    const years = p.n.match(/\b(?:19|20)\d{2}\b/g) || [];
+    const marks = [/\bnon[- ]?holo\b/, /\blv[. -]*x\b/, /\bex\b/, /\bgx\b/, /\bv(?:star|max)?\b/];
+    return q => {
+      const other = jpTitleNumbers(q.n, true);
+      if (nums.size !== 1 || other.size !== 1 || !nums.has([...other][0])) return false;
+      const saleYears = q.n.match(/\b(?:19|20)\d{2}\b/g) || [];
+      if (years.length && saleYears.some(y => !years.includes(y))) return false;
+      if (marks.some(re => re.test(p.n) !== re.test(q.n))) return false;
+      if (!set) return true;
+      const ids = earlySets(q.n);
+      if (ids.some(id => id !== set.id) || [...jpCodes(q.n)].some(c => !set.id.toLowerCase().startsWith(c))) return false;
+      const dens = slashDens(q.n);
+      return !dens.some(d => d !== set.total) && (ids.length > 0 || dens.length > 0);
+    };
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -1403,7 +1471,7 @@
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
-    const samePrint = noCat && dpFilter(p);
+    const samePrint = p.game === 'pokemon' && ((noCat && dpFilter(p)) || earlyJpFilter(p, match));
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     return function (title) {
