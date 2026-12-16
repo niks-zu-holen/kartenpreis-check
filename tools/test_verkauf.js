@@ -13,6 +13,19 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-054 (16.12.2026) P-Promocodes überspringen die Prüfung auf Turnier- und Finalistendrucke.
+  ["One Piece Portgas.D.Ace P-028 PSA 10 Gift Collection 2023", "onepiece", [
+    ["One Piece Portgas.D.Ace P-028 PSA 10 CS 2023 Event Pack Finalist",false],
+    ["One Piece Portgas.D.Ace P-028 PSA 10 Championship 2023 Finalist",false],
+    ["One Piece Portgas.D.Ace P-028 PSA 10 2023 Event Pack Vol. 1",false],
+    ["One Piece Portgas.D.Ace P-028 PSA 10 2023 Gift Collection",true],
+  ]],
+  // B-054 (16.12.2026) P-Promocodes überspringen die Prüfung auf Turnier- und Finalistendrucke.
+  ["One Piece Portgas.D.Ace P-028 PSA 10 CS 2023 Event Pack Finalist", "onepiece", [
+    ["One Piece Portgas.D.Ace P-028 PSA 10 Gift Collection 2023",false],
+    ["One Piece Portgas.D.Ace P-028 PSA 10 Event Pack Vol. 1",false],
+    ["One Piece Portgas.D.Ace P-028 PSA 10 2023 CS Event Pack Finalist",true],
+  ]],
   // B-033 (16.12.2026) Trennzeichen verschieben Verkäufe in die falsche Versionsklasse.
   ["One Piece Nami OP01-016 PSA 10", "onepiece", [
     ["One Piece Nami OP01-016 PSA 10 Pre Release",false],

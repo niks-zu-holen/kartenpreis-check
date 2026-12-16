@@ -1278,7 +1278,14 @@
         // Jahr im Etikett (Chrome-Test 14.12.: 2022er Winner-Promo bekam 2024er Storage-Box-Drucke, 2024er SP bekam 2026er Neudrucke)
         const qy = yearsOf(q.n);
         if (opYears.length === 1 && qy.length && !qy.some(y => Math.abs(y - opYears[0]) <= 1)) return false;
-        // Winner, Judge, One Piece Day … sind eigene Karten (bei Promo-Codes „P-036“ bestimmt schon der Code die Karte)
+        // Codex-Test B-054 (16.12.): Ein Promo-Code kann mehrere Event-Drucke haben.
+        if (/^P-/.test(p.opCode || '') && !anyVariant) {
+          const key = n => n.replace(/\bcs\b/g, 'championship');
+          const a = key(p.n), b = key(q.n);
+          if (otherEvent(a, b) || [...OP_PRIZE.map(x => x[0]), /\bevent[- ]pack\b/, /\bgift[- ]collection\b/, OP_PRIZE_ANY]
+            .some(re => re.test(a) !== re.test(b))) return false;
+        }
+        // Winner, Judge, One Piece Day … sind eigene Karten.
         if (!/^P-/.test(p.opCode || '') && !anyVariant) {
           if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) || otherEvent(p.n, q.n)) return false;
           const qs = opNamedSets(q.n);
