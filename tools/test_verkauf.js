@@ -13,6 +13,47 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-036 (16.12.2026) Case-Hit und Super-Fractor zählen zur normalen Topps-Karte.
+  ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Case-Hit",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Super-Fractor",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Super Fractor",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Image Variation",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 SSP",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Case Hit",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Superfractor",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Auto",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Patch",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Relic",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold Refractor /50",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Blue Wave",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 /99",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 15/50",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 X-Fractor",false],
+    ["Topps Chrome Jude Bellingham #23 PSA 10",false],
+    ["Topps Finest Jude Bellingham #22 PSA 10",false],
+    ["Topps Chrome Jude Bellingham #22 BGS 10",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 9",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Rookie",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 RC",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Red Bull Salzburg",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gem Mint 10",true],
+  ]],
+  // B-036 (16.12.2026) Case-Hit und Super-Fractor zählen zur normalen Topps-Karte.
+  ["Topps Chrome Jude Bellingham #22 PSA 10 Bundesliga 2022/23", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Champions League 2022/23",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Bundesliga 2024/25",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Bundesliga 2022/23",true],
+  ]],
+  // B-036 (16.12.2026) Case-Hit und Super-Fractor zählen zur normalen Topps-Karte.
+  ["Topps Chrome Jude Bellingham #22 PSA 10 Gold /50", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold /99",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Red /50",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold Wave /50",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold Refractor 15/50",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Gold 01/50",true],
+  ]],
   // B-035 (16.12.2026) Topps vergleicht ausdrücklich verschiedene Kartensprachen.
   ["Topps Chrome Jude Bellingham #22 PSA 10 Card language English", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10 Kartensprache Deutsch",false],
