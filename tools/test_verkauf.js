@@ -13,6 +13,12 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-023 (16.12.2026) Die Kombination aus Kartennummer und X-Fractor wird als Lot aussortiert.
+  ["Topps Chrome Jude Bellingham #22 Xfractor PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 X-Fractor",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Xfractor",true],
+  ]],
   // B-021 (16.12.2026) Farben und Autogrammhinweise werden zum Nachnamen des Spielers.
   ["Topps Chrome Jude Bellingham #22 Signed PSA 10", "topps", [
     ["Topps Chrome Jude Bellingham #22 PSA 10",false],

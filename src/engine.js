@@ -311,7 +311,8 @@
     };
     // „Klassische Sammlung“, „Mystery of the Fossils“ … sind Sets, kein Sammelangebot
     // „Cert Auswahl“: dieselbe Karte, Zertifikat wählbar (Chrome-Test 14.12.)
-    const mm = [...n.replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
+    // Codex-Test B-023 (16.12.): „#22 X-Fractor“ ist eine Karte.
+    const mm = [...n.replace(/\bx[-\s]+fractor\b/g, 'xfractor').replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
     if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
     if (game === 'onepiece') {
       const m = /\b(op|st|eb|prb)\s?-?(\d{2})\s?-\s?(\d{2,3})[a-z]?\b/.exec(n); // auch „OP08-23“ (Chrome-Test 14.12.), „ST13-003L“ (Gesamttest 15.12.)

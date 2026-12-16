@@ -676,3 +676,13 @@
 49,90 | Topps Chrome Jude Bellingham #22 Gold
 # B-021 Soll: Spieler = Jude Bellingham
 49,90 | Topps Chrome Jude Bellingham #22 Auto
+# B-023 Soll: Typ = raw
+49,90 | Topps Chrome Erling Haaland #22 X-Fractor
+# B-023 Soll: Typ = raw
+49,90 | Topps Chrome Erling Haaland #9 X-Fractor
+# B-023 Soll: Typ = raw
+49,90 | Topps Chrome Erling Haaland #123 X-Fractor
+# B-023 Soll: Typ = raw
+49,90 | Topps Chrome Erling Haaland #22 Xfractor
+# B-023 Soll: Typ = multi
+49,90 | Topps Chrome Erling Haaland 2x #22
