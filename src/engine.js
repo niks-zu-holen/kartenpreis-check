@@ -799,7 +799,8 @@
   const OP_JP_LATE = { OP01: 5484, OP02: 5483, OP03: 5482, OP04: 5485 };
   function matchOnePiece(p, op) {
     if (!p.opCode) return { ok: false, reason: 'kein Kartencode (z. B. OP05-119) im Titel' };
-    if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'fr') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
+    // Codex-Test B-019 (16.12.): Die EN-Annahme gilt nur bei fehlender Sprachangabe.
+    if (p.lang && !['ja', 'en'].includes(p.lang)) return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const all = op.codes.get(p.opCode);
     if (!all || !all.length) return { ok: false, reason: 'Code nicht im Cardmarket-Katalog: ' + p.opCode, dropCode: !!p.opSplit };
     // „Ms. All Sunday OP06 #064“ ergab OP06-064 = Vinsmoke Niji (Chrome-Test 14.12.): Set + Nummer sind bei SP-Drucken nicht der Code
@@ -1546,7 +1547,7 @@
     }
     // One Piece Turnier-/Preiskarte RAW (Gesamttest 15.12.: „OP16-015 Treasure Cup Top 64“ für 1.000 € bekam den Normalpreis 0,89 €):
     // Cardmarket führt sie nicht erkennbar getrennt → ungegradete eBay-Verkäufe derselben Preiskarte
-    const prize = p.game === 'onepiece' && r.kind === 'raw' && p.opCode && !/^P-/.test(p.opCode) && !['zh', 'ko', 'fr'].includes(p.lang)
+    const prize = p.game === 'onepiece' && r.kind === 'raw' && p.opCode && !/^P-/.test(p.opCode) && (!p.lang || ['ja', 'en'].includes(p.lang))
       && (OP_PRIZE.find(([re]) => re.test(p.n)) || (OP_PRIZE_ANY.test(p.n) && [null, 'Preiskarte', 'prize']));
     if (prize) { r.rawSpecial = prize[1]; p.rawSpecial = prize[1]; r.queries = soldQueries(p, null).map(x => x + ' ' + prize[2]); }
     // Ersatzwert (14.12.): gibt es keine Verkäufe mit dieser Note, sucht das Skript einmal ohne Note (nur Grader)

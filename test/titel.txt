@@ -532,3 +532,15 @@
 49,90 | One Piece Nami OP01-016 PRB01 Manga
 # B-017 Soll: Heimat-Parallelpreis = true
 49,90 | One Piece Nami OP01-016 AA
+# B-019 Soll: EN-Preis = false
+49,90 | One Piece Nami OP01-016 Sprache Deutsch
+# B-019 Soll: EN-Preis = false
+49,90 | One Piece Nami OP01-016 Italian
+# B-019 Soll: EN-Preis = false
+49,90 | One Piece Nami OP01-016 Italiano
+# B-019 Soll: EN-Preis = false
+49,90 | One Piece Nami OP01-016 FR
+# B-019 Soll: EN-Preis = false
+49,90 | One Piece Nami OP01-016 JP
+# B-019 Soll: EN-Preis = true
+49,90 | One Piece Nami OP01-016 English
