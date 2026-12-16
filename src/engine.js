@@ -18,8 +18,6 @@
       .replace(/[’`´‘]/g, "'")
       .replace(/[–—]/g, '-');
   }
-  const GRADER_WORDS = 'psa|cgc|bgs|aog|tag|pgs|sgc|gsg|rpa|rgs|graad|mnt|ags|egs|pca|gradify|hga|ksa|bccg|bvg|csg';
-  const GRADER_START = new RegExp(`^(${GRADER_WORDS})\\d`);
   function words(s) {
     return norm(s)
       .replace(/(\d),(\d)/g, '$1.$2')
@@ -119,6 +117,9 @@
     ace: 'ACE', rubin: 'RUBIN', pg: 'PG',
     // Gradify, HGA, KSA, Beckett BCCG/BVG, CSG, ARS (Gesamttest 15.12.: „Gradify 10 … Perfekt“ galt als RAW mit Cardmarket-Wert)
     gradify: 'Gradify', hga: 'HGA', ksa: 'KSA', bccg: 'BCCG', bvg: 'BVG', csg: 'CSG', ars: 'ARS' };
+  // Codex-Test B-003 (16.12.): ARS10 und weitere kompakte Schreibweisen wie PSA10 lesen.
+  const GRADER_WORDS = Object.keys(GRADERS).join('|');
+  const GRADER_START = new RegExp(`^(${GRADER_WORDS})\\d`);
   const MAJOR = new Set(['PSA', 'CGC', 'BGS', 'AOG', 'PGS', 'SGC']);
   const NEG = new Set(['no', 'kein', 'keine', 'nicht', 'not', 'non', 'ohne', 'statt']);
   const GRADE_FILL = new Set(['grade', 'graded', 'gem', 'mint', 'gm', 'mt', 'pristine', 'black', 'label', 'perfect', 'note']);

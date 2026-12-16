@@ -346,3 +346,19 @@
 49,90 | Charizard ex 199/165 IT
 # B-002 Soll: Sprache = it
 49,90 | Charizard ex 199/165 italiano
+# B-003 Soll: Bewertung = ARS 10
+49,90 | Charizard ex 199/165 ARS10
+# B-003 Soll: Bewertung = RUBIN 10
+49,90 | Charizard ex 199/165 RUBIN10
+# B-003 Soll: Bewertung = ACE 10
+49,90 | Charizard ex 199/165 ACE10
+# B-003 Soll: Bewertung = CRG 10
+49,90 | Charizard ex 199/165 CRG10
+# B-003 Soll: Bewertung = PG 10
+49,90 | Charizard ex 199/165 PG10
+# B-003 Soll: Bewertung = PSA 10
+49,90 | Charizard ex 199/165 PSA10
+# B-003 Soll: Bewertung = ARS 10
+49,90 | Charizard ex 199/165 ARS 10
+# B-003 Soll: Bewertung = BGS 10
+49,90 | Charizard ex 199/165 Beckett10
