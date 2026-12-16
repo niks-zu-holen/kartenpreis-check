@@ -235,11 +235,13 @@
   }
 
   // Zustand bei RAW-Karten (eBay-/TCGplayer-Begriffe auf Cardmarket-Stufen abgebildet)
+  // Codex-Test B-005 (16.12.): „Lightly Played“ vor dem einfachen „Played“ auswerten.
   const COND = [
-    ['PO', /\b(damaged|dmg|beschadigt|knick\w*|crease\w*|wasserschaden)\b/],
-    ['PL', /\b(heavily played|heavy played|hp|stark bespielt|poor)\b/],
-    ['GD', /\b(moderately played|mp|massig bespielt|good condition|very good|gd)\b/],
+    ['PO', /\b(poor|damaged|dmg|beschadigt|knick\w*|crease\w*|wasserschaden)\b/],
+    ['PL', /\b(heavily played|heavy played|hp|stark bespielt)\b/],
+    ['GD', /\b(moderately played|mp|massig bespielt|good condition|very good|good|gd)\b/],
     ['EX', /\b(lightly played|light played|lp|excellent|leicht bespielt|ex\+|ex\/nm|ex-nm|nm\/ex|nm-ex|nm\s\/\sex)\b/], // „nm/ex“: vorsichtshalber Excellent (Chrome-Test 14.12.)
+    ['PL', /\b(played|bespielt)\b/],
     ['NM', /\b(near\s*mint|nm|nm\/m|nm-mt|nm\+|neuwertig|pack\s*fresh|booster\s*frisch|direkt aus (dem )?booster|mint condition|mint)\b/],
   ];
   const COND_FACTOR = { NM: 1.0, EX: 0.85, GD: 0.7, PL: 0.5, PO: 0.3 };
@@ -249,9 +251,9 @@
     const n = norm(text);
     if (/near mint|nm/.test(n)) return 'NM';
     if (/excellent|leicht/.test(n)) return 'EX';
-    if (/very good|massig|moderately/.test(n)) return 'GD';
-    if (/poor|stark|heavily/.test(n)) return 'PL';
-    if (/damaged|beschadigt/.test(n)) return 'PO';
+    if (/\bgood\b|massig|moderately/.test(n)) return 'GD';
+    if (/played|bespielt|stark|heavily/.test(n)) return 'PL';
+    if (/poor|damaged|beschadigt/.test(n)) return 'PO';
     return null;
   }
   function parseCondition(n) {

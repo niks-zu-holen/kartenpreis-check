@@ -378,3 +378,19 @@
 49,90 | Charizard ex 199/165 PSA 10 Ready
 # B-004 Soll: Typ = graded
 49,90 | Charizard ex 199/165 PSA 10 Gem Mint
+# B-005 Soll: Zustand = PL
+49,90 | Charizard ex 199/165 Played
+# B-005 Soll: Zustand = PO
+49,90 | Charizard ex 199/165 Poor
+# B-005 Soll: Zustand = GD
+49,90 | Charizard ex 199/165 Good
+# B-005 Soll: Zustand = PL
+49,90 | Charizard ex 199/165 bespielt
+# B-005 Soll: Zustand = EX
+49,90 | Charizard ex 199/165 Lightly Played
+# B-005 Soll: Zustand = GD
+49,90 | Charizard ex 199/165 MP
+# B-005 Soll: Zustand = EX
+49,90 | Charizard ex 199/165 NM/EX
+# B-005 Soll: Zustand = PO
+49,90 | Charizard ex 199/165 Damaged
