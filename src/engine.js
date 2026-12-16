@@ -95,6 +95,12 @@
     ['es', /\b(spanisch\w*|spanish|espanol\w*)\b/],
     ['it', /\b(italienisch\w*|italian|italiano|ita)\b/],
   ];
+  // Codex-Test B-052 (16.12.): Mehrere Schreibweisen derselben Sprache sind kein Konflikt.
+  function languageConflict(title, n) {
+    const found = new Set(LANGS.filter(([, re]) => re.test(n)).map(([code]) => code));
+    for (const m of title.matchAll(/\b(DE|EN|IT|ES)\b/g)) found.add(m[1].toLowerCase());
+    return found.size > 1;
+  }
   function detectLang(n) {
     let best = null;
     for (const [lang, re] of LANGS) {
@@ -284,7 +290,7 @@
       .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
     const grading = parseGrading(w, n);
     const p = {
-      title, n, w, game,
+      title, n, w, game, langConflict: languageConflict(String(title), n),
       lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
       sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
@@ -1289,6 +1295,7 @@
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     return function (title) {
       const q = parse(title, { game: p.game });
+      if (q.langConflict || p.langConflict) return false;
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed || q.fake) return false;
       // beschädigter Slab (Chrome-Test 14.12.: „Cracked Slab“ zählte mit)
       if (CRACK_RE.test(q.n) !== CRACK_RE.test(p.n)) return false;
@@ -1551,13 +1558,14 @@
       }
       if (o.ungraded && p.grading && !o.grading) p.grading = null;
       if (o.cond && !p.grading) p.cond = o.cond;
-      if (o.lang) p.lang = o.lang;
+      if (o.lang) { p.lang = o.lang; p.langConflict = false; }
     }
     const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
     if (p.sealed) { r.kind = 'sealed'; return r; }
     if (p.fake) { r.kind = 'fake'; return r; }
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
+    if (p.langConflict) { r.kind = 'languageConflict'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) {
       p.species = speciesOf(title, ctx.pokemonDb);

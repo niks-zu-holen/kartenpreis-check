@@ -13,6 +13,56 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Charizard ex 199/165 EN PSA 10", "pokemon", [
+    ["Charizard ex 199/165 EN PSA 10 JP",false],
+    ["Charizard ex 199/165 EN PSA10 English",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon Mewtwo VSTAR s12a 221 JP PSA 10", "pokemon", [
+    ["Pokémon Mewtwo VSTAR s12a 221 JP PSA 10 EN",false],
+    ["Pokémon Mewtwo VSTAR s12a 221 JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon Charizard ex sv4a 349/190 JP PSA 10", "pokemon", [
+    ["Pokémon Charizard ex sv4a 349/190 JP PSA 10 EN",false],
+    ["Pokémon Charizard ex sv4a 349/190 JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon Ethan’s Ho-Oh ex SV9a 086/063 JP PSA 10", "pokemon", [
+    ["Pokémon Ethan’s Ho-Oh ex SV9a 086/063 JP PSA 10 EN",false],
+    ["Pokémon Ethan’s Ho-Oh ex SV9a 086/063 JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon M1L Mega Lucario ex 088 JP PSA 10", "pokemon", [
+    ["Pokémon M1L Mega Lucario ex 088 JP PSA 10 EN",false],
+    ["Pokémon M1L Mega Lucario ex 088 JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon Pikachu 261/SV-P JP PSA 10", "pokemon", [
+    ["Pokémon Pikachu 261/SV-P JP PSA 10 EN",false],
+    ["Pokémon Pikachu 261/SV-P JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon Giratina 11th Movie Promo JP PSA 10", "pokemon", [
+    ["Pokémon Giratina 11th Movie Promo JP PSA 10 EN",false],
+    ["Pokémon Giratina 11th Movie Promo JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["Pokémon Mew Corocoro 151 JP PSA 10", "pokemon", [
+    ["Pokémon Mew Corocoro 151 JP PSA 10 EN",false],
+    ["Pokémon Mew Corocoro 151 JP PSA10 Japanese",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["One Piece Nami OP01-016 EN PSA 10", "onepiece", [
+    ["One Piece Nami OP01-016 EN PSA 10 JP",false],
+    ["One Piece Nami OP01-016 EN PSA10 English",true],
+  ]],
+  // B-052 (16.12.2026) Bei widersprüchlichen Sprachen genügt die erste passende Angabe für die Wertung.
+  ["One Piece Nami OP01-016 JP PSA 10", "onepiece", [
+    ["One Piece Nami OP01-016 JP PSA 10 EN",false],
+    ["One Piece Nami OP01-016 JP PSA10 Japanese",true],
+  ]],
   // B-055 (16.12.2026) Das Kürzel SV-P erzwingt Japanisch sogar bei indonesischen Batik-Promos.
   ["Pokémon Pikachu Berkemeja Batik 155/SV-P Indonesia PSA 10", "pokemon", [
     ["Pikachu 155/SV-P PSA 10 JP",false],
