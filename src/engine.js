@@ -1321,7 +1321,9 @@
         const id = normId(match.card.localId);
         // „Pop 14“ (PSA-Population) ist keine Kartennummer (Chrome-Stichprobe 15.12.: „Pop 14 - PSA 10 Crobat #6 Sun & Moon“ zählte
         // bei Crobat 14/95); nennt der Verkauf „#6“ oder „6/149“, muss das die eigene Nummer sein
-        const qnum = q.n.replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ');
+        // Codex-Test B-053 (16.12.): „PSA 4“ belegt nicht die Kartennummer 4.
+        const qnum = q.n.replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ')
+          .replace(new RegExp(`\\b(?:${GRADER_WORDS})\\s*(?:(?:gem|mint|mt|grade|pristine)\\s+)*(?:10|[1-9](?:[.,]5)?)\\b(?!\\s*/\\d{2,3})`, 'g'), ' ');
         const nums = [...qnum.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
         const digits = id.replace(/^[A-Z]+(?=\d)/, '');
         // Codex-Test B-028 (16.12.): GG30 ist weder TG30 noch SM30. Eine zweite Nummer widerspricht dem Einzelangebot.

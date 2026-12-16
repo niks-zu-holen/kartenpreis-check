@@ -13,6 +13,16 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-053 (16.12.2026) Die Gradingnote kann allein als vermeintliche Kartennummer genügen.
+  ["Pokémon Charizard Base Set 4/102 PSA 4", "pokemon", [
+    ["Charizard PSA 4",false],
+    ["PSA4 Charizard",false],
+    ["Charizard Holo PSA4",false],
+    ["Charizard PSA 4 #6",false],
+    ["Charizard 4/102 PSA4",true],
+    ["Charizard #4 PSA 4",true],
+    ["PSA4 Charizard 4/102",true],
+  ]],
   // B-028 (16.12.2026) Die richtigen Ziffern reichen trotz falscher Nummernserie oder zweiter Karte.
   ["Pokémon Pikachu GG30/GG70 PSA 10", "pokemon", [
     ["Pikachu PSA 10 #TG30",false],
