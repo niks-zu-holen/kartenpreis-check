@@ -13,6 +13,19 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-011 (16.12.2026) Mit Bindestrich wird eine 1st Edition zum normalen RAW-Preis bewertet.
+  ["Charizard 4/102 PSA 9", "pokemon", [
+    ["Charizard 4/102 PSA 9 1st-Edition",false],
+    ["Charizard 4/102 PSA 9 First-Edition",false],
+    ["Charizard 4/102 PSA 9 1st Edition",false],
+    ["Charizard 4/102 PSA 9 Shadowless",false],
+    ["Charizard 4/102 PSA 9 Reverse Holo",false],
+    ["Charizard 4/102 PSA 9 Staff",false],
+    ["Charizard 4/102 PSA 9 Stamp",false],
+    ["Charizard 4/102 PSA 9 Pre-Release",false],
+    ["Charizard 4/102 PSA 9 Pre Release",false],
+    ["Charizard Base Set 4/102 PSA9",true],
+  ]],
   // B-010 (16.12.2026) „Kein Black Label“ erzeugt die höchste BGS-Stufe, „Black-Label“ die normale.
   ["Charizard ex 199/165 BGS 10", "pokemon", [
     ["Charizard ex 199/165 BGS 10 Black-Label",false],

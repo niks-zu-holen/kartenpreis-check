@@ -458,3 +458,15 @@
 49,90 | Charizard ex 199/165 BGS 10 Black-Label
 # B-010 Soll: Bewertung = BGS 10.3
 49,90 | Charizard ex 199/165 BGS 10 Black Label
+# B-011 Soll: RAW = Sonderdruck
+49,90 | Charizard 4/102 Base Set 1st-Edition
+# B-011 Soll: RAW = Sonderdruck
+49,90 | Charizard 4/102 Base Set 1st-Ed
+# B-011 Soll: RAW = Sonderdruck
+49,90 | Charizard 4/102 Base Set First-Edition
+# B-011 Soll: RAW = Sonderdruck
+49,90 | Charizard 4/102 Base Set 1st Edition
+# B-011 Soll: RAW = Sonderdruck
+49,90 | Charizard 4/102 Base Set 1. Auflage
+# B-011 Soll: RAW = Standard
+49,90 | Charizard 4/102 Base Set Unlimited
