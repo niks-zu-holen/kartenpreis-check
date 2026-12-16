@@ -13,6 +13,12 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-022 (16.12.2026) Bindestriche in Vereins- und Graderbezeichnungen erzeugen falsche Farbparallelen.
+  ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Red Refractor",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Red-Bull Leipzig",true],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Red Bull Leipzig",true],
+  ]],
   // B-054 (16.12.2026) P-Promocodes überspringen die Prüfung auf Turnier- und Finalistendrucke.
   ["One Piece Portgas.D.Ace P-028 PSA 10 Gift Collection 2023", "onepiece", [
     ["One Piece Portgas.D.Ace P-028 PSA 10 CS 2023 Event Pack Finalist",false],

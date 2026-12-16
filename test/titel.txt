@@ -566,3 +566,15 @@
 49,90 | One Piece Nami OP01-016 Treasure Cup
 # B-018 Soll: Normalpreis = true
 49,90 | One Piece Nami OP01-016 EN
+# B-022 Soll: Farbe = keine Angabe
+49,90 | Topps Chrome Erling Haaland Red-Bull Salzburg
+# B-022 Soll: Farbe = keine Angabe
+49,90 | Topps Chrome Erling Haaland BGS 10 Gold-Label
+# B-022 Soll: Farbe = keine Angabe
+49,90 | Topps Chrome Erling Haaland BGS 10 Black-Label
+# B-022 Soll: Farbe = keine Angabe
+49,90 | Topps Chrome Erling Haaland Red Bull Salzburg
+# B-022 Soll: Farbe = keine Angabe
+49,90 | Topps Chrome Erling Haaland BGS 10 Gold Label
+# B-022 Soll: Farbe = red
+49,90 | Topps Chrome Erling Haaland Red Bull Salzburg Red Refractor

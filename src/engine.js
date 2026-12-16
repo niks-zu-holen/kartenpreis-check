@@ -211,7 +211,8 @@
   }
   // „CGC 10 Deoxys … Pristine 185/172“ (Chrome-Test 14.12.): „Pristine“ irgendwo im Titel einer 10 genügt
   const PRISTINE_RE = /\bpristine\b(?!\s*(?:condition|zustand|cond\b|state|centering|corners|edges|surface|look))/;
-  const GRADE_GOLD = /\b(?:pristine\s*gold|gold\s*(?:label|pristine))\b/g; // Beckett-Etikett (Pristine 10 = goldenes Etikett)
+  // Codex-Test B-022 (16.12.): Graderetiketten und Teamnamen auch mit Bindestrich ausschließen.
+  const GRADE_GOLD = /\b(?:pristine[-\s]*gold|gold[-\s]*(?:label|pristine))\b/g; // Beckett-Etikett (Pristine 10 = goldenes Etikett)
   // Codex-Test B-010 (16.12.): „kein Black Label“ ist kein Aufpreis.
   const tierFlags = n => ({ pristine: PRISTINE_RE.test(n) && !/\b(?:not|no|kein\w*|nicht)\s+pristine\b/.test(n), blackLabel: /\bblack[-\s]*label\b/.test(n.replace(/\b(?:not|no|kein\w*|nicht|ohne)\s+black[-\s]*label\b/g, ' ')), perfect: /\bperfect\s*10\b|\b10\s*perfect\b/.test(n) });
   // Sondernoten (Nutzer 14.12.): CGC/TAG „Pristine 10“ und CGC „Perfect 10“ liegen über „Gem Mint 10“, BGS „Black Label“
@@ -1030,7 +1031,7 @@
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
     const serial = toppsSerial(pn);
     const auto = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/.test(pn);
-    const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red\s*bull|red\s*star|red\s*devils|black\s*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
+    const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
