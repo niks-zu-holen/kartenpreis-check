@@ -1531,7 +1531,17 @@
   // gezählt wurden #144 und #173): ab zwei verschiedenen Nummern ist der Wert nur grob
   function mixedNumbers(p, match, titles) {
     let nums = null;
-    if (p.game === 'topps' && !toppsParts(p).number && !toppsParts(p).soft) nums = titles.map(t => { const q = toppsParts(parse(t, { game: 'topps' })); return q.number || q.soft; });
+    // Codex-Test B-051 (16.12.): Nach dem Mehrheitsfilter auch verbleibende Produkt- und Saisonkonflikte prüfen.
+    if (p.game === 'topps') {
+      const offer = toppsParts(p), sales = titles.map(t => toppsParts(parse(t, { game: 'topps' })));
+      const products = new Set(sales.map(q => q.product).filter(Boolean));
+      if (!offer.product && products.size > 1) return ['Produktlinie', ...products];
+      const seasons = sales.filter(q => q.seasons.size);
+      if (!offer.seasons.size && seasons.length && ![...seasons[0].seasons].some(y => seasons.every(q => q.seasons.has(y)))) {
+        return ['Jahrgang', ...new Set(seasons.map(q => q.year || [...q.seasons].join('/')))];
+      }
+      if (!offer.number && !offer.soft) nums = sales.map(q => q.number || q.soft);
+    }
     else if (p.game === 'pokemon' && !(match && match.ok) && !cardNums(p.n).size) nums = titles.map(t => [...cardNums(norm(t))][0]);
     const set = [...new Set((nums || []).filter(Boolean))];
     return set.length >= 2 ? set.map(x => '#' + x.toUpperCase()) : null;

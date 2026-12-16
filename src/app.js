@@ -1502,6 +1502,14 @@
         ebayState().then(st => { const n = st.times.filter(t => Date.now() - t < H).length; budget.textContent = ` · eBay-Abfragen letzte Stunde: ${n}/${EBAY_PER_HOUR}`; }).catch(() => {});
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand ${new Date(s.at).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} ${clock(s.at)} (5 Tage gespeichert)` : 'Gespeicherter Wert', budget, ' ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
+        // Codex-Test B-051 (16.12.): Bei unvereinbaren Reihen keinen Kaufwert aus unterschiedlichen Karten bilden.
+        const group = s.n ? s : s.p130 && s.p130.n ? s.p130 : s.man && s.man.eur ? s.man.st : s.us;
+        if (group && group.mixed && ['Produktlinie', 'Jahrgang'].includes(group.mixed[0])) {
+          const [field, ...values] = group.mixed;
+          return openSet('wait', [label + ' · ⚠ ' + field + ' unklar'], [
+            h('div', { class: 'kpc-warn' }, 'Die Verkäufe passen nicht eindeutig zusammen (' + values.join(', ') + '). Bitte die Ausgabe prüfen.'),
+            h('table', { class: 'kpc-sold' }, rows(group.items || [])), links, stand, footer()]);
+        }
         if (!s.n && s.p130 && s.p130.n) { // Verkäufe von 130point, vom Nutzer übernommen (Nutzer 15.12.): echte Preise, auch bei Preisvorschlägen
           // Ist auch ein SportsCardsPro-Wert übernommen (Nutzer-Entscheid 15.12.): 130point bleibt der Hauptwert (einzelne Verkäufe,
           // eigene Regeln), SportsCardsPro steht als Vergleich daneben. Kein gemeinsamer Durchschnitt: Beide rechnen meist mit
