@@ -1981,6 +1981,7 @@
   // „1.800 € VB“ → „1.800,00 €“ (Kleinanzeigen nennt meist ganze Euro) + Kennzeichen VB
   function kaPrice(text) {
     const t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (E.priceRange(t)) return { priceText: '', vb: /\bVB\b/.test(t) };
     const m = /(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?\s*€/.exec(t);
     return { priceText: m ? `${m[1]},${m[2] || '00'} €` : '', vb: /\bVB\b/.test(t) };
   }
@@ -2086,7 +2087,9 @@
   const NOT_PRICE_TXT = /spare|sparen|statt|uvp|versand|grundpreis|lieferung/i;
   // „195 €“, „1.195 €“, „Angebot65,00 €“, „€74.99“ → „195,00 €“ usw. (Format für E.parsePrice)
   function shopPrice(text) {
-    const m = PRICE_RE.exec(String(text || '').replace(/\u00a0/g, ' '));
+    // Codex-Test B-043 (16.12.): Den Bereich vor dem Herausschneiden des Betrags erkennen.
+    if (E.priceRange(text)) return '';
+    const m = PRICE_RE.exec(String(text || '').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?:[.,]\d{2})?\s*(?:€|EUR|$))/g, '$1'));
     if (!m) return '';
     const n = m[1] || m[2], d = /[.,](\d{2})$/.exec(n);
     const int = (d ? n.slice(0, -3) : n).replace(/[.,]/g, '');

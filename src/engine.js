@@ -30,8 +30,12 @@
   function normId(x) {
     return String(x || '').toUpperCase().replace(/-/g, '').replace(/(^|[A-Z])0+(\d)/g, '$1$2');
   }
+  // Codex-Test B-043 (16.12.): Variable Preise vor dem Entfernen von Währungszeichen prüfen.
+  function priceRange(text) {
+    return /(?:^|\s)(?:ab|from|starting at)\s*(?:€|eur|us\s*\$|\$)?\s*\d|\d\s*(?:eur|usd|gbp|€|\$|£)?\s*(?:bis|to|[-–—−])\s*(?:eur|usd|gbp|€|us\s*\$|\$|£)?\s*\d/i.test(text || '');
+  }
   function parsePrice(text) {
-    if (!text) return null;
+    if (!text || priceRange(text) || (!/€|eur/i.test(text) && /[$£¥]|\b(?:usd|jpy|chf|cad|gbp|aud)\b/i.test(text))) return null;
     // Codex-Test B-042 (16.12.): Nur vollständige Beträge lesen, auch „1 234,56“ und „1,234.56“.
     const nums = [...String(text).matchAll(/(?:^|[^\d.,])(\d{1,3}(?:[., \u00a0\u202f]\d{3})+|\d+)[.,](\d{2})(?!\d)/g)]
       .map(m => Number(m[1].replace(/\D/g, '') + '.' + m[2]));
@@ -44,6 +48,7 @@
   const FX_SYM = String.raw`(ca\$|au?\$|us\$|\$|¥|円|£|\b(?:usd|jpy|gbp|chf|cad|aud)\b)`;
   const FX_RE = new RegExp(String.raw`${FX_SYM}\s*(\d[\d.,']*)|(\d[\d.,']*)\s*${FX_SYM}`, 'i');
   function parseForeign(text) {
+    if (priceRange(text)) return null;
     const m = FX_RE.exec(String(text || '').replace(/\u00a0/g, ' '));
     if (!m) return null;
     const sym = (m[1] || m[4]).toLowerCase(), num = (m[2] || m[3]).replace(/[.,']$/, '');
@@ -1686,7 +1691,7 @@
 
   return {
     parseOcr, ocrQuery,
-    norm, words, normId, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
+    norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, versionDiff, certNo, toppsParts, toppsTeam,
     soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
