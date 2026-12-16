@@ -13,6 +13,42 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-009 (16.12.2026) Bindestriche lassen ausdrücklich nachgemachte Karten wie Originale erscheinen.
+  ["Charizard ex 199/165 PSA 9", "pokemon", [
+    ["Charizard ex 199/165 PSA 9 Fan-Made",false],
+    ["Charizard ex 199/165 PSA 9 Custom-Card",false],
+    ["Charizard ex 199/165 PSA 9 Fan-Art",false],
+    ["Charizard ex 199/165 PSA 9 Proxy",false],
+    ["Charizard ex 199/165 PSA 9 Fake",false],
+    ["Charizard ex 199/165 PSA 9 Lot",false],
+    ["Charizard ex 199/165 PSA 9 Sammlung",false],
+    ["Charizard ex 199/165 PSA 9 Display",false],
+    ["Charizard ex 199/165 PSA 9",true],
+  ]],
+  // B-009 (16.12.2026) Bindestriche lassen ausdrücklich nachgemachte Karten wie Originale erscheinen.
+  ["One Piece Nami OP01-016 PSA 10", "onepiece", [
+    ["One Piece Nami OP01-016 PSA 10 Fan-Made",false],
+    ["One Piece Nami OP01-016 PSA 10 Custom-Card",false],
+    ["One Piece Nami OP01-016 PSA 10 Fan-Art",false],
+    ["One Piece Nami OP01-016 PSA 10 Proxy",false],
+    ["One Piece Nami OP01-016 PSA 10 Fake",false],
+    ["One Piece Nami OP01-016 PSA 10 Lot",false],
+    ["One Piece Nami OP01-016 PSA 10 Sammlung",false],
+    ["One Piece Nami OP01-016 PSA 10 Display",false],
+    ["One Piece Nami OP01-016 PSA 10",true],
+  ]],
+  // B-009 (16.12.2026) Bindestriche lassen ausdrücklich nachgemachte Karten wie Originale erscheinen.
+  ["Topps Chrome Jude Bellingham #22 PSA 10", "topps", [
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Fan-Made",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Custom-Card",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Fan-Art",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Proxy",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Fake",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Lot",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Sammlung",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10 Display",false],
+    ["Topps Chrome Jude Bellingham #22 PSA 10",true],
+  ]],
   // B-008 (16.12.2026) Zubehör und digitale Codes mit Kartenname und Nummer erhalten einen Einzelkartenwert.
   ["Charizard ex 199/165 PSA 9", "pokemon", [
     ["Charizard ex 199/165 PSA 9 Toploader only",false],

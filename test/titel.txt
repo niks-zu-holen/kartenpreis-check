@@ -430,3 +430,19 @@
 49,90 | Charizard ex 199/165 inkl. Toploader
 # B-008 Soll: Angebot = raw
 49,90 | Charizard ex 199/165 mit Sleeve
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Fan-Made
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Custom-Card
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Fan-Art
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Custom-Karte
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Fan Made
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Orica
+# B-009 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Proxy
+# B-009 Soll: Angebot = raw
+49,90 | Charizard ex 199/165 Holo
