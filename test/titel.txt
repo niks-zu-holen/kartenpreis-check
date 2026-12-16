@@ -446,3 +446,15 @@
 49,90 | Charizard ex 199/165 Proxy
 # B-009 Soll: Angebot = raw
 49,90 | Charizard ex 199/165 Holo
+# B-010 Soll: Bewertung = BGS 10
+49,90 | Charizard ex 199/165 BGS 10 kein Black Label
+# B-010 Soll: Bewertung = BGS 10
+49,90 | Charizard ex 199/165 BGS 10 no Black Label
+# B-010 Soll: Bewertung = BGS 10
+49,90 | Charizard ex 199/165 BGS 10 Gold Label
+# B-010 Soll: Bewertung = BGS 10
+49,90 | Charizard ex 199/165 BGS Pristine 10
+# B-010 Soll: Bewertung = BGS 10.3
+49,90 | Charizard ex 199/165 BGS 10 Black-Label
+# B-010 Soll: Bewertung = BGS 10.3
+49,90 | Charizard ex 199/165 BGS 10 Black Label

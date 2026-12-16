@@ -13,6 +13,13 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-010 (16.12.2026) „Kein Black Label“ erzeugt die höchste BGS-Stufe, „Black-Label“ die normale.
+  ["Charizard ex 199/165 BGS 10", "pokemon", [
+    ["Charizard ex 199/165 BGS 10 Black-Label",false],
+    ["Charizard ex 199/165 BGS Black Label 10",false],
+    ["Charizard ex 199/165 BGS 10 no Black Label",true],
+    ["Charizard ex 199/165 BGS 10 Pristine Gold",true],
+  ]],
   // B-009 (16.12.2026) Bindestriche lassen ausdrücklich nachgemachte Karten wie Originale erscheinen.
   ["Charizard ex 199/165 PSA 9", "pokemon", [
     ["Charizard ex 199/165 PSA 9 Fan-Made",false],
