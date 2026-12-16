@@ -82,6 +82,8 @@
 
   // Codex-Test B-002 (16.12.): Sprachname im fremdsprachigen Titel und großgeschriebene Kürzel.
   const LANGS = [
+    // Codex-Test B-055 (16.12.): SV-P kommt auch auf indonesischen Promos vor.
+    ['id', /\bindonesi(?:a|an|sch\w*)\b/],
     ['ja', /\b(japanisch\w*|japanese|japan|jap|jpn|jp|japonaise?)\b|\bjapa|日本語/],
     ['zh', /\b(chinesisch\w*|chinese|s-?chinese|t-?chinese|cn|chn|simplified|traditional)\b/],
     ['ko', /\b(koreanisch\w*|korean|kor|kr)\b/],
@@ -495,7 +497,7 @@
   function matchPokemon(p, db) {
     const n = p.n, w = p.w, wset = new Set(w);
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
-    if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
+    if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
 
     // Zahl, die selbst der Set-Name ist („Mew 151“, „Evoli … 151“), ist keine Kartennummer (Chrome-Test 14.12.: „Evoli Reverse

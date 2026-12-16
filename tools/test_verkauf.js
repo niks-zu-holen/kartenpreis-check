@@ -13,6 +13,14 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-055 (16.12.2026) Das Kürzel SV-P erzwingt Japanisch sogar bei indonesischen Batik-Promos.
+  ["Pokémon Pikachu Berkemeja Batik 155/SV-P Indonesia PSA 10", "pokemon", [
+    ["Pikachu 155/SV-P PSA 10 JP",false],
+    ["Pikachu 155/SV-P PSA 10 Japanese",false],
+    ["Pikachu 155/SV-P PSA 10 Japanisch",false],
+    ["Pikachu 155/SV-P PSA 10 EN",false],
+    ["Pikachu 155/SV-P PSA 10 Indonesia",true],
+  ]],
   // B-057 (16.12.2026) Bei vorangestellter Population ersetzt „Pop“ den gesamten Spielernamen.
   ["Pop 3 PSA 8 • Topps Now Rachel Daly #38 RC", "topps", [
     ["Pop 3 PSA 8 • Topps Now Alex Morgan #38 RC",false],

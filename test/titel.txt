@@ -606,3 +606,11 @@
 49,90 | Pop 5 Topps Chrome Kai Havertz #9 PSA 10
 # B-057 Soll: Spieler = Alexandra Popp
 49,90 | Topps Chrome Alexandra Popp #40 Gold /50 PSA 10
+# B-055 Soll: Sprache = id
+49,90 | Pokémon Pikachu Berkemeja Batik 155/SV-P Indonesia PSA 10
+# B-055 Soll: Sprache = id
+49,90 | Pokémon Pikachu Batik 101/SV-P Indonesian PSA 10
+# B-055 Soll: Sprache = id
+49,90 | Pokémon Pikachu Berkemeja Batik 155/SV-P Indonesisch
+# B-055 Soll: Sprache = ja
+49,90 | Pokémon Pikachu 261/SV-P JP PSA 10
