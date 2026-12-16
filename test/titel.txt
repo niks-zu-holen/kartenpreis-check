@@ -578,3 +578,13 @@
 49,90 | Topps Chrome Erling Haaland BGS 10 Gold Label
 # B-022 Soll: Farbe = red
 49,90 | Topps Chrome Erling Haaland Red Bull Salzburg Red Refractor
+# B-024 Soll: Auflage = 25
+49,90 | Topps Chrome Erling Haaland 2021/22 #22 Orange serial 24/25
+# B-024 Soll: Auflage = 25
+49,90 | Topps Chrome Erling Haaland 2021/22 #22 nummeriert 24/25
+# B-024 Soll: Auflage = 25
+49,90 | Topps Chrome Erling Haaland 2021/22 #22 No. 24/25 Orange
+# B-024 Soll: Auflage = 25
+49,90 | Topps Chrome Erling Haaland 2021/22 #22 Orange 15/25
+# B-024 Soll: Auflage = keine Angabe
+49,90 | Topps Chrome Erling Haaland 2023/24 #22

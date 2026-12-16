@@ -933,11 +933,17 @@
   // Saison „2020-21“, „2020/21“, „20/21“, „20-21“ (zweite Zahl = erste + 1)
   const SEASON_RE = /(^|[^0-9\/#])((?:19|20)\d{2}|\d{2})\s?[-\/]\s?((?:19|20)\d{2}|\d{2})(?![0-9])/g;
   const seasonStart = (a, b) => { const x = +a.slice(-2), y = +b.slice(-2); return y === (x + 1) % 100 && (a.length === 4 || (x >= 10 && x <= 40)) ? (a.length === 4 ? +a : 2000 + x) : null; };
-  const noSeason = n => n.replace(SEASON_RE, (m, pre, a, b) => seasonStart(a, b) ? pre + ' ' : m);
+  // Codex-Test B-024 (16.12.): „2021/22 … serial 24/25“ nennt nur eine Saison.
+  function seasonIn(n, m, pre, a, b, offset) {
+    if (a.length === 2 && m.includes('/') && (/\b(?:serial|nummeriert|numbered|no\.?)\s*$/i.test(n.slice(0, offset + pre.length)) ||
+        /\b(?:19|20)\d{2}[-/]\d{2,4}\b/.test(n))) return null;
+    return seasonStart(a, b);
+  }
+  const noSeason = n => n.replace(SEASON_RE, (...args) => seasonIn(n, ...args) ? args[1] + ' ' : args[0]);
   // mögliche Startjahre der Saison: „2020-21“ → {2020}; ein einzelnes Jahr „2021“ → {2020, 2021} (Saison 20/21 oder 21/22)
   function toppsSeasons(n) {
     const out = new Set();
-    for (const m of n.matchAll(SEASON_RE)) { const y = seasonStart(m[2], m[3]); if (y) out.add(y); }
+    for (const m of n.matchAll(SEASON_RE)) { const y = seasonIn(n, ...m, m.index); if (y) out.add(y); }
     if (out.size) return out;
     for (const m of noSeason(n).matchAll(/(?:^|[^0-9\/#.,])((?:19|20)\d{2})(?![0-9])/g)) { out.add(+m[1] - 1); out.add(+m[1]); }
     return out;
