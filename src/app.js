@@ -752,7 +752,8 @@
     const last = ch[ch.length - 1][1], prev = ch[ch.length - 4][1];
     if (!(last > 0 && prev > 0)) return null;
     const pct = Math.round((last / prev - 1) * 100);
-    return { pct, last, prev, arrow: pct >= 10 ? '↑' : pct <= -10 ? '↓' : '→' };
+    // Codex-Test B-044 (16.12.): 9,6 % ergeben gerundet 10 %, aber noch keinen Trendpfeil.
+    return { pct, last, prev, arrow: last * 10 >= prev * 11 ? '↑' : last * 10 <= prev * 9 ? '↓' : '→' };
   };
   const usdT = x => `${x.toLocaleString('de-DE', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 })} $`;
   const arrowOf = m => { const t = m && trendOf(m.chart); return t && t.arrow !== '→' ? ` ${t.arrow}` : ''; };
