@@ -18,6 +18,18 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-011 (17.12.): Saisonende, Kartennummer und Seriennummer beschreiben eine Einzelkarte.
+  ["2025-26 Topps Chrome Black #16 Stephen Curry Gold Mini Diamond #/50 PSA 9", 'topps', [
+    ["Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini-Diamonds 13/50 PSA 9",true],
+    ["Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini-Diamonds 13/99 PSA 9",false],
+    ["Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini Diamonds #17 #18 /50 PSA 9",false],
+  ]],
+  ["Topps Stadium Club Chrome Lennart Karl 2025-26 #18 Members Only Green /99", 'topps', [
+    ["Lennart Karl Topps Stadium Club Chrome 2025-26 #18 Members Only Green 83/99 FC Bayern",true],
+    ["Lennart Karl Topps Stadium Club Chrome 25-26 #18 Members Only Green 83/99 FC Bayern",true],
+    ["Lennart Karl Topps Stadium Club Chrome 2024-25 #18 Members Only Green 83/99 FC Bayern",false],
+    ["Lennart Karl Topps Stadium Club Chrome 2025-26 #18 #21 #31 Members Only Green /99",false],
+  ]],
   // F-010: Kontrolltitel aus dem Basketball statt aus dem Fußball.
   ['2025-26 Topps Chrome Black #16 Stephen Curry Gold Mini Diamond #/50 PSA 9', 'topps', [
     ['Topps Chrome Black Stephen Curry 2025-26 #16 Gold Mini-Diamonds 3/50 PSA 9', true],
