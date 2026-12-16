@@ -13,6 +13,48 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // F-003 (Chrome 16.12.2026) Trainer bei Pokémon ohne Katalogtreffer unterscheiden
+  ["PSA 10 1999 Pokémon TCG Gym 2 Japanisch Giovanni's Gyarados Holo #130", "pokemon", [
+    ["MISTY'S GYARADOS HOLO POKEMON GYM #130 JP 1998 PSA 10",false],
+    ["1999 POKEMON JAPANESE GYM 2 #130 GIOVANNI'S GYARADOS-HOLO PSA 10",true],
+    ["1998 Giovanni's Gyarados Gym 2 Holo PSA 10 #130 Japanese Pokemon TCG",true],
+    ["Giovannis Garados #130 Japanisch PSA 10",true],
+    ["Giovanni Gyarados JP Gym 2 #130 PSA 10",true],
+    ["Gyarados Japanese #130 PSA 10",false],
+    ["Misty Gyarados Japanese #130 PSA 10",false],
+    ["Misty’s Gyarados 130 Gym 2 JP PSA 10",false],
+    ["Brock Gyarados #130 JP PSA 10",false],
+  ]],
+  ["Brock's Onix Gym #95 JP PSA 9", "pokemon", [
+    ["Brocks Onix Gym #95 JP PSA 9",true],
+    ["Misty's Onix Gym #95 JP PSA 9",false],
+    ["Onix Gym #95 JP PSA 9",false],
+  ]],
+  ["Misty's Gyarados Gym #130 JP PSA 9", "pokemon", [
+    ["Mistys Gyarados Gym #130 JP PSA 9",true],
+    ["Giovanni's Gyarados Gym #130 JP PSA 9",false],
+    ["Gyarados Gym #130 JP PSA 9",false],
+  ]],
+  ["Erika's Venusaur Gym #3 JP PSA 9", "pokemon", [
+    ["Erikas Venusaur Gym #3 JP PSA 9",true],
+    ["Blaine's Venusaur Gym #3 JP PSA 9",false],
+    ["Venusaur Gym #3 JP PSA 9",false],
+  ]],
+  ["Sabrina's Gengar Gym #94 JP PSA 9", "pokemon", [
+    ["Sabrinas Gengar Gym #94 JP PSA 9",true],
+    ["Koga's Gengar Gym #94 JP PSA 9",false],
+    ["Gengar Gym #94 JP PSA 9",false],
+  ]],
+  ["Blaine's Arcanine Gym #59 JP PSA 9", "pokemon", [
+    ["Blaines Arcanine Gym #59 JP PSA 9",true],
+    ["Erika's Arcanine Gym #59 JP PSA 9",false],
+    ["Arcanine Gym #59 JP PSA 9",false],
+  ]],
+  ["Lt. Surge's Pikachu Gym #25 JP PSA 9", "pokemon", [
+    ["Lt. Surges Pikachu Gym #25 JP PSA 9",true],
+    ["Brock's Pikachu Gym #25 JP PSA 9",false],
+    ["Pikachu Gym #25 JP PSA 9",false],
+  ]],
   // F-002 (iPhone 16.12.2026) SoulSilver 023 ohne Raute. Gekürzte Titel für die Gegenproben ergänzt.
   ['GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10', 'pokemon', [
     ['GYARADOS-HOLO SOULSILVER COLL-1ST ED. POKEMON JP SOULSILVER COLL 2009 023 PSA 10', true],

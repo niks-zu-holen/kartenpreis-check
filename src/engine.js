@@ -1423,6 +1423,16 @@
       return !dens.some(d => d !== set.total) && (ids.length > 0 || dens.length > 0);
     };
   }
+  // F-003: Bei Gym-Karten kann dieselbe Pokédex-Nummer zu verschiedenen Trainern gehören.
+  const gymOwners = [
+    /\b(?:giovanni|sakaki)(?:'?s)?\b/, /\b(?:misty|kasumi)(?:'?s)?\b/,
+    /\b(?:brock|rocko|takeshi)(?:'?s)?\b/, /\b(?:erika|erica)(?:'?s)?\b/,
+    /\b(?:sabrina|natsume)(?:'?s)?\b/, /\bkoga(?:'?s)?\b/,
+    /\b(?:blaine|pyro)(?:'?s)?\b/, /\b(?:lt[. -]*surge|major bob)(?:'?s)?\b/,
+  ];
+  function gymOwner(n) {
+    return gymOwners.findIndex(re => re.test(n));
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -1471,6 +1481,7 @@
     const noCat = p.game === 'pokemon' && !(match && match.ok);
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
+    const trainer = noCat ? gymOwner(p.n) : -1;
     const samePrint = p.game === 'pokemon' && ((noCat && dpFilter(p)) || earlyJpFilter(p, match));
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
@@ -1478,6 +1489,7 @@
       const q = parse(title, { game: p.game });
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
+      if (noCat && trainer !== gymOwner(q.n)) return false;
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed || q.fake) return false;
       // beschädigter Slab (Chrome-Test 14.12.: „Cracked Slab“ zählte mit)
       if (CRACK_RE.test(q.n) !== CRACK_RE.test(p.n)) return false;
