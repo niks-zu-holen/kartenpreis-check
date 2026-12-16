@@ -1595,7 +1595,8 @@
           counted: [...new Set(s.items.filter(h => !h.offer && !h.outlier && !h.other && !h.older).flatMap(h => E.cardNumbers(h.title)))].map(x => '#' + x),
         } : null;
         const nc = sp || amb;
-        const few = s.n < 3;
+        // Codex-Test B-038 (16.12.): Auch drei alte Verkäufe sind wenig Daten.
+        const few = shaky(s);
         // Vergleich mit US-Verkäufen (Nutzer 15.12.: „maximale Effizienz … wirklich den richtigen Durchschnittspreis“; Ziel: Slabs
         // günstig kaufen, halten oder weiterverkaufen, Wert weder zu hoch noch zu niedrig). Ist der eBay.de-Wert unsicher (unter
         // 3 Verkäufe oder neuester älter als 6 Wochen), holt der Nutzer per Antippen Verkäufe von 130point (Topps: auch den
