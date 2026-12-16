@@ -13,6 +13,14 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-004 (16.12.2026) Erhoffte Noten werden als vorhandene Slabs angeboten und gezählt.
+  ["Charizard ex 199/165 PSA 10", "pokemon", [
+    ["Charizard ex 199/165 PSA 10 möglich",false],
+    ["Charizard ex 199/165 könnte PSA 10 werden",false],
+    ["Charizard ex 199/165 PSA 10 Chance",false],
+    ["Charizard ex 199/165 PSA 10 Ready",false],
+    ["Charizard ex 199/165 PSA10",true],
+  ]],
   // B-002 (16.12.2026) Sprachangaben wie japonais oder Spanish bleiben leer und können in englischen Vergleichen landen.
   ["Charizard ex 199/165 PSA 9", "pokemon", [
     ["Charizard ex 199/165 PSA 9 ES",false],

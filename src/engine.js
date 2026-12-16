@@ -127,10 +127,11 @@
   const WORD_GRADERS = new Set(['ace', 'tag', 'rubin', 'pg', 'ars']);
 
   // keine echte Note (iPhone 15.12.: „PSA 10 Kandidat“ für 19,50 € zählte als PSA-10-Verkauf): als RAW behandeln
-  const GR = '(?:psa|cgc|bgs|beckett|tag|ace|sgc|grad(?:e|ing)|gem\\s*mint)';
-  const PSEUDO_RE = new RegExp(`\\b${GR}\\W{0,3}(?:(?:10|[1-9](?:[.,]5)?)\\W{0,3})?(?:candidate|kandidat\\w*|ready|worthy|potential|quality|qualitat|f(?:a|ae)hig|tauglich|w(?:u|ue)rdig|material|prospect|contender|style|like)\\b` +
-    `|\\b(?:candidate|kandidat\\w*|potential|possible|m(?:o|oe)glich\\w*|perfe(?:c|k)t\\s+f(?:o|u|ue)r|ideal\\s+f(?:u|ue)r|ready\\s+for|for|f(?:u|ue)r|wie|like|quasi)\\W{0,3}(?:psa|cgc|bgs|beckett|grading)\\b` +
-    `|\\b(?:psa|cgc|bgs)\\s?(?:10|[1-9](?:[.,]5)?)\\s?\\?`);
+  // Codex-Test B-004 (16.12.): „könnte PSA 10 werden“ und „AOG 10 Kandidat“ sind keine Slabs.
+  const GR = `(?:${GRADER_WORDS}|grad(?:e|ing)|gem\\s*mint)`;
+  const PSEUDO_RE = new RegExp(`\\b${GR}\\W{0,3}(?:(?:10|[1-9](?:[.,]5)?)\\W{0,3})?(?:candidate|kandidat\\w*|ready|worthy|potential|quality|qualitat|f(?:a|ae)hig|tauglich|w(?:u|ue)rdig|material|prospect|contender|style|like|chance|possible|m(?:o|oe)glich\\w*|werden)\\b` +
+    `|\\b(?:candidate|kandidat\\w*|potential|possible|m(?:o|oe)glich\\w*|perfe(?:c|k)t\\s+f(?:o|u|ue)r|ideal\\s+f(?:u|ue)r|ready\\s+for|for|f(?:u|ue)r|wie|like|quasi)\\W{0,3}${GR}\\b` +
+    `|\\b${GR}\\s?(?:10|[1-9](?:[.,]5)?)\\s?\\?`);
   function parseGrading(w, n) {
     if (PSEUDO_RE.test(n)) return null;
     const occ = [];

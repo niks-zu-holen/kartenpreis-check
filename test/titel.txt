@@ -362,3 +362,19 @@
 49,90 | Charizard ex 199/165 ARS 10
 # B-003 Soll: Bewertung = BGS 10
 49,90 | Charizard ex 199/165 Beckett10
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 AOG 10 Kandidat
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 PGS 10 Ready
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 PSA 10 möglich
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 könnte PSA 10 werden
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 PSA 10 Chance
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 PSA-fähig
+# B-004 Soll: Typ = raw
+49,90 | Charizard ex 199/165 PSA 10 Ready
+# B-004 Soll: Typ = graded
+49,90 | Charizard ex 199/165 PSA 10 Gem Mint
