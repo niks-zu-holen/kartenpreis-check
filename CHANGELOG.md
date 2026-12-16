@@ -3,6 +3,15 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.20 (16.12.2026) · Sonderzeichen, Shopkarten und Beobachtungsliste
+
+- Acht weitere Befunde. 1.4.18 und 1.4.19 waren lokale Zwischenstände.
+- Namen mit Apostroph, Geschlechtssymbol oder Doppelpunkt erkennen. Bei widersprüchlichem japanischem Setcode oder Nenner den Kaufvergleich aussetzen.
+- Topps liest kleingeschriebene Namen, trennt Attribute vom Spieler und erkennt X-Fractor neben einer Nummer.
+- Im Karussell bleiben zwei Etiketten für zwei Karten erhalten. Die Kategorie Einzelkarten darf einen einzelnen Slab enthalten. Eine bloße Statue erhält keinen Wert aus dem Pokémon-Namensvergleich.
+
+- Verkaufsfilter nach dem Build mit 693 richtig, 0 falsch. Bestehender Titelbestand beim Versionswechsel unverändert.
+
 ## 1.4.17 (16.12.2026) · Kartenidentität und Kaufwerte absichern
 
 - 46 priorisierte Befunde mit Einzelcommits und Gegenproben im Logbuch. 1.4.7 bis 1.4.16 waren lokale Zwischenstände.

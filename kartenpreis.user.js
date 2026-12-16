@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.17
+// @version      1.4.20
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.17 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.20 – gebaut 2026-12-16 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -369,7 +369,8 @@
     };
     // „Klassische Sammlung“, „Mystery of the Fossils“ … sind Sets, kein Sammelangebot
     // „Cert Auswahl“: dieselbe Karte, Zertifikat wählbar (Chrome-Test 14.12.)
-    const mm = [...n.replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
+    // Codex-Test B-023 (16.12.): „#22 X-Fractor“ ist eine Karte.
+    const mm = [...n.replace(/\bx[-\s]+fractor\b/g, 'xfractor').replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
     if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
     if (game === 'onepiece') {
       const m = /\b(op|st|eb|prb)\s?-?(\d{2})\s?-\s?(\d{2,3})[a-z]?\b/.exec(n); // auch „OP08-23“ (Chrome-Test 14.12.), „ST13-003L“ (Gesamttest 15.12.)
@@ -412,7 +413,8 @@
       // „Complete 10 Set 223-232/193“, „Einzelkarten … 1-128“: Auswahl/Bereich statt einer Karte (Chrome-Test 14.12.)
       const rng = /(?:^|[^a-z0-9])(\d{1,3})\s?-\s?(\d{1,3})\s?\/\s?\d{2,3}(?![0-9])/.exec(n.replace(new RegExp(`\\b(?:${GRADER_WORDS}|ace|beckett)\\s?(?:10|[1-9](?:\\.5)?)\\b`, 'g'), ' '));
       if (rng && +rng[2] > +rng[1]) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'Nummernbereich ' + rng[1] + '-' + rng[2]; }
-      if (!slash.length && /\beinzelkarten\b/.test(n)) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'einzelkarten'; }
+      // Codex-Test B-047 (16.12.): Ein einzelner Slab kann unter „Einzelkarten“ gelistet sein.
+      if (!slash.length && /\beinzelkarten\b/.test(n) && (!(grading && grading.firm && grading.grade && !grading.unsure) || /\b\d{1,3}\s*-\s*\d{1,3}\b/.test(n))) { p.multi = true; p.multiWeak = false; p.multiWhy = p.multiWhy || 'einzelkarten'; }
     }
     return p;
   }
@@ -511,6 +513,11 @@
       for (const ws of per) for (const w of ws) add(w);
       const one = per.filter(x => x.length === 1).map(x => x[0]); // nur eindeutige Namen verknüpfen
       for (const a of one) for (const b of one) if (a !== b) add(a, b);
+      // Codex-Test B-001 (16.12.): Weitere direkt belegte Artnamen wie Farfetch’d, Nidoran♀ und Type: Null.
+      if (s.g === 'i') for (const name of c.slice(1, 3)) {
+        const key = norm(name);
+        if (/^(?:[a-z]+['’][a-z]|[a-z]+[♀♂]|[a-z]+:\s*[a-z]+)$/.test(key)) add(words(key).join(''));
+      }
       // japanische Karten tragen den Artnamen aus PokéAPI (EN/DE, ein Wort): so kennt das Verzeichnis auch Pokémon ohne
       // ex/V-Karte („Bulbasaur“, „Wattrel“; iPhone 14.12.)
       if (s.g === 'j' && c[2] && /^[A-Za-zÀ-ÿ'.-]{4,}$/.test(c[2])) {
@@ -521,7 +528,12 @@
     return db.species = idx;
   }
   // auch zweiteilige Namen („Ho-Oh“ → „hooh“, „Porygon-Z“, „Chi-Yu“; iPhone 16.12.: „Ethans Ho-Oh ex … PSA 10“ ohne Etikett)
-  function pokemonNamed(title, db) { const idx = speciesIndex(db), w = words(title); return w.some((t, i) => idx.has(t) || (i && idx.has(w[i - 1] + t))); }
+  function pokemonNamed(title, db) {
+    // Codex-Test B-046 (16.12.): „Golem Statue“ allein ist kein Kartenangebot.
+    if (/\b(?:statue\w*|figur(?:en|e|ine|ines|es)?|plush|plusch\w*)\b/.test(norm(title)) && !cardLike(title, db)) return false;
+    const idx = speciesIndex(db), w = words(title);
+    return w.some((t, i) => idx.has(t) || (i && idx.has(w[i - 1] + t)));
+  }
   // sieht nach einer Karte aus: Nummer („009/185“, „232/SV-P“, „#133“) oder ein Set-Kürzel („MEG“, „s4a“); damit nicht jede
   // „Golem-Statue“ als Pokémon gilt
   function cardLike(title, db) {
@@ -699,6 +711,12 @@
       const e = emptySetMatch(p, db, codeHits, nameSets, okGroup);
       if (e) return e;
     }
+    // Codex-Test B-014 (16.12.): Auch ein starker Namenstreffer erklärt keinen Widerspruch im Druck.
+    const codes = jpCodes(n);
+    const conflict = best.s.g === 'j' && accept && !PROMO_SET_RE.test(best.s.id) &&
+      ((codes.size && ![...codes].some(x => (db.byCode.get(x) || []).includes(best.s)) &&
+        [...codes].some(x => (db.byCode.get(x) || []).some(s => s.g === 'j'))) ||
+       (best.s.o && slashDens(n).some(d => d !== best.s.o && d !== best.s.t)));
     const second = list.find(x => x !== best && x.c[1] !== best.c[1]);
     // Sets mit gleichnamiger Karte unter derselben Nummer (Pikachu #27 gibt es in 5 Sets): ihre Namen/Kürzel und das Jahr
     // helfen dem Verkaufsfilter, fremde Sets auszusortieren (Nutzer 14.12.: „Set-Prüfung bitte prüfen“)
@@ -708,7 +726,7 @@
       .filter(s => { const c = s.cardMap.get(numKey); return c && enOf(s, c) === bestEn; }) : [];
     return {
       ok: accept,
-      unsure: !!(second && best.score - second.score < 8) || (accept && best.ns === null),
+      conflict: !!conflict, unsure: !!conflict || !!(second && best.score - second.score < 8) || (accept && best.ns === null),
       reason: accept ? null : 'Treffer zu unsicher',
       set: { id: best.s.id, name: best.s.de || best.s.en || best.s.label || best.s.ja, en: best.s.en || null, g: best.s.g, total: best.s.o, totalAll: best.s.t, released: best.s.r || null, classic: isClassicSet(best.s) },
       mainDens: [...db.mainDens],
@@ -983,7 +1001,9 @@
 
   // ───────────────────────── eBay-Verkäufe (Slabs, Topps) ─────────────────────────
   // Topps: Spieler, Jahrgang, Produkt, Parallel, Seriennummer
-  const TOPPS_VOCAB = new Set(('topps chrome stadium club sapphire finest museum merlin match attax flagship dynasty uefa champions league competitions summer signings ' +
+  // Codex-Test B-021 (16.12.): Auch deutsche Farben und Autogrammhinweise beenden den Spielernamen.
+  const TOPPS_VOCAB = new Set(('signed signiert player worn photo trikot memorabilia pop population ' +
+    'topps chrome stadium club sapphire finest museum merlin match attax flagship dynasty uefa champions league competitions summer signings ' +
     'competition bundesliga premier ucc ucl uel uecl pl rc rookie auto autograph autogramm autographs refractor refractors parallel numbered nummeriert wave prizm ' +
     'case hit selten sehr gold orange red green blue purple aqua black pink silver yellow sepia mojo speckle raywave lava future stars all etch rush members ' +
     'only wot variation variations logo lightboard leather football soccer fussball trading card cards karte graded slab top rar new neu sammelkarte hologramm ' +
@@ -1112,9 +1132,22 @@
         break;
       }
       const isName = bare.length >= 2 && !/-$/.test(raw) && !/^[A-Z]{1,4}-[A-Z0-9]{1,4}$/.test(raw) && // Kartencode „BA-JI“, „CA-KY“
-         /^[A-ZÀ-Þ]/.test(raw) && !abbr && !vocabPart && !TOPPS_VOCAB.has(t) && !NO_NAME.has(t) && !TEAM.has(t) && !GRADERS[t];
+         /^[A-ZÀ-Þ]/.test(raw) && !abbr && !vocabPart && !COLOR_DE[t] && !TOPPS_VOCAB.has(t) && !NO_NAME.has(t) && !TEAM.has(t) && !GRADERS[t];
       if (isName) { player.push(raw.replace(/[.'’]$/, '')); started = true; if (player.length === 3) break; }
       else if (started) break;
+    }
+    // Codex-Test B-020 (16.12.): Namen nach der Serie auch in Kleinschreibung lesen.
+    if (!player.length) {
+      const candidate = [];
+      for (const word of nameTitle.split(/[^A-Za-zÀ-ÿ'’-]+/)) {
+        const k = norm(word);
+        if (/^[a-zà-ÿ][a-zà-ÿ'’-]+$/.test(word) && !TOPPS_VOCAB.has(k) && !TEAM.has(k) &&
+            !NO_NAME.has(k) && !GRADERS[k] && !COLOR_DE[k] && !TEXTURES.includes(k)) candidate.push(nameCase(word));
+        else if (candidate.length >= 2) break;
+        else candidate.length = 0;
+        if (candidate.length === 3) break;
+      }
+      if (candidate.length >= 2) player.push(...candidate);
     }
     if (caps) player.forEach((w, i) => { player[i] = nameCase(w); });
     const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
@@ -1783,7 +1816,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.17';
+  const VERSION = 'v1.4.20';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2953,6 +2986,9 @@
 
     // Codex-Test B-052 (16.12.): Bei widersprüchlicher Sprache keinen Preis empfehlen.
     // Codex-Test B-056 (16.12., Nutzerentscheidung): Bei mehrdeutigem Namen keinen Kaufwert anzeigen.
+    // Codex-Test B-014 (16.12.): Set oder Nenner widerspricht der vorgeschlagenen Karte.
+    if (r.pokemon && r.pokemon.conflict) return ui.set('wait', 'Set oder Kartennummer widersprüchlich', [
+      h('div', null, 'Bitte Setkürzel und Nummer auf der Karte prüfen. Kein sicherer Kaufwert.'), footer()]);
     if (r.kind === 'ambiguousPlayer') return ui.set('wait', 'Spielername unklar · kein Kaufwert', [
       h('div', { class: 'kpc-note' }, 'Der mögliche Nachname kann auch eine Farbe oder ein Vereinsname sein. Bitte den vollständigen Namen und die Variante prüfen.'), footer()]);
     if (r.kind === 'languageConflict') return ui.set('wait', 'Kartensprache widersprüchlich · kein sicherer Vergleich', footer());
@@ -3551,7 +3587,9 @@
     // eBay baut die Beobachtungsliste kurz nach dem Laden neu auf (Gesamttest 15.12.: die ersten 4–5 Angebote verloren ihr Etikett
     // und bekamen keins mehr): Block mit gezeigtem, aber verschwundenem Etikett noch einmal bearbeiten
     for (const b of document.querySelectorAll('[data-kpc]')) {
-      if (b.__kpcMye && b.__kpcShown && !b.__kpcGone && !b.querySelector('.kpc')) { b.removeAttribute('data-kpc'); b.__kpcShown = false; b.__kpc = null; }
+      // Codex-Test B-045 (16.12.): Wird direkt hinter einem Link montiert, ist das Etikett dessen Nachbar.
+      if (b.__kpcMye && b.__kpcShown && !b.__kpcGone && !b.querySelector('.kpc') &&
+          !(b.nextElementSibling && b.nextElementSibling.classList.contains('kpc'))) { b.removeAttribute('data-kpc'); b.__kpcShown = false; b.__kpc = null; }
     }
     for (const a of document.querySelectorAll('a[href*="/itm/"]')) {
       const id = itmId(a);

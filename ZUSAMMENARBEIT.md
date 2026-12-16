@@ -9,12 +9,12 @@ bringt sie auf den neuesten Stand.
 | | |
 |---|---|
 | Zuletzt dran | Codex (läuft) |
-| Veröffentlichte Version | 1.4.6 (16000e4), nächster geprüfter Build 1.4.17 |
-| Letzter Commit | Stand vor dem Release da08c04, aktuell siehe `git log -1 --oneline` |
-| Tests | 686 richtig, 0 falsch im Verkaufsfilter, Titelvergleich ohne unbeabsichtigte Änderung, 46 Befunde grün |
-| Läuft gerade / halb fertig | Veröffentlichung 1.4.17 und Prüfung per Commit-Hash |
-| Offene Befunde | B-001, B-014, B-020, B-021, B-023, B-037, B-044, B-045, B-046, B-047, B-050 |
-| Nächster Schritt | Danach die acht mittleren Befunde bearbeiten. |
+| Veröffentlichte Version | 1.4.6 (16000e4), 1.4.17 lokal in f10300a, Online-Prüfung noch ausstehend |
+| Letzter Commit | Stand vor dem Release d3a66e0, aktuell siehe `git log -1 --oneline` |
+| Tests | 693 richtig, 0 falsch im Verkaufsfilter, Titelvergleich ohne unbeabsichtigte Änderung, 54 Befunde grün |
+| Läuft gerade / halb fertig | Veröffentlichung 1.4.20 und Prüfung per Commit-Hash |
+| Offene Befunde | B-037, B-044, B-050 |
+| Nächster Schritt | Text, Trendpfeil und gespeicherten Vergleich prüfen. |
 
 ## Regeln für beide
 
@@ -107,6 +107,70 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-16 · Codex · Commit d3a66e0 · Befund B-045
+**Problem:** Die Beobachtungsliste fügt bei jedem Durchlauf weitere Etiketten in das Karussell ein.<br>
+**Ursache:** src/app.js · scanMyEbay suchte bei äußeren Links nur im Inneren des Angebots.<br>
+**Änderung:** Das direkt nach dem Link montierte Etikett beim erneuten Scan berücksichtigen. Nach Entfernen bleibt ein Neuaufbau möglich.<br>
+**Tests:** B-045 vorher 0 richtig, 2 falsch, danach 2 richtig, 0 falsch. test_verkauf 693 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test mye/beobachtungsliste.html mit drei Zeitmessungen in beiden Builds mit Build 1.4.19 ohne Konsolenfehler.<br>
+**Risiko / offen:** Wirklich entfernte Etiketten nach einem Neuaufbau weiter ersetzen. Normale Angebotsblöcke behalten genau eines.<br>
+**Zurücknehmen:** `git revert d3a66e0`
+
+### 2026-12-16 · Codex · Commit da823b4 · Befund B-047
+**Problem:** Die einzelne Mewtwo-Shopkarte verliert ihr Etikett wegen der Kategorie „Einzelkarten“.<br>
+**Ursache:** src/engine.js · parse wertete Einzelkarten ohne Bruch immer als Sammlung.<br>
+**Änderung:** Eine eindeutige Note darf den bloßen Kategorienamen überstimmen. Mengen, Nummernbereiche und Auswahl bleiben Ausschlussgründe.<br>
+**Tests:** B-047 vorher 1 richtig, 3 falsch, danach 4 richtig, 0 falsch. test_verkauf 693 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Bei Auswahl, Nummernbereich oder mehreren Karten weiterhin kein Einzelpreis.<br>
+**Zurücknehmen:** `git revert da823b4`
+
+### 2026-12-16 · Codex · Commit cf3f2e0 · Befund B-046
+**Problem:** Eine Statue erhält ein Pokémon-Verkaufsetikett.<br>
+**Ursache:** src/engine.js · pokemonNamed konnte gleichnamige Sammelfiguren als Karten erkennen.<br>
+**Änderung:** Figuren und Statuen ohne Kartenbeleg nicht über bloße Namensähnlichkeit als Pokémon einstufen.<br>
+**Tests:** B-046 vorher 1 richtig, 3 falsch, danach 4 richtig, 0 falsch. test_verkauf 693 richtig, 0 falsch (+0). 0 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Echte Slabs ohne Nummer wie Giratina weiter anzeigen. Keine allgemeine Sperre für den Namen Golem.<br>
+**Zurücknehmen:** `git revert cf3f2e0`
+
+### 2026-12-16 · Codex · Commit 1ae663e · Befund B-023
+**Problem:** Die Kombination aus Kartennummer und X-Fractor wird als Lot aussortiert.<br>
+**Ursache:** src/engine.js · MULTI_RE interpretierte die Ziffer vor X als Stückzahl.<br>
+**Änderung:** X-Fractor bei der Mengenprüfung wie Xfractor behandeln. Echte Mengen weiterhin ausschließen.<br>
+**Tests:** B-023 vorher 4 richtig, 4 falsch, danach 8 richtig, 0 falsch. test_verkauf 693 richtig, 0 falsch (+3). 5 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** „2x“ als echte Menge ausschließen. Xfractor ohne Bindestrich behalten.<br>
+**Zurücknehmen:** `git revert 1ae663e`
+
+### 2026-12-16 · Codex · Commit bb77070 · Befund B-021
+**Problem:** Farben und Autogrammhinweise werden zum Nachnamen des Spielers.<br>
+**Ursache:** src/engine.js · Die Namenserkennung kannte weniger Fachbegriffe als der Variantenvergleich.<br>
+**Änderung:** Gemeinsame deutsche Farbwörter und weitere Attributbegriffe aus Spielernamen herausnehmen.<br>
+**Tests:** B-021 vorher 4 richtig, 8 falsch, danach 12 richtig, 0 falsch. test_verkauf 690 richtig, 0 falsch (+4). 8 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Dreiteilige echte Namen erhalten. „Gold“ und „Auto“ bleiben Attribute.<br>
+**Zurücknehmen:** `git revert bb77070`
+
+### 2026-12-16 · Codex · Commit d3dec91 · Befund B-020
+**Problem:** Komplett kleingeschriebene Spielernamen ergeben keine brauchbare Spielersuche.<br>
+**Ursache:** src/engine.js · toppsParts verlangte einen Großbuchstaben am Wortanfang.<br>
+**Änderung:** Wenn die erste Suche keinen Namen findet, nach mindestens zwei aufeinanderfolgenden kleingeschriebenen Namenswörtern suchen. Produkt- und Teamwörter ausnehmen.<br>
+**Tests:** B-020 vorher 1 richtig, 3 falsch, danach 4 richtig, 0 falsch. test_verkauf 686 richtig, 0 falsch (+0). 4 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Reine Liga- und Produktnamen nicht als Personen übernehmen.<br>
+**Zurücknehmen:** `git revert d3dec91`
+
+### 2026-12-16 · Codex · Commit 63a2a13 · Befund B-014
+**Problem:** Ein widersprüchliches Set oder eine falsche Gesamtzahl bleibt bei Ho-Oh ohne Warnung.<br>
+**Ursache:** src/app.js und src/engine.js · matchPokemon gewichtete den besten Kandidaten trotz widersprechender Druckangaben hoch.<br>
+**Änderung:** Bei eindeutig fremdem japanischem Set oder abweichender Gesamtzahl keine automatische Kaufempfehlung anzeigen.<br>
+**Tests:** B-014 vorher 3 richtig, 3 falsch, danach 6 richtig, 0 falsch. test_verkauf 686 richtig, 0 falsch (+0). 6 zusätzliche Titel. Bestehende Titel unverändert. Lokaler Test fixture_suche.html und itm/versionen.html mit Build 1.4.18 ohne Konsolenfehler.<br>
+**Risiko / offen:** Fehlerhafte Angaben nicht still überschreiben. Eindeutiges SV9a 086/063 bleibt sicher.<br>
+**Zurücknehmen:** `git revert 63a2a13`
+
+### 2026-12-16 · Codex · Commit ec26a04 · Befund B-001
+**Problem:** Einige Pokémon mit Sonderzeichen verlieren ohne Spielhinweis ihr Etikett.<br>
+**Ursache:** src/engine.js · speciesIndex übernahm nur einen Teil einteiliger Artnamen.<br>
+**Änderung:** Kurze Katalognamen mit Apostroph, Geschlechtssymbol oder Doppelpunkt auch ohne Spielwort erkennen.<br>
+**Tests:** B-001 vorher 2 richtig, 5 falsch, danach 7 richtig, 0 falsch. test_verkauf 686 richtig, 0 falsch (+0). 7 zusätzliche Titel. Bestehende Titel unverändert.<br>
+**Risiko / offen:** Golem als gewöhnliches Wort ohne Kartenhinweis nicht aufwerten, Ho-Oh erhalten.<br>
+**Zurücknehmen:** `git revert ec26a04`
 
 ### 2026-12-16 · Codex · Commit da08c04 · Befund B-056
 **Problem:** Nachnamen wie Villa und Bronze verschwinden als Vereinswort oder Farbe.<br>
