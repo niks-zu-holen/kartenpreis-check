@@ -416,3 +416,17 @@
 49,90 | Charizard ex 199/165 NM Knick vorhanden
 # B-007 Soll: Zustand = PO
 49,90 | Charizard ex 199/165 creased
+# B-008 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 nur Toploader ohne Karte
+# B-008 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 nur Sleeves
+# B-008 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Code-Karte TCG Live
+# B-008 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 Online Code Card only
+# B-008 Soll: Angebot = ausgeschlossen
+49,90 | Charizard ex 199/165 nur Schutzhülle
+# B-008 Soll: Angebot = raw
+49,90 | Charizard ex 199/165 inkl. Toploader
+# B-008 Soll: Angebot = raw
+49,90 | Charizard ex 199/165 mit Sleeve

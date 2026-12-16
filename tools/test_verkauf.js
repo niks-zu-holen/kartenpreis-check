@@ -13,6 +13,14 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-008 (16.12.2026) Zubehör und digitale Codes mit Kartenname und Nummer erhalten einen Einzelkartenwert.
+  ["Charizard ex 199/165 PSA 9", "pokemon", [
+    ["Charizard ex 199/165 PSA 9 Toploader only",false],
+    ["Charizard ex 199/165 PSA 9 nur Sleeves",false],
+    ["Charizard ex 199/165 PSA 9 Code Card only",false],
+    ["Charizard ex 199/165 PSA 9 inkl. Toploader",true],
+    ["Charizard ex 199/165 PSA 9 mit Sleeve",true],
+  ]],
   // B-004 (16.12.2026) Erhoffte Noten werden als vorhandene Slabs angeboten und gezählt.
   ["Charizard ex 199/165 PSA 10", "pokemon", [
     ["Charizard ex 199/165 PSA 10 möglich",false],

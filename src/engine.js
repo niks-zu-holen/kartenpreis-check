@@ -104,6 +104,8 @@
   const FAKE_RE = /\b(?:prox(?:y|ies)|replik\w*|replica|repro|fake|fan\s*made|fanmade|fan\s*art|fanart|custom\s*(?:card|karte|art)|orica|inoffiziell\w*|unofficial|nachbildung|metal(?:l)?\s*(?:card|karte|cards|karten)|solid\s*metal|gold\s*metal|metal\s*gold|24\s*k(?:t|arat)?\s*gold|gold\s*plated|vergoldet)\b/;
   // Chrome-Test 15.12. (TRADER, Topps-Seite): „Eco-Pack“, „Collector Tin“, „Mega Tin“, „Starter Pack“, „… Trading Cards - Booster“ (nicht „Starter Set/Deck“: Set-Namen bei Pokémon und One Piece)
   // bekamen „Verkaufswert laden“. Tin nur mit Zusatz („Tin Promo“ ist eine Karte), „Booster“ nur als letztes Wort nach Strich
+  // Codex-Test B-008 (16.12.): Zubehör alleine und digitale Codes, kein Ausschluss für „mit Sleeve“.
+  const ACCESSORY_RE = /\b(?:(?:nur|only)\s+(?:top[- ]?loaders?|sleeves?|schutzhu(lle|llen)|hullen?)|(?:top[- ]?loaders?|sleeves?|schutzhullen?|hullen?)\s+(?:only|ohne karte)|(?:online\s+)?code[- ]?(?:karten?|cards?))\b/;
   const SEALED_RE = /\b(eco-?\s*packs?|starter\s*(?:pack|kit)s?|(?:collector|mega|mini|pocket|sammel)\s*-?\s*tins?(?!\s*promo)|booster\s*(display|box|bundle)|display|etb|elite\s*trainer|top\s*trainer\s*box|sealed|versiegelt|blister|tin\s*box|premium\s*collection|coins?\s*(?:set|box|collection|kollektion)|m(?:u|ue)nz\w*|pre-?order|(hobby|blaster|value|mega|hanger|jumbo|retail)\s*box)\b/;
   // Sammelangebote: Wörter mit Wortgrenze (sonst trifft „lot“ auch „Lotad“), Mengen erst ab 2 („1x“ = eine Karte)
   const MULTI_RE = /\b(?:(?:konvolut\w*|sammlung\w*|bundles?|job\s*lots?|lots?|bulk|paket|pakete|auswahl|aussuchen|choose|pick\s*(?:your|a|ur)|zur\s*wahl|w[aä]hlen|wahlen|mystery|zufall\w*|random|playset|binder|se?quent\w*|complete\s*(?:\d+\s*)?(?:card\s*)?set|complete|komplett\w*)\b|(?:[2-9]|\d{2,})\s*(?:x|stk|stuck|karten|cards|card set|slabs)\b|\bslabs\b|[2-9]\s*sets?\b|x\s*(?:[2-9]|\d{2})\b|\d+er[- ]set)/g;
@@ -276,7 +278,7 @@
       sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
       fake: FAKE_RE.test(n),
-      multi: false, multiWhy: null, multiWeak: false,
+      multi: ACCESSORY_RE.test(n), multiWhy: ACCESSORY_RE.test(n) ? 'Zubehör oder Spielcode' : null, multiWeak: false,
       grading,
       cond: grading ? null : parseCondition(n),
       reverse: /\b(reverse|reserve\s*holo|rev\.?\s*holo|rh|mirror)\b/.test(n), // „Reserve Holo“: häufiger Tippfehler (Chrome-Test 14.12.); „Mirror (Holo)“ = japanische Reverse-Variante (PriceCharting/eBay.com, 15.12.)
