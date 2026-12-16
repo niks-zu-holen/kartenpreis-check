@@ -1193,6 +1193,11 @@
     'stadium', 'unterstutzer', 'unterstuetzer', 'ex', 'gx']);
   const pokeNameWords = p => p.w.filter(x => /^[a-z][a-z'-]{2,}$/.test(x) && !RARITY_WORDS.has(x) && !NAME_SKIP.has(x) && !GRADERS[x] && !GRADE_FILL.has(x)
     && !GENERIC.has(x) && !NEG.has(x) && !LANGS.some(([, re]) => re.test(x)) && !jpCodes(x).size).slice(0, 2);
+  // Codex-Test B-026 (16.12.): PSA 9 (OC) hat eine andere Aussage als PSA 9 oder PSA 9 MK.
+  function qualifier(n) {
+    const m = /\bpsa\s*(?:[a-z ]{0,14}\s+)?(?:10|[1-9](?:[.,]5)?)\s*[-(.[ ]*\s*(oc|mk|st|of|pd|mc|qualifier)\b/.exec(n);
+    return m ? m[1] : /\bqualifier\b/.test(n) ? 'qualifier' : null;
+  }
   function soldFilter(p, match, opts) {
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
@@ -1278,6 +1283,7 @@
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
+        if (g.firm === 'PSA' && qualifier(p.n) !== qualifier(q.n)) return false;
         if (!anyGrade && gradeKey(q.grading) !== gradeKey(g)) return false;
       } else if (q.grading) return false;
       if (p.game === 'onepiece' && p.opCode && q.opCode !== p.opCode && !opReprint(q)) return false;

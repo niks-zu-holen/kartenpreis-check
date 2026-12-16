@@ -13,6 +13,25 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 
 // [Angebot, Hinweis-Spiel, [[Verkaufstitel, soll zählen?], …]]
 const FAELLE = [
+  // B-026 (16.12.2026) PSA-Noten mit Qualifier fließen in reguläre Verkäufe ein.
+  ["Charizard ex 199/165 PSA 9", "pokemon", [
+    ["Charizard ex 199/165 PSA 9 OC",false],
+    ["Charizard ex 199/165 PSA 9 MK",false],
+    ["Charizard ex 199/165 PSA 9 (OC)",false],
+    ["Charizard ex 199/165 PSA 9 (ST)",false],
+    ["Charizard ex 199/165 PSA 9 Qualifier",false],
+    ["Charizard ex 199/165 BGS 9",false],
+    ["Charizard ex 199/165 PSA 8",false],
+    ["Charizard ex 199/165 PSA 9 Cert 83635367",true],
+    ["2023 Pokémon Charizard ex 199/165 PSA9",true],
+    ["2024 Charizard ex 199/165 PSA 9",true],
+  ]],
+  // B-026 (16.12.2026) PSA-Noten mit Qualifier fließen in reguläre Verkäufe ein.
+  ["Charizard ex 199/165 PSA 9 (OC)", "pokemon", [
+    ["Charizard ex 199/165 PSA 9",false],
+    ["Charizard ex 199/165 PSA 9 (MK)",false],
+    ["Charizard ex 199/165 PSA 9 OC",true],
+  ]],
   // B-030 (16.12.2026) Nachdrucke aus OP17 und OP18 zählen beim ausgeschriebenen Setnamen zur ursprünglichen Karte.
   ["One Piece Shanks OP13-028 PSA 10", "onepiece", [
     ["One Piece Shanks OP13-028 PSA 10 The World's Strongest Warriors",false],
