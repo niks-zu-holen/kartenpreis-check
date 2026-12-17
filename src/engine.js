@@ -152,7 +152,16 @@
     `|\\b(?:candidate|kandidat\\w*|potential|possible|m(?:o|oe)glich\\w*|perfe(?:c|k)t\\s+f(?:o|u|ue)r|ideal\\s+f(?:u|ue)r|ready\\s+for|for|f(?:u|ue)r|wie|like|quasi)\\W{0,3}${GR}\\b` +
     `|\\b${GR}\\s?(?:10|[1-9](?:[.,]5)?)\\s?\\?`);
   function parseGrading(w, n) {
-    if (PSEUDO_RE.test(n)) return null;
+    if (PSEUDO_RE.test(n)) {
+      // F-028 (Archiv-Gegenprobe, 17.12.): „PSA10 Contender“ allein ist RAW.
+      // Steht daneben noch eine Note, erst den Artikelzustand abwarten.
+      const notes = w.filter((t, i) => (GRADERS[t] || t === 'grade') && isGrade(w[i + 1]));
+      if (notes.length < 2) return null;
+      // „NM Raw – TAG 10 / PSA 10 Kandidat“ beschreibt zwei mögliche Bewertungen.
+      if (notes.length === 2 && /\b(?:raw|ungraded|unbewertet|ungegradet)\b/.test(n) &&
+          /\b[a-z]+\s*(?:10|[1-9](?:[.,]5)?)\s*[/&]\s*[a-z]+\s*(?:10|[1-9](?:[.,]5)?)\s+(?:kandidat\w*|candidate\w*|contender\w*)\b/.test(n)) return null;
+      return { firm: null, grade: null, unsure: true };
+    }
     const occ = [];
     let neg = false;
     for (let i = 0; i < w.length; i++) {

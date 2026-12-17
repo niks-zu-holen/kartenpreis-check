@@ -18,6 +18,20 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-028 (eBay-Titel und Gegenproben, 17.12.2026) Bei möglicher Note und zweiter Notenangabe den RAW-Vergleich aussetzen
+  ['Pokemon Glurak 4/102 Holo Deutsch','pokemon',[
+    ['Pokemon Glurak 4/102 Holo Deutsch NM Raw - TAG 10 / PSA 10 Kandidat',true],
+    ['Pokemon Glurak 4/102 Holo Deutsch TAG 10 / PSA 10 Kandidat',false],
+  ]],
+  ['Mega Rayquaza Ex M6 110/076 Koreanisch Pokemon TCG PSA10 Contender','pokemon',[
+    ['Mega Rayquaza Ex M6 110/076 Koreanisch Pokemon TCG PSA10 Contender',true],
+    ['Mega Rayquaza Ex M6 110/076 Koreanisch Pokemon TCG PSA10 Contender PSA 10',false],
+    ['Mega Rayquaza Ex M6 110/076 Koreanisch Pokemon TCG BGS 9 PSA10 Contender',false],
+  ]],
+  ['Topps Celebration 2022 Son Heung-Min Platinum /25 PSA 10? Möglich?','topps',[
+    ['Topps Celebration 2022 Son Heung-Min Platinum /25 PSA 10? Möglich?',true],
+    ['Topps Celebration 2022 Son Heung-Min Platinum /25 PSA 10? Möglich? PSA 10',false],
+  ]],
   // F-027 (eBay-Titel und Gegenproben, 17.12.2026) Autogrammcodes mit Grader-Kürzel von einer nachfolgenden Slab-Note trennen
   ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto PSA-ND SV Elversberg','topps',[
     ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto #PSA-ND',true],
@@ -1696,6 +1710,17 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-028 (eBay-Titel und Gegenproben, 17.12.2026) Bei möglicher Note und zweiter Notenangabe den RAW-Vergleich aussetzen
+{
+  for(const name of ['Pokemon Pikachu 025/165','One Piece Nami OP01-016','Topps Chrome Lionel Messi #7']) {
+    const title=name+' PSA 10 Kandidat BGS 9.5',ctx={pokemonDb: db, opDb},r=E.analyze(title,ctx);
+    if(r.kind==='graded' && !r.queries && r.p.grading.unsure && !r.p.grading.grade &&
+      E.analyze(name+' PSA 10 Kandidat',ctx).kind==='raw' &&
+      E.analyze(title,{...ctx,override:{ungraded:true}}).kind==='raw' &&
+      E.analyze(title,{...ctx,override:{grading:{firm:'BGS',grade:9.5}}}).queries?.length) ok++;
+    else {bad++;console.log('FALSCH F-028',name);}
+  }
+}
 // F-027 (eBay-Titel und Gegenproben, 17.12.2026) Autogrammcodes mit Grader-Kürzel von einer nachfolgenden Slab-Note trennen
 {
   for(const [suffix,grade,num] of [['PSA-ND',null,'psand'],['PSA-ND SV Elversberg PSA 10',10,'psand'],['PSA-ND SV Elversberg BGS 9',9,'psand'],['PSA-GM 10',10,null],['PSA-DNA 9',9,null],['PSA-10',10,null]]) {
