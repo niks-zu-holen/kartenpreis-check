@@ -18,6 +18,13 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-050 (18.12.) Bei Auswahl einer Katalognummer müssen Nummer und Nenner stimmen.
+  ['Pokemon 151 Charizard ex PSA 10 EN #199','pokemon',[
+    ['Pokemon 151 Charizard ex 199/165 EN PSA 10',true],
+    ['Pokemon 151 Charizard ex 183/165 EN PSA 10',false],
+    ['Pokemon 151 Charizard ex 199/198 EN PSA 10',false],
+    ['Pokemon 151 Charizard ex PSA 10 EN',false],
+  ]],
   // F-049 (18.12.) Ein unvollständiges Angebot erlaubt zunächst beide Auflagen zur Bildprüfung.
   ['Topps Chrome Aaron Judge Green #17 PSA 10','topps',[
     ['Topps Chrome Aaron Judge Green 12/50 #17 PSA 10',true],
@@ -2136,6 +2143,32 @@ let ok = 0, bad = 0;
   const r = E.analyze('2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10 EN', {});
   if (!r.p.langConflict && r.p.lang === 'en' && r.queries?.[0].startsWith('Shohei Ohtani topps chrome samurai japan neon nights')) ok++;
   else { bad++; console.log('FALSCH F-014', r.queries); }
+}
+// F-050 (18.12.) Nur fehlende Nummern aus einem eindeutigen Set anbieten.
+for (const [titel, soll] of [
+  ['Pokemon 151 Charizard ex PSA 10 EN', '6,183,199'],
+  ['Pokémon 151 Glurak ex DE NM', '6,183,199'],
+  ['Pokemon Evolving Skies Umbreon VMAX PSA 10', '95,214,215'],
+  ['Pokemon Evolving Skies Umbreon V PSA 10', '94,188,189'],
+  ['Pokemon Flashfire M Charizard EX EN PSA 10', '13,69,107,108'],
+  ['Pokemon Flashfire Charizard EX EN PSA 10', '11,12,100'],
+  ['Pokemon Chilling Reign Ice Rider Calyrex VMAX EN PSA 10', '46,202,203'],
+  ['Pokemon Chilling Reign Shadow Rider Calyrex VMAX EN PSA 10', '75,204,205'],
+  ['Pokemon Team Up Pikachu & Zekrom GX EN PSA 10', '33,162,184'],
+  ['Pokemon Team Up Pikachu GX EN PSA 10', ''],
+  ['Pokemon Hidden Fates Moltres & Zapdos & Articuno GX EN PSA 10', '44,66,69'],
+  ['Pokemon 151 Charizard ex 199/165 PSA 10 EN', ''],
+  ['Pokemon 151 Charizard ex 199 PSA 10 EN', ''],
+  ['Pokemon 151 Charizard ex 999 PSA 10 EN', ''],
+  ['Pokemon 151 Charizard ex PSA EN', ''],
+  ['Pokemon Base Set Pikachu PSA 10', ''],
+  ['Pokemon Charizard ex PSA 10', ''],
+  ['Pokemon 151 Charizard ex Fake PSA 10 EN', ''],
+  ['Pokemon 151 Charizard ex Lot EN', ''],
+]) {
+  const r = E.analyze(titel, { pokemonDb: db });
+  const ist = E.pokemonChoices(r, db).map(x => x.number).join(',');
+  if (ist === soll) ok++; else { bad++; console.log('FALSCH F-050', titel, ist, soll); }
 }
 for (const [titel, spiel, verkaeufe] of MEHRHEIT) {
   const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });

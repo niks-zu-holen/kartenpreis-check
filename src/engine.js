@@ -1058,6 +1058,50 @@
     };
   }
 
+  // F-050 (18.12.): Mehrere Nummern desselben Pokémon im selben Set, z. B. Glurak in 151.
+  // Die häufigste verkaufte Nummer sagt nichts über das angebotene Motiv aus.
+  function pokemonChoices(r, db) {
+    const { p, pokemon } = r, hint = pokemon?.setHint;
+    if (!db || !hint || hint.own.length !== 1 || hint.nums.length < 2 || !p.species?.length ||
+        !['raw', 'graded'].includes(r.kind) || r.rawSpecial || (!p.grading && p.w.some(w => GRADER_ONLY.test(w))) ||
+        (p.grading && !(p.grading.firm && p.grading.grade))) return [];
+    const set = db.sets.find(s => s.id === hint.own[0].id);
+    if (!set || !set.o) return [];
+    // Eine unaufgelöste lose Nummer könnte der Auswahl widersprechen. Setname und Note auslassen.
+    const setWords = new Set(set.nws.flat());
+    if (p.w.some((w, i) => /^\d{1,3}$/.test(w) && !setWords.has(w) &&
+        !(+w === p.grading?.grade && (GRADERS[p.w[i - 1]] || GRADERS[p.w[i + 1]])))) return [];
+    // Der Set-Hinweis enthält auch andere Formen derselben Art. Den vollständigsten
+    // passenden Namen verwenden (M Charizard EX, Ice Rider, Tag Teams).
+    const form = w => w === 'mega' ? 'm' : w;
+    const titleWords = new Set(p.w.map(form));
+    const suffix = /^(?:ex|gx|v|vmax|vstar|break|prime)$/;
+    const suffixes = p.w.filter(w => suffix.test(w));
+    let best = -1;
+    const choices = [];
+    for (const number of hint.nums) {
+      const card = set.cardMap.get(number);
+      if (!card || !/^\d+$/.test(number)) continue;
+      const name = (set.g === 'j' ? card[2] : p.lang === 'de' ? card[2] || card[1] : card[1]);
+      if (!name) continue;
+      let score = -1;
+      for (const alias of card.slice(set.g === 'j' ? 2 : 1)) {
+        const ws = words(alias || '').map(form);
+        if (!ws.length || !p.species.every(group => group.some(x => ws.includes(x))) ||
+            !suffixes.every(x => ws.includes(x)) ||
+            !ws.every(x => titleWords.has(x) || (!suffixes.length && suffix.test(x)))) continue;
+        score = Math.max(score, ws.length - (ws.some(x => suffix.test(x)) && !suffixes.length ? 2 : 0));
+      }
+      if (score < 0 || score < best) continue;
+      const tag = '#' + card[0], title = p.title + ' ' + tag;
+      const m = matchPokemon({ ...p, title, n: norm(title), w: words(title) }, db);
+      if (!m.ok || m.unsure || m.set.id !== set.id || normId(m.card.localId) !== number) continue;
+      if (score > best) { choices.length = 0; best = score; }
+      choices.push({ key: 'num-' + number, number, tag, text: tag + '/' + set.o, hint: name, setId: set.id });
+    }
+    return choices.length > 1 ? choices : [];
+  }
+
   // F-046 (Chrome, 17.12.): Bei mehreren Motiven verrät SEC allein nicht, welches
   // abgebildet ist. Keine Wahl über bekannte Sonderdrucke oder unklare Noten hinweg.
   function opChoices(r) {
@@ -2229,7 +2273,7 @@
   return {
     parseOcr, ocrQuery,
     norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
-    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
+    preparePokemon, matchPokemon, pokemonPrice, pokemonChoices, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
     addSale, soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });

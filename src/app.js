@@ -1128,15 +1128,16 @@
     ui.box.remove();
     run(L);
   }
-  async function pickOffer(L, ui, r) {
-    const m = r.onepiece, edition = r.kind === 'editionMissing';
+  async function pickOffer(L, ui, r, pokemonDb) {
+    const m = r.onepiece, edition = r.kind === 'editionMissing', number = !edition && r.p.game === 'pokemon';
     const options = edition ? [
       { key: 'first', text: '1st Edition', tag: '1st Edition', hint: 'Erstauflage ausdrücklich gekennzeichnet' },
       { key: 'unlimited', text: 'Unlimited', tag: 'Unlimited', hint: 'Nur bei bestätigter Folgeauflage' },
-    ] : E.opChoices(r);
+    ] : number ? E.pokemonChoices(r, pokemonDb) : E.opChoices(r);
     if (!options.length) return null;
     const id = L.itemId, key = /^\d{9,}$/.test(id) && 'pick:' + id;
-    const signature = JSON.stringify([E.norm(L.baseTitle || L.title), r.p.lang || 'en', edition ? 'edition' : m.versions.map(v => v.id)]);
+    const scope = edition ? 'edition' : number ? ['number', options[0].setId, ...options.map(o => o.key)] : m.versions.map(v => v.id);
+    const signature = JSON.stringify([E.norm(L.baseTitle || L.title), r.p.lang || 'en', scope]);
     const rec = (key && await shared.get(key).catch(() => null)) || L.localPick;
     L.pickTime = rec?.t || 0;
     const selected = rec && rec.signature === signature && Date.now() - rec.t < SOLD_TTL && options.find(o => o.key === rec.key);
@@ -1154,6 +1155,11 @@
       return selected;
     }
     const label = r.p.grading ? slabLabel(r.p) + ' · ' : '';
+    if (number) {
+      choosePrint(L, ui, label + 'Kartennummer', 'Pokémon · ' + r.pokemon.setHint.sets[0] + ' · Nummer am unteren Kartenrand prüfen',
+        options, commit);
+      return false;
+    }
     choosePrint(L, ui, label + (edition ? 'Auflage' : 'Variante'),
       edition ? 'Japanische E-Serie' : m.name + ' ' + m.code + ' · ' + (m.lang === 'ja' ? 'JP' : 'EN') + (m.assumedLang ? ' (angenommen)' : ''),
       options, commit, edition ? null : [
@@ -1218,7 +1224,7 @@
     let comparisonTitle = L.title;
     let r = E.analyze(L.title, ctx);
     if (EBAY_LIKE) {
-      const choice = await pickOffer(L, ui, r);
+      const choice = await pickOffer(L, ui, r, ctx.pokemonDb);
       if (choice === false || !ui.box.isConnected) return;
       if (choice) {
         if (choice.tag) comparisonTitle += ' ' + choice.tag;
