@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · v1.4.31 veröffentlicht · Übergabe an Claude |
-| Veröffentlichte Version | [1.4.31](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/ebb7ec2d677437b729c4389362a6a28f0d29082d/kartenpreis.user.js) (ebb7ec2), am 17.12.2026 über main und die Commit-URL geprüft |
-| Letzter Commit | Programmstand ebb7ec2, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 1.570/1.570 Verkaufsfilter und Erkennung, 4.008/4.008 zusätzliche Variantenpaare, 563/563 Gegenproben, 509 Titel verglichen, 20 lokale Chrome-Durchläufe |
-| Läuft gerade / halb fertig | Keine offenen Codeänderungen. eBay-Verkaufsabfragen nach Prüfseite am 17.12. bis 08:28 Uhr MEZ pausiert. |
-| Offene Befunde | F-001 bis F-019 und B-001 bis B-057 behoben. Zoro OP06-118 mit abweichender Seltenheitsangabe bleibt ungeklärt. |
-| Nächster Schritt | Nach regulärer Freigabe Ohtani und Nami Heroines auf eBay erneut prüfen. Zoro nur mit eindeutigem Originalangebot beurteilen. |
+| Zuletzt dran | Codex · 17.12.2026 · Praxistest wegen eBay-Prüfseite unterbrochen |
+| Veröffentlichte Version | [1.4.33](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/aaa08417ec7e6751ba883a3f0f78d75e85183f98/kartenpreis.user.js) (aaa0841), am 17.12.2026 über main und die Commit-URL geprüft |
+| Letzter Commit | Programmstand aaa0841, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 1.678/1.678 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel verglichen, 24 lokale Chrome-Durchläufe und zwei Pausentests |
+| Läuft gerade / halb fertig | 8 von 180 Angeboten gesichtet, teils noch offen. Erneute Prüfseite am 17.12. um 04:37 MEZ, Pause bis 08:37 MEZ. |
+| Offene Befunde | F-001 bis F-028 und B-001 bis B-057 behoben. Zoro OP06-118 mit abweichender Seltenheitsangabe bleibt ungeklärt. |
+| Nächster Schritt | Nach der Pause Version im Browser prüfen, Boa Hancock nachholen, Pokémon und Topps mit RAW und Slabs fortsetzen. |
 
 ## Regeln für beide
 
@@ -108,6 +108,32 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-17 · Codex · Versionen 1.4.32 und 1.4.33 · Übergabe an Claude
+
+**Stand** · Die Builds cb3762a und aaa0841 wurden auf main veröffentlicht. Beide Downloads pro Build über die jeweilige Commit-Adresse mit HTTP 200 und Git-Blob-Hash geprüft. Seit der Kontrolle um 04:56 MEZ stimmen auch beide main-Downloads mit 1.4.33 überein.
+
+**Live in Chrome mit v1.4.31** · Nach der vom Nutzer aufgehobenen Pause 8 One-Piece-Angebote gesichtet, 4 RAW und 4 Slabs. Sieben Fotos einschließlich Vorschaubilder angesehen, zwei Verkaufslisten kontrolliert. Nami Heroines bekam bei einer frischen Abfrage keinen Wert aus 22 anderen Versionen. Bei Nami Manga PRB01 ergaben vier gespeicherte Preise rechnerisch 2.262,21 €. BGS 10, chinesische Sprache und Proxy-Markierung wurden erkannt. Um 04:37 MEZ kam bei Boa Hancock OP07-051 SP PSA 10 erneut eine Prüfseite. Abgebrochen, keine Entsperrung. Noch keine Live-Kontrolle der neuen Versionen.
+
+**Getrennte Gegenproben** · 265 unterschiedliche archivierte eBay-Titel aus test/titel.txt vom 13. und 14.12. Davon 129 Pokémon, 66 One Piece und 70 Topps. 219 Titel mit Suchanfrage und positivem Selbstvergleich wurden jeweils mit „Proxy“ ergänzt. Bei den 25 RAW-Titeln darunter wurde zusätzlich eine getrennte Gegenprobe mit angehängtem „PSA 10“ ausgeführt. In 1.4.32 blieben drei falsche RAW-Treffer. In 1.4.33 wurden alle 244 veränderten Vergleichstitel abgelehnt. Kein Ersatz für die Live-Bildprüfung.
+
+| Befund | Commit | Ursache und Änderung im Filter in src/engine.js bzw. in der App |
+|---|---|---|
+| F-020 | 43e3fa4 | Der allgemeine Reverse-Preis galt auch für verschiedene Ballmuster. Eigene Verkaufsvergleiche nach Muster, kein pauschaler RAW-Richtwert beim Slab. Trainername bleibt erhalten. [Ballmuster](https://samuraiswordtokyo.com/blogs/news/holographic-japanese-pokemon-cards-guide) |
+| F-021 | bcaff75 | Bei Kobalium wurde aus mehreren fremden Noten eine AOG 10 abgeleitet. Unklare Note bis zur Klärung durch Artikelmerkmale sperren. |
+| F-022 | 8cc5600 | Sabo „3rd ANV“ erhielt den Basispreis. Jubiläum und ausdrücklich verschiedene Jahrgänge auch bei Kurzformen prüfen. |
+| F-023 | c0a428c | Shanks „PSA Exclusive“ erhielt 0,08 € aus dem Basisdruck. Kein normaler RAW-Preis. Slab-Verkäufe nach Druck trennen. [Magazinpromo](https://www.pricecharting.com/game/one-piece-promo/shanks-magazine-op09-001) |
+| F-024 | cbdf18d | Fehlende Topps-Muster und Inserts ließen fremde Vergleiche zu. Nucleus, Fireworks, Gamers, Helix, Radiating Rookies, Renaissance und Ageless Alchemy in Suche und Filter trennen. [Topps Cosmic Chrome](https://ripped.topps.com/2025-26-topps-cosmic-chrome-basketball-collector-card-guide/) |
+| F-025 | 119b716 | Topps-Codes ohne Raute gingen verloren. H-5 sowie großgeschriebene Autogrammcodes wie CAC-ANT und BA-JI als Nummern behandeln. |
+| F-026 | 4008df4 | Während der Wartezeit konnte ein Tab eine neue Pause oder das Stundenlimit überschreiben. In src/app.js vor dem Abruf erneut prüfen. In Chrome erschien zusätzlich ein Safari-Hinweis. |
+| F-027 | 7da58c0 | Gegenprobe mit zusätzlicher Note nach „Auto PSA-ND SV Elversberg“. Die Buchstabenfolge verdeckte PSA 10 und ließ so einen Slab als RAW zu. Autogrammcode vor der Notenerkennung ausklammern. |
+| F-028 | f95f6f5 | „Contender“ oder „möglich“ unterdrückte in Gegenproben jede zusätzliche Note. Bei mehreren Noten warten, bis der Zustand geklärt ist. Explizites „RAW – TAG 10 / PSA 10 Kandidat“ bleibt RAW. |
+
+**Tests** · 1.678/1.678 Verkaufsfilter und Erkennung, 4.008/4.008 zusätzliche Variantenpaare, 563/563 Gegenproben. Neun gewollte Unterschiede in 509 Titeln gegenüber 1.4.31. Kobalium verliert die unbelegte Note und Suche, Shanks den Normalpreis. Dadurch ist eine One-Piece-Zuordnung zusätzlich offen. Sabo zeigt eine Nachdruckspanne. Die sechs Topps-Suchen von Haaland, Wembanyama, Beckenbauer, Moore, Ronaldinho und Maradona enthalten jetzt ihre Muster bzw. Inserts. Bei F-028 blieb der ausdrücklich als RAW bezeichnete Glurak im Titelvergleich unverändert.
+
+**Lokaler Chrome-Test** · v1.4.32 mit 20, v1.4.33 mit 24 Durchläufen auf test/itm/versionen.html, jeweils Userscript bei 375 px und Erweiterung mit simulierter Schnittstelle bei 1280 px. Keine Konsolenfehler oder Überläufe. In test/sperre.html?zweittab=pause bzw. ?zweittab=limit je eine simulierte Abfrage vor der Korrektur, danach in beiden Builds jeweils null. Keine externen Browserabfragen und kein physischer iPhone-Test.
+
+**Risiko und Fortsetzung** · 172 neue Sichtungen sowie ausstehende Einzelkontrollen der ersten acht Angebote. Erst nach Ende der Pause mit der im Browser angezeigten Version fortsetzen. Originalbilder zu Zoro und Ohtani bleiben offen. Unvollständige Titel können passende Verkäufe ausschließen. Die Warteprüfung in F-026 bietet keine atomare Sperre für zwei exakt gleichzeitige Abrufe. Lokales Protokoll in codex-test/PRAXISTEST-180.md. Für einen Rückbau die betroffenen Einzelcommits in umgekehrter Reihenfolge mit git revert zurücknehmen und mit höherer Versionsnummer bauen.
 
 ### 2026-12-17 · Codex · Version 1.4.31 · Übergabe an Claude
 
