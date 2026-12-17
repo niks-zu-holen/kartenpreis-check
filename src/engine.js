@@ -1143,6 +1143,8 @@
     ['platinum anniversary', /\bplatinum[-\s]*anniv(?:ersary)?\b/],
     ['gypsy queen chrome', n => /\bgypsy[-\s]*queen\b/.test(n) && /\bchrome\b/.test(n)],
     ['gypsy queen', /\bgypsy[-\s]*queen\b/],
+    // F-036 (Chrome, 17.12.): Update und Hauptserie haben auch bei gleichem Spieler eigene Nummern.
+    ['chrome update', n => /\bchrome\b/.test(n) && /\bupdate\b/.test(n)], ['update', /\bupdate\b/],
     ['paddock pass', /\bpaddock\s*pass\b/], ['chrome black', /\bchrome\s*black\b/], ['chrome', /\bchrome\b/]]; // „Chrome Black“ ist ein Produkt (Chrome-Test 14.12.)
   const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b|\bbuli\b/], // „BULI“ (Chrome-Test 14.12.)
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
@@ -1866,7 +1868,7 @@
         if (tp.code && !sNum && !tp.inserts.size) return false;
         if ((!sameNum || (tp.inserts.size && qt.inserts.size)) && !sameSet(tp.inserts, qt.inserts)) return false;
         if (!sameNum && qt.code && qt.code !== tp.code) return false;
-        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:chrome samurai japan|platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
+        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:(?:chrome )?update|chrome samurai japan|platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
         if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;

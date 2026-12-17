@@ -18,6 +18,26 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-036 (eBay, 17.12.2026) Chrome Update und reguläre Topps-Drucke auch bei gleicher Nummer trennen
+  ...kreuzvergleich('topps', [
+    '2026 Topps Chrome Shohei Ohtani Geometric Refractor #1',
+    '2026 Topps Chrome Update Shohei Ohtani Geometric Refractor #1',
+    '2026 Topps Update Shohei Ohtani Geometric Refractor #1',
+  ]),
+  ...kreuzvergleich('topps', [
+    '2026 Topps Shohei Ohtani #1',
+    '2026 Topps Update Shohei Ohtani #1',
+  ]),
+  ['2026 Topps Chrome Shohei Ohtani Geometric Refractor','topps',[
+    ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor Dodgers',false],
+    ['2026 Topps Chrome Update Shohei Ohtani #P-20 Perspectives Geometric Refractor',false],
+    ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor #P-20',false],
+  ]],
+  ['2025 Topps Chrome Update Aaron Judge #12 PSA 10','topps',[
+    ['Aaron Judge 2025 Topps Update Chrome #12 PSA 10',true],
+    ['Aaron Judge 2025 Topps Chrome #12 PSA 10',false],
+    ['Aaron Judge 2025 Topps Chrome Update #13 PSA 10',false],
+  ]],
   // F-035 (eBay-Titel und Gegenproben, 17.12.2026) Koreanisches KO nach One-Piece-Setcodes als Sprachangabe auswerten
   ['One Piece Boa Hancock OP07-051 SP OP09 KO PSA 10','onepiece',[
     ['Boa Hancock OP07-051 SP Korean PSA 10',true],
@@ -1784,6 +1804,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-036 (eBay, 17.12.2026) Chrome Update und reguläre Topps-Drucke auch bei gleicher Nummer trennen
+{
+  for(const [title,product] of [['Topps Chrome Update','chrome update'],['Topps Update Series','update'],['Topps Chrome','chrome']]) {
+    const t=E.toppsParts(E.parse(title+' Shohei Ohtani #1'));
+    if(t.product===product) ok++; else {bad++; console.log('FALSCH F-036',t.product);}
+  }
+}
 // F-035 (eBay-Titel und Gegenproben, 17.12.2026) Koreanisches KO nach One-Piece-Setcodes als Sprachangabe auswerten
 {
   for(const [title,lang] of [['One Piece OP09 KO #051 Boa Hancock PSA 10','ko'],['Nami OP01-016 KO PSA 10','ko'],['One Piece EB-05 KO Nami','ko'],['Topps Chrome KO Ohtani',null],['One Piece Nami KO Effects',null]]) {
@@ -2054,7 +2081,7 @@ if (opDb) for (const [titel, soll] of [
 for (const [titel, soll] of [
   ['2025-26 Topps Chrome Black Jeremiah Fears RC White Refractor 10/10 #72', 'Jeremiah Fears topps chrome black white refractor /10'],
   ['2025-26 Topps Chrome UEFA Gareth Bale Last Dance Gold Refractor /50 LD-3', 'Gareth Bale topps chrome last dance gold refractor /50'],
-  ['2025-26 Topps Chrome Update - Nikola Jokic - REFRACTOR - Denver Nuggets - CRG 10', 'Nikola Jokic topps chrome refractor CRG 10'],
+  ['2025-26 Topps Chrome Update - Nikola Jokic - REFRACTOR - Denver Nuggets - CRG 10', 'Nikola Jokic topps chrome update refractor CRG 10'],
   ['2025-26 Topps Stadium Club Chrome UEFA Champions League - Pick your Card', 'multi'],
 ]) {
   const r = E.analyze(titel, { hint: { game: 'topps' } });
