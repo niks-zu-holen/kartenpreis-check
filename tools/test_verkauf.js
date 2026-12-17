@@ -18,6 +18,16 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-019 (eBay, 17.12.2026) Grading mit Bindestrich vor Insert-Codes übergehen
+  ['PSA-10 Topps Chrome Lionel Messi WK-8', 'topps', [
+    ['Topps Chrome Lionel Messi #WK-8 PSA 10',true],
+    ['Topps Chrome Lionel Messi WK-9 PSA-10',false],
+    ['PSA-10 Topps Chrome Lionel Messi WK-9',false],
+  ]],
+  ['PSA-10 Topps Chrome Lionel Messi', 'topps', [
+    ['Topps Chrome Lionel Messi PSA 10',true],
+    ['Topps Chrome Lionel Messi WK-9 PSA-10',false],
+  ]],
   // F-017 (eBay, 17.12.2026) Heroines-Drucke nach Ausgabe von allgemeinen SP-Verkäufen abgrenzen
   ['NAMI ONE PIECE OP01-016 HEROINES 2026 ENGLISH SPECIAL ALTERNATE ART PSA 10','onepiece',[
     ['One Piece Nami OP01-016 SP Special Alt Art Foil EN PSA 10',false],

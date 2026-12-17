@@ -1079,8 +1079,10 @@
     const m = /(?:#|\bno\.?\s?|\bnr\.?\s?)\s?([a-z]{0,6}-?\d{1,4}[a-z]?|[a-z]{2,6}-[a-z]{1,6})(?![a-z0-9]|\s?\/)/.exec(noSeason(n));
     if (m) return m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1');
     // F-014: WK-8 und WK-9 tragen dasselbe Kürzel. PSA-10 und UCL-23 sind keine Insert-Nummern.
-    const code = /\b([a-z]{2,4})-0*(\d{1,3})\b(?!\s*\/)/.exec(n);
-    return code && !GRADERS[code[1]] && !TOPPS_VOCAB.has(code[1]) && !TEAM.has(code[1]) ? code[1] + code[2] : null;
+    for (const [, prefix, id] of n.matchAll(/\b([a-z]{2,4})-0*(\d{1,3})\b(?!\s*\/)/g)) {
+      if (!GRADERS[prefix] && !TOPPS_VOCAB.has(prefix) && !TEAM.has(prefix)) return prefix + id;
+    }
+    return null;
   }
   // Produktlinien schließen sich gegenseitig aus (iPhone 15.12.: bei Stadium Club Chrome zählten Topps Now und Joga Bonito)
   // Codex-Test B-025 (16.12.): Match-Attax ist eine eigene Serie.
@@ -1108,8 +1110,8 @@
     ['starball', /\bstar-?\s?ball\b/], ['prodigy', /\bprodig(?:y|ies)\b/], ['first xi', /\bfirst\s*xi\b/], ['behind the lens', /\bbehind\s*the\s*lens\b/],
     ['ultimate stage', /\bultimate\s*stage\b/], ['bonafide ballers', /\bbonafide\b/], ['progression', /\bprogression\b/], ['facing forward', /\bfacing\s*forward\b/], ['last dance', /\blast\s*dance\b/]];
   const toppsInserts = n => new Set(TOPPS_INSERTS.filter(([, re]) => re.test(n)).map(([k]) => k));
-  // Insert-Code „WK-8“, „YQ-12“, „#GL-2“ → Kürzel „wk“ (nur mit Bindestrich oder „#“)
-  const toppsCode = n => { const m = /(?:#\s?([a-z]{2,4})-?\d{1,3}|(?:^|[\s(])([a-z]{2,3})-\d{1,3})(?![a-z0-9])/.exec(n); return m ? (m[1] || m[2]) : null; };
+  // F-019: Derselbe Nummernparser entscheidet auch, ob ein Insert-Kürzel vorliegt.
+  const toppsCode = number => /^([a-z]{2,6})\d/.exec(number || '')?.[1] || null;
   // Kartennummer ohne „#“ („REFRACTOR 32 TOPPS FINEST“, „BUNDESLIGA 2021 83 PSA 10“, Chrome-Test 14.12.): nur eine einzige allein stehende Zahl
   // ohne Note, Auflage, Saison, Jahr, Pop
   function toppsSoft(n) {
@@ -1190,7 +1192,7 @@
       .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
-    const serial = toppsSerial(pn);
+    const serial = toppsSerial(pn), number = toppsNumber(pn);
     const auto = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/.test(pn);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
@@ -1198,8 +1200,8 @@
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
     return {
       player: player.join(' '), ambiguous, first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
-      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number: toppsNumber(pn), soft: toppsSoft(pn), serial, auto,
-      inserts: toppsInserts(pn), code: toppsCode(pn),
+      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number, soft: toppsSoft(pn), serial, auto,
+      inserts: toppsInserts(pn), code: toppsCode(number),
       color: [...colors][0] || null, colors, textures,
       refractor: /\b(refractors?|ref|xfractor|superfractor)\b/.test(pn),
       variation: /\b(variation|var|ssp|case\s*hit)\b/.test(pn), relic: /\b(patch|relic|jersey|trikot|memorabilia)\b/.test(pn),
