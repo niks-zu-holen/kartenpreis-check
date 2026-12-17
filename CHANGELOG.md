@@ -3,6 +3,10 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.45 (18.12.2026) · Topps-Fußballsaisons
+
+- „UCL 2024 25“ mit eigener Kartennummer wie #17 wird als Saison 2024/25 gelesen. Die Vorsaison konnte bisher bei derselben Nummer in der Verkaufsliste erscheinen. Eine lose Kartennummer oder eine Nummerierung wie 25/50 bleibt erhalten.
+
 ## 1.4.44 (18.12.2026) · Pokémon-Nummer am Foto prüfen
 
 - Wenn das Pokémon und sein Set feststehen und mehrere passende Kartennummern im Katalog stehen, lässt sich die fehlende Nummer am Foto auswählen. Die Auswahl funktioniert für RAW und Slabs auf eBay. Eine eindeutige Nummer im Titel hat Vorrang. Die Auswahl berücksichtigt Formen wie V und VMAX sowie die Namen auf Tag-Team-Karten.

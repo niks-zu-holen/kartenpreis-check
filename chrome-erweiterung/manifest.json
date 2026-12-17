@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kartenpreis-Check",
-  "version": "1.4.44",
+  "version": "1.4.45",
   "description": "Zeigt neben Pokémon-, One-Piece- und Topps-Angeboten den Marktwert aus Cardmarket und eBay-Verkäufen.",
   "homepage_url": "https://niks-zu-holen.github.io/kartenpreis-check/",
   "icons": {
@@ -11,7 +11,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "Kartenpreis-Check 1.4.44",
+    "default_title": "Kartenpreis-Check 1.4.45",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",

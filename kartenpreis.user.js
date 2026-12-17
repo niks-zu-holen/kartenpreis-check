@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.44
+// @version      1.4.45
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.44 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.45 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1221,6 +1221,14 @@
   // Saison „2020-21“, „2020/21“, „20/21“, „20-21“ (zweite Zahl = erste + 1)
   const SEASON_RE = /(^|[^0-9\/#])((?:19|20)\d{2}|\d{2})\s?[-\/]\s?((?:19|20)\d{2}|\d{2})(?![0-9])/g;
   const seasonStart = (a, b) => { const x = +a.slice(-2), y = +b.slice(-2); return y === (x + 1) % 100 && (a.length === 4 || (x >= 10 && x <= 40)) ? (a.length === 4 ? +a : 2000 + x) : null; };
+  // F-052 (Chrome, 18.12.): „UCL 2024 25“ neben #17 ist die Saison 2024/25.
+  // Eine einzelne lose Kartennummer oder „25/50“ muss dagegen erhalten bleiben.
+  function spacedSeason(n) {
+    if (!/\b(?:ucl|ucc|uefa|uel|champions league|premier league|bundesliga|soccer|fussball)\b/.test(n)) return n;
+    const hasNumber = /#\s*[a-z]*-?\d{1,3}\b(?!\s*\/)/.test(n);
+    return n.replace(/\b((?:19|20)\d{2})\s+((?:19|20)\d{2}|\d{2})\b(?!\s*(?:\/|of\b|years?\b|jahre?\b))/g,
+      (m, a, b) => (b.length === 4 ? +b === +a + 1 : hasNumber && seasonStart(a, b)) ? a + '-' + b : m);
+  }
   // Codex-Test B-024 (16.12.): „2021/22 … serial 24/25“ nennt nur eine Saison.
   function seasonIn(n, m, pre, a, b, offset) {
     if (a.length === 2 && m.includes('/') && (/\b(?:serial|nummeriert|numbered|no\.?)\s*$/i.test(n.slice(0, offset + pre.length)) ||
@@ -1391,10 +1399,11 @@
       if (candidate.length >= 2) player.push(...candidate);
     }
     if (caps) player.forEach((w, i) => { player[i] = nameCase(w); });
-    const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(p.n) || /\b((?:19|20)\d{2})\b/.exec(p.n);
+    const seasonText = spacedSeason(p.n);
+    const ym = /\b(20\d{2})\s*[-\/]\s*(\d{2,4})\b/.exec(seasonText) || /\b((?:19|20)\d{2})\b/.exec(seasonText);
     const year = ym ? (ym[2] ? `${ym[1]}-${ym[2].slice(-2)}` : ym[1]) : null;
     // Codex-Test B-036 (16.12.): „Super Fractor“ und „Case-Hit“ sind keine Basisdrucke.
-    const pn = p.n.replace(/\b(x|super)[-\s]+fractor\b/g, '$1fractor').replace(/\bcase-hit\b/g, 'case hit').replace(/\btoppsnow\b/g, 'topps now')
+    const pn = seasonText.replace(/\b(x|super)[-\s]+fractor\b/g, '$1fractor').replace(/\bcase-hit\b/g, 'case hit').replace(/\btoppsnow\b/g, 'topps now')
       .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
@@ -2359,7 +2368,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.44';
+  const VERSION = 'v1.4.45';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
