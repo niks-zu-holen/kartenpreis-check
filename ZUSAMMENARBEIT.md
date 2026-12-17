@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 17.12.2026 · Praxistest wegen eBay-Prüfseite unterbrochen |
-| Veröffentlichte Version | [1.4.33](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/aaa08417ec7e6751ba883a3f0f78d75e85183f98/kartenpreis.user.js) (aaa0841), am 17.12.2026 über main und die Commit-URL geprüft |
-| Letzter Commit | Programmstand aaa0841, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 1.678/1.678 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel verglichen, 24 lokale Chrome-Durchläufe und zwei Pausentests |
-| Läuft gerade / halb fertig | 8 von 180 Angeboten gesichtet, teils noch offen. Erneute Prüfseite am 17.12. um 04:37 MEZ, Pause bis 08:37 MEZ. |
-| Offene Befunde | F-001 bis F-028 und B-001 bis B-057 behoben. Zoro OP06-118 mit abweichender Seltenheitsangabe bleibt ungeklärt. |
-| Nächster Schritt | Nach der Pause Version im Browser prüfen, Boa Hancock nachholen, Pokémon und Topps mit RAW und Slabs fortsetzen. |
+| Zuletzt dran | Codex · 17.12.2026 · Live-Test durch eBay-Prüfseite unterbrochen |
+| Veröffentlichte Version | [1.4.37](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/793d1a2f7ed4d2d9187798639c2ae558bae1085d/kartenpreis.user.js) (793d1a2), beide Downloads über main und Commit-Adresse geprüft |
+| Letzter Commit | Programmstand 793d1a2, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 1.854/1.854 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel unverändert, 54 lokale Browserfälle und zwei Tabwechsel |
+| Läuft gerade / halb fertig | 46 von 180 Angeboten gesichtet, 45 nach Typ zugeordnet. Prüfseite am 17.12. um 09:40 MEZ. |
+| Offene Befunde | F-001 bis F-043 und B-001 bis B-057 im Code behoben. Bild- und Jahresabweichungen teils ungeklärt. |
+| Nächster Schritt | Nach Freigabe v1.4.37 mit Zoro OP06-118, PRB02 und BGS 9,5 live nachprüfen. Danach insbesondere weitere Topps-Slabs. |
 
 ## Regeln für beide
 
@@ -108,6 +108,42 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-17 · Codex · Versionen 1.4.34 bis 1.4.37 · F-029 bis F-043
+
+**Stand** · Builds 09b051d, c7cfcdf, 25c7fd4 und 793d1a2 über die Commit-Adressen mit HTTP 200 und Git-Blob-Vergleich für beide Dateien geprüft. Auch beide main-Downloads für 1.4.37 stimmten am 17.12. um 09:40 MEZ überein.
+
+**Chrome und eBay** · Nach manueller Freigabe weitere 38 unterschiedliche Angebote mit Fotos oder Vorschaubildern gesichtet. Eins der 46 insgesamt bleibt unklar. Verkaufslisten nur teilweise geprüft. Erneute Abweisungen bei eBay.com um 08:51 und eBay.de um 08:52 und 08:56 gemeldet. Nach Freigabe durch den Nutzer konnte die Stichprobe fortgesetzt werden. Um 09:40 MEZ bei der Zoro-Nachkontrolle erneut eine Prüfseite, abgebrochen. Keine Umgehung. Das lokale Prüfprotokoll enthält die Einzelbelege.
+
+- Pokémon · Bei Garados SoulSilver 023 enthielten die fünf gespeicherten Vergleiche weder Bandit Ring noch CP6. Bei Evoli hat v1.4.36 in der Liste die falschen 0,12 € bei Together, Weihnachtskalender und Crimp entfernt. Zwei passende Schneeflocken-Verkäufe ergaben 5,75 €, 21 fremde Versionen ausgeschlossen.
+- Topps · Bei Ohtani zeigte v1.4.33 für #1 und #91CB-1 je 19,68 €. Nach Neuladen in v1.4.35 je ein Verkauf zu 26,47 € und 12,89 €. Geometric #91CB-1 hatte 76,71 € aus drei Perspectives-Verkäufen. Danach verblieb ein eigener Verkauf zu 22,03 €. Einzelverkäufe mit geringer Aussagekraft.
+- One Piece · Der Zoro-Verkauf mit abweichender Seltenheitsangabe zeigte auf dem PSA-Label PRB02 EN von 2025, im Set-Merkmal The Best Vol. 2. Der Verkauf war beim Original von 2024 mitgezählt. Beim Gegenvergleich verdrängte ein doppelt gezählter Verkauf ohne Bandnummer den passenden PRB02-Verkauf. Die BGS-Note einer weiteren Karte war nur im Artikelzustand ersichtlich.
+
+| Befund | Status | Ursache und Korrektur in `src/engine.js` und `src/app.js` |
+|---|---|---|
+| F-029 | ✅ behoben in c32b952 | `toppsNumber` und `toppsCode` erhalten den numerischen Anfang von #91CB-1. Keine Mischung mit #1 oder #91CB-2. |
+| F-030 | ✅ behoben in 19b45fc | `toppsParts` erkennt Big Ticket Player(s) als Insert. „Big“ gehörte vorher zum Spielernamen. |
+| F-031 | ✅ behoben in 55e001b | `fourthPrint` trennt ausdrücklich bezeichnete vierte Drucke des Grundsets in Verkaufstiteln und sperrt den pauschalen Cardmarket-Wert. Bildhinweise allein reichen weiterhin nicht. |
+| F-032 | ✅ behoben in b0ae9f4 | `toppsParts` erkennt Wrecking Crew und ordnet Dodgers und Angels dem Team zu. |
+| F-033 | ✅ behoben in 3ed7c2f | `secondPlayer` schließt mit „&“ verbundene vollständige Spielernamen beim Einzelvergleich aus. Vorher entschied teils erst die Ausreißerprüfung. |
+| F-034 | ✅ behoben in 11a04e8 | `toppsEventNumbers` trennt den Namen der Serie 50/50, HR/SB, Kartennummer und Auflage. |
+| F-035 | ✅ behoben in 673e796 | `parse` erkennt KO nach One-Piece-Set- oder Kartencodes als Koreanisch. KO als Spieleffekt bleibt ausgenommen. |
+| F-036 | ✅ behoben in 5f32601 | `TOPPS_PRODUCTS` und `soldFilter` trennen Update und Chrome Update von der Hauptserie, auch bei gleicher Nummer. Suchtest für Jokic enthält deshalb jetzt „chrome update“. |
+| F-037 | ✅ behoben in 11c84b1 | `toppsParts` trennt Perspectives vom Namen. Fremde Inserts ohne Nummer fielen vorher durch die Prüfung. |
+| F-038 | ✅ behoben in 7484d78 | `eventStamp` und `differentPrint` trennen Schneeflocke, Pokémon Together und Standard bei derselben Nummer. Der normale Preis war bei Evoli für beide Stempel erschienen. |
+| F-039 | ✅ behoben in 6292368 | `physicalDefect` sperrt individuelle Crimps und Fehlschnitte in Angebot und Verkäufen aller drei Marken. `app.js` erklärt den ausbleibenden Kaufwert. |
+| F-040 | ✅ behoben in ac1e0f7 | `parse` erkennt die Bandnummer von The Best. `soldFilter` lässt einen nicht genannten Band nicht mehr für PRB02 gelten. |
+| F-041 | ✅ behoben in 8ddd769 | Bei gleichsprachigen One-Piece-Slabs mit ausdrücklich genannten Jahren konnte der Folgejahrgang mitzählen. Die Jahrestoleranz entfällt bei derselben erkannten Sprache. |
+| F-042 | ✅ behoben in dd7a863 | `soldValue` nutzt `addSale`. Ein Verkauf mit gleicher eBay-Nummer am selben Tag zählt auch bei abweichenden Umrechnungen nur einmal. Ein angenommener Preisvorschlag schließt den Verkauf aus. |
+| F-043 | ✅ behoben in e9652d4 | `itemPage`, `evaluate` und `refreshGrades` in `src/app.js` erhalten die bestätigte Note bei Rückkehr in die Liste. Gleiche Artikelnummer, normalisierter Titel und höchstens fünf Tage alte Angaben erforderlich. |
+
+**Belege zur Abgrenzung** · [Topps Chrome 2026](https://setchecklists.com/2026-topps-chrome-baseball/), [Big Ticket Players](https://www.tcdb.com/Checklist.cfm/sid/661316/2026-Topps-Chrome-Big-Ticket-Players), [Topps 50/50](https://www.checklistinsider.com/2024-topps-50-50-shohei-ohtani-baseball), [Machop #52](https://t206cards.com/checklists/pokemon-base-set/machop), [Evoli 133 mit unterschiedlichen Stempeln](https://heycoolbinder.com/card/sv3pt5-133-eevee).
+
+**Tests** · 1.854/1.854 Filter- und Erkennungsfälle (+176 seit v1.4.33), 4.008/4.008 Variantenpaare, 563/563 Gegenproben. Bei den 509 Referenztiteln keine Abweichung. Lokale Tests in Chrome bei 375 und 1.280 Pixeln mit simulierten Verkäufen. 38 Fälle in v1.4.34, 42 in v1.4.35, 48 in v1.4.36 und 54 in v1.4.37. Die Testseite simuliert auch die leere US-Antwort. Die drei Zoro- und Dublettenproben sowie der Tabwechsel reproduzierten in v1.4.36 den Fehler. In v1.4.37 blieb die BGS-Note in zwei zusätzlichen Tabwechseltests auch nach dem Neuladen nur beim richtigen Angebot.
+
+**Risiko und offen** · Fehlt der Stempel oder Druck im Text, kann weiterhin der Preis der normalen Karte erscheinen. Beispiele sind Machollo und Evoli. Bei nicht erwähntem Grading kann die Liste bis zum ersten Öffnen RAW zeigen. Die Jahresprüfung kann auch bei fehlerhaften Jahresangaben echte Treffer ausschließen. Bei Mehrfachangeboten zählt jede Artikelnummer höchstens einmal am selben Tag. Das kann einzelne Verkäufe unterschätzen. Mew 011/025 und Ohtani mit abweichendem Jahr offen. Die letzte Version ist online, ihre eBay-Nachkontrolle steht aus.
+
+**Zurücknehmen** · Den jeweiligen Ursachen-Commit aus der Tabelle mit `git revert <Hash>` zurücknehmen. Bei mehreren Änderungen mit der jüngsten beginnen, anschließend neu testen und mit höherer Versionsnummer bauen.
 
 ### 2026-12-17 · Codex · Versionen 1.4.32 und 1.4.33 · Übergabe an Claude
 
