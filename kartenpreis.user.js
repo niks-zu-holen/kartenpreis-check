@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.32
+// @version      1.4.33
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.32 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.33 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -210,7 +210,16 @@
     `|\\b(?:candidate|kandidat\\w*|potential|possible|m(?:o|oe)glich\\w*|perfe(?:c|k)t\\s+f(?:o|u|ue)r|ideal\\s+f(?:u|ue)r|ready\\s+for|for|f(?:u|ue)r|wie|like|quasi)\\W{0,3}${GR}\\b` +
     `|\\b${GR}\\s?(?:10|[1-9](?:[.,]5)?)\\s?\\?`);
   function parseGrading(w, n) {
-    if (PSEUDO_RE.test(n)) return null;
+    if (PSEUDO_RE.test(n)) {
+      // F-028 (Archiv-Gegenprobe, 17.12.): „PSA10 Contender“ allein ist RAW.
+      // Steht daneben noch eine Note, erst den Artikelzustand abwarten.
+      const notes = w.filter((t, i) => (GRADERS[t] || t === 'grade') && isGrade(w[i + 1]));
+      if (notes.length < 2) return null;
+      // „NM Raw – TAG 10 / PSA 10 Kandidat“ beschreibt zwei mögliche Bewertungen.
+      if (notes.length === 2 && /\b(?:raw|ungraded|unbewertet|ungegradet)\b/.test(n) &&
+          /\b[a-z]+\s*(?:10|[1-9](?:[.,]5)?)\s*[/&]\s*[a-z]+\s*(?:10|[1-9](?:[.,]5)?)\s+(?:kandidat\w*|candidate\w*|contender\w*)\b/.test(n)) return null;
+      return { firm: null, grade: null, unsure: true };
+    }
     const occ = [];
     let neg = false;
     for (let i = 0; i < w.length; i++) {
@@ -351,6 +360,10 @@
 
   // F-014 (eBay, 17.12.): Der Produktname nennt weder Spieler noch Kartensprache.
   const SAMURAI_JAPAN = /\b(?:team[-\s]+)?samurai[-\s]+(?:japan|jp|jpn)\b(?:[-\s]+coll(?:ection)?\b)?/i;
+  // F-027 (Archiv, 17.12.): „Auto PSA-ND SV Elversberg PSA 10“. Der erste Code verdeckte die Note.
+  const TOPPS_AUTO = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/;
+  const autoGradeCode = (a, b) => GRADERS[a] && !GRADERS[b] && !GRADE_FILL.has(b) &&
+    !/^(?:dna|auth|cert|qual|pop|oc|st|pd|mk|mc|ex|nm|vg|gd|sg|fr|pr)$/.test(b) && !TOPPS_VOCAB.has(b);
   function parse(title, hint) {
     const raw = norm(title);
     const w = words(title);
@@ -361,8 +374,10 @@
       .replace(/\b(pre)[- ]+release\b/g, 'prerelease')
       .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
     // F-023: „PSA Magazine“ kann auch auf einer BGS-Karte oder vor einem zweiten „PSA 10“ stehen.
-    const grading = game === 'onepiece' && OP_MAGAZINE.test(n)
-      ? parseGrading(words(n.replace(OP_MAGAZINE, ' ')), n) : parseGrading(w, n);
+    const gradeText = game === 'onepiece' ? n.replace(OP_MAGAZINE, ' ')
+      : game === 'topps' && TOPPS_AUTO.test(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
+        (code, a, b) => autoGradeCode(norm(a), norm(b)) ? ' ' : code)) : n;
+    const grading = parseGrading(gradeText === n ? w : words(gradeText), gradeText);
     const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ') : n;
     const p = {
       title, n, w, game, langConflict: languageConflict(String(title), langText),
@@ -1152,6 +1167,7 @@
     // F-025 (Archiv): „CAC-ANT“ und „BA-JI“ im Autogrammtitel. Bindestriche in Wörtern bleiben erhalten.
     if (auto) for (const [, a, b] of String(title).matchAll(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g)) {
       const prefix = norm(a), suffix = norm(b);
+      if (autoGradeCode(prefix, suffix)) return prefix + suffix;
       if ([prefix, suffix].some(t => TOPPS_VOCAB.has(t) || NO_NAME.has(t) || TEAM.has(t) || GRADERS[t])) continue;
       return prefix + suffix;
     }
@@ -1269,7 +1285,7 @@
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
     const serial = toppsSerial(pn);
-    const auto = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/.test(pn);
+    const auto = TOPPS_AUTO.test(pn);
     const number = toppsNumber(pn, p.title, auto);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
@@ -2154,7 +2170,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.32';
+  const VERSION = 'v1.4.33';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

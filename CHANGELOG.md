@@ -3,6 +3,11 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.33 (17.12.2026) · Gegenproben für RAW und Slabs
+
+- Ein Topps-Autogrammcode wie „PSA-ND“ verdeckt eine nachfolgende Bewertung wie „PSA 10“ oder „BGS 9“ nicht mehr.
+- „PSA 10 Kandidat“ allein bleibt RAW. Steht daneben eine weitere Note, wartet das Skript bei unklarer Zuordnung auf die Artikelmerkmale. Ausdrücklich unbewertete Karten wie „RAW – TAG 10 / PSA 10 Kandidat“ bleiben RAW.
+
 ## 1.4.32 (17.12.2026) · Sonderdrucke und eindeutige Slab-Noten
 
 - Pokémon mit Meisterball- oder Pokéball-Muster erhalten nur passende Verkäufe. Der allgemeine Reverse-Preis entfällt auch als RAW-Richtwert bei Slabs.
