@@ -18,6 +18,16 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-051 (18.12.) Nummern aus der Bildauswahl für Pokémon GO und Strahlende Sterne.
+  ['Pokemon GO Mewtwo VSTAR EN PSA 10 #079/078','pokemon',[
+    ['Pokemon GO Mewtwo VSTAR EN 079/078 PSA 10',true],
+    ['Pokemon GO Mewtwo VSTAR EN 031/078 PSA 10',false],
+    ['Pokemon GO Mewtwo VSTAR JP 079/071 PSA 10',false],
+  ]],
+  ['Pokemon Brilliant Stars Arceus VSTAR EN PSA 10 #176','pokemon',[
+    ['Pokemon Brilliant Stars Arceus VSTAR 176/172 EN PSA 10',true],
+    ['Pokemon Brilliant Stars Arceus VSTAR 184/172 EN PSA 10',false],
+  ]],
   // F-050 (18.12.) Bei Auswahl einer Katalognummer müssen Nummer und Nenner stimmen.
   ['Pokemon 151 Charizard ex PSA 10 EN #199','pokemon',[
     ['Pokemon 151 Charizard ex 199/165 EN PSA 10',true],
@@ -2157,6 +2167,18 @@ for (const [titel, soll] of [
   ['Pokemon Team Up Pikachu & Zekrom GX EN PSA 10', '33,162,184'],
   ['Pokemon Team Up Pikachu GX EN PSA 10', ''],
   ['Pokemon Hidden Fates Moltres & Zapdos & Articuno GX EN PSA 10', '44,66,69'],
+  ['Pokemon GO Mewtwo VSTAR EN PSA 10', '31,79,86'],
+  ['Pokémon GO Dragoran VSTAR DE PSA 10', '50,81'],
+  ['Pokemon GO Melmetal VMAX EN', '48,80'],
+  ['Pokemon GO Mewtwo VSTAR JP PSA 10', ''],
+  ['Pokemon GO Mewtwo VSTAR EN S10b PSA 10', ''],
+  ['Pokemon 151 Charizard ex EN sv2a PSA 10', ''],
+  ['Pokemon GO Mewtwo VSTAR PSA 10', ''],
+  ['Pokemon Mewtwo VSTAR EN PSA 10 Go', ''],
+  ['Pokemon GO Mewtwo VSTAR EN 079/078 PSA 10', ''],
+  ['Pokemon Brilliant Stars Arceus VSTAR EN PSA 10', '123,176,184'],
+  ['Pokémon Strahlende Sterne Arceus VSTAR DE PSA 10', '123,176,184'],
+  ['Pokémon Arceus VSTAR DE PSA 10', ''],
   ['Pokemon 151 Charizard ex 199/165 PSA 10 EN', ''],
   ['Pokemon 151 Charizard ex 199 PSA 10 EN', ''],
   ['Pokemon 151 Charizard ex 999 PSA 10 EN', ''],
@@ -2168,7 +2190,7 @@ for (const [titel, soll] of [
 ]) {
   const r = E.analyze(titel, { pokemonDb: db });
   const ist = E.pokemonChoices(r, db).map(x => x.number).join(',');
-  if (ist === soll) ok++; else { bad++; console.log('FALSCH F-050', titel, ist, soll); }
+  if (ist === soll) ok++; else { bad++; console.log('FALSCH F-050/051', titel, ist, soll); }
 }
 for (const [titel, spiel, verkaeufe] of MEHRHEIT) {
   const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });

@@ -803,8 +803,24 @@
   // Pokémon sonst gibt (ein Verkauf, der nur so ein anderes Set nennt, zählt nicht)
   const HINT_SUF = /^(gx|vmax|vstar|break|prime)$/;
   function setHintFor(p, db, nameSets, okGroup) {
-    if (!nameSets.size || cardNums(p.n).size || !(p.species && p.species.length)) return null;
+    if (cardNums(p.n).size || !p.species?.length) return null;
     const sp = new Set(p.species.flat());
+    // F-051 (Katalogprobe, 18.12.): „GO“ allein ist zu kurz. Nur der vollständige Name
+    // mit ausdrücklicher westlicher Sprache belegt den /078-Katalog statt S10b.
+    if (!nameSets.size && ['de', 'en', 'fr', 'it'].includes(p.lang) && /\bpokemon[- ]+go\b/.test(p.n)) {
+      const go = db.byId.get('swsh10.5');
+      if (go) nameSets = new Set([go]);
+    }
+    if (!nameSets.size) return null;
+    // „Arceus“ ist auch ein Setname. Bei ausdrücklich genanntem mehrteiligen Set
+    // hat der einzelne Pokémon-Name ohne eigenen Setcode keinen zweiten Beleg.
+    if (nameSets.size > 1) {
+      const full = [...nameSets].filter(s => s.nws.some(nw => nw.length > 1 &&
+        (' ' + p.w.join(' ') + ' ').includes(' ' + nw.join(' ') + ' ')));
+      if (full.length === 1 && [...nameSets].every(s => s === full[0] ||
+          (s.nws.some(nw => nw.length === 1 && sp.has(nw[0])) && !s.codeList.some(c => p.w.includes(c)))))
+        nameSets = new Set(full);
+    }
     const isSp = c => c.slice(1).some(nm => nm && words(nm).some(x => sp.has(x)));
     const nums = new Set(), dens = new Set(), suf = new Set(), own = [];
     for (const st of nameSets) {
@@ -1065,8 +1081,8 @@
     if (!db || !hint || hint.own.length !== 1 || hint.nums.length < 2 || !p.species?.length ||
         !['raw', 'graded'].includes(r.kind) || r.rawSpecial || (!p.grading && p.w.some(w => GRADER_ONLY.test(w))) ||
         (p.grading && !(p.grading.firm && p.grading.grade))) return [];
-    const set = db.sets.find(s => s.id === hint.own[0].id);
-    if (!set || !set.o) return [];
+    const set = db.byId.get(hint.own[0].id);
+    if (!set || !set.o || [...jpCodes(p.n)].some(c => c !== set.id.toLowerCase() && !set.codeList.includes(c))) return [];
     // Eine unaufgelöste lose Nummer könnte der Auswahl widersprechen. Setname und Note auslassen.
     const setWords = new Set(set.nws.flat());
     if (p.w.some((w, i) => /^\d{1,3}$/.test(w) && !setWords.has(w) &&
@@ -1093,11 +1109,12 @@
         score = Math.max(score, ws.length - (ws.some(x => suffix.test(x)) && !suffixes.length ? 2 : 0));
       }
       if (score < 0 || score < best) continue;
-      const tag = '#' + card[0], title = p.title + ' ' + tag;
+      const text = '#' + card[0] + '/' + String(set.o).padStart(String(card[0]).length, '0');
+      const tag = set.id === 'swsh10.5' ? text : '#' + card[0], title = p.title + ' ' + tag;
       const m = matchPokemon({ ...p, title, n: norm(title), w: words(title) }, db);
       if (!m.ok || m.unsure || m.set.id !== set.id || normId(m.card.localId) !== number) continue;
       if (score > best) { choices.length = 0; best = score; }
-      choices.push({ key: 'num-' + number, number, tag, text: tag + '/' + set.o, hint: name, setId: set.id });
+      choices.push({ key: 'num-' + number, number, tag, text, hint: name, setId: set.id });
     }
     return choices.length > 1 ? choices : [];
   }
