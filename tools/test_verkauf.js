@@ -18,6 +18,24 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-048 (Chrome, 17./18.12.): Die Japan Edition bekam fünf reguläre Wonderkids-Verkäufe.
+  ['Lamine Yamal Rookie Wonderkids Topps Chrome UCC 2023/24 Japan Edition PSA 10','topps',[
+    ['2023-24 Topps Chrome UCC Wonderkids Lamine Yamal PSA 10',false],
+    ['Lamine Yamal RC Wonderkids PSA 10 - Barcelona - 2023-24 Topps Chrome UCC',false],
+    ['Topps Chrome UCC 2023-24 Japan Ed. Lamine Yamal Wonderkids PSA 10',true],
+    ['Lamine Yamal Wonderkids Topps Chrome UCC 2023/24 Japanese Edition PSA 10',true],
+    ['Lamine Yamal Wonderkids Topps Chrome UCC 2023/24 Japan Edition Auto PSA 10',false],
+  ]],
+  ['Lamine Yamal RC PSA 10 Wonderkids Barcelona Topps Chrome UCC 2023-24','topps',[
+    ['Lamine Yamal Rookie Wonderkids Topps Chrome UCC 2023/24 Japan Edition PSA 10',false],
+    ['2023-24 Topps Chrome UCC Lamine Yamal Wonderkids PSA 10',true],
+  ]],
+  ['Topps Chrome 2024 Japan Edition Shohei Ohtani #17','topps',[
+    ['2024 Topps Chrome Shohei Ohtani Japan Edition #17',true],
+    ['2024 Topps Chrome Shohei Ohtani #17',false],
+    ['2024 Topps Chrome Japan Edition Aaron Judge #17',false],
+    ['2024 Topps Chrome Japan Edition Shohei Ohtani #18',false],
+  ]],
   // F-044 (Chrome, 17.12.): Der PRB02-Verkauf mit SR zählte bei SEC ohne Jahresangabe.
   ['One Piece Roronoa Zoro OP06-118 Wings of the Captain SEC PSA 10 EN','onepiece',[
     ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN',false],
