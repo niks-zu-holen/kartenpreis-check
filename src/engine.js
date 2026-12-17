@@ -302,7 +302,9 @@
     const n = game === 'onepiece' ? raw.replace(/\b(\d+\s*(?:st|nd|rd|th))[-\s]*anv\b/g, '$1 anniversary')
       .replace(/\b(pre)[- ]+release\b/g, 'prerelease')
       .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
-    const grading = parseGrading(w, n);
+    // F-023: „PSA Magazine“ kann auch auf einer BGS-Karte oder vor einem zweiten „PSA 10“ stehen.
+    const grading = game === 'onepiece' && OP_MAGAZINE.test(n)
+      ? parseGrading(words(n.replace(OP_MAGAZINE, ' ')), n) : parseGrading(w, n);
     const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ') : n;
     const p = {
       title, n, w, game, langConflict: languageConflict(String(title), langText),
@@ -940,6 +942,8 @@
     }
     const pre = p.opCode.split('-')[0];
     // F-016 (eBay, 17.12.): ST21 und ST31 sind zusätzliche Drucksets, keine Basispreise.
+    // F-023 (eBay-Archiv): „PSA exclusive“ bezeichnet den Druck, nicht die reguläre Leader-Karte.
+    if (OP_MAGAZINE.test(p.n)) return { ok: false, reason: 'PSA-Sonderdruck ohne gesicherten Cardmarket-Preis' };
     const heroineSet = heroines(p);
     // F-018: Ohne belegten Druck darf auch bei fehlenden Slab-Verkäufen kein RAW-Richtwert erscheinen.
     if (heroineSet && heroineSet !== pre) return { ok: false, reason: 'Heroines-Ausgabe ohne gesicherten Einzelpreis' };
@@ -1245,7 +1249,7 @@
       const extra = v.red ? 'red' : v.manga ? (/\bsuper\b/.test(p.n) && !/\bmanga\b/.test(p.n) ? 'super' : 'manga') : v.wanted ? 'wanted'
         : v.sp ? 'sp' : v.alt ? 'alt art' : '';
       const prbWord = v.prb == null || /^PRB/.test(p.opCode) ? '' : /\bprb\b|\bprb\s*-?\s*0?\d\b/.test(p.n) ? 'prb' : 'best';
-      const series = /\bheroines?\b/.test(p.n) ? 'heroines' : [...opDecks(p)][0];
+      const series = OP_MAGAZINE.test(p.n) ? 'magazine' : /\bheroines?\b/.test(p.n) ? 'heroines' : [...opDecks(p)][0];
       return [...new Set([J([p.opCode, series, prbWord, extra, gradeTxt]), J([p.opCode, gradeTxt])])];
     }
     if (p.game === 'topps') {
@@ -1361,6 +1365,7 @@
     if (out.has('EB04')) { out.add('OP14'); out.add('OP15'); } // EB04 erschien auf Englisch in OP14/OP15
     return out;
   };
+  const OP_MAGAZINE = /\bpsa[-\s]+(?:magazin(?:e)?|exclusive?)\b/;
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_RANK = /\btop\s?(4|8|16|32|64|128|256)\b/;
@@ -1391,6 +1396,7 @@
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (otherEvent(p.n, q.n)) out.push((/\bcampaign\b/.test(q.n) || OP_DAY.test(q.n)) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
+      if (OP_MAGAZINE.test(p.n) !== OP_MAGAZINE.test(q.n)) out.push('PSA-Sonderdruck');
       if (otherHeroines(p, q)) out.push('Heroines-Ausgabe nicht belegt');
       if (!sameSet(opDecks(p), opDecks(q))) out.push('anderes Starterdeck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
@@ -1634,6 +1640,7 @@
       // zweiter Haupt-Grader im Verkaufstitel („PSA 10 CGC“, Chrome-Test 14.12.): unklar, welcher gilt
       if (g && g.firm && q.grading && (q.grading.firms || []).some(f => f !== g.firm && MAJOR.has(f)) && !(g.firms || []).some(f => f !== g.firm && MAJOR.has(f))) return false;
       if (p.game === 'onepiece') {
+        if (!anyVariant && OP_MAGAZINE.test(p.n) !== OP_MAGAZINE.test(q.n)) return false;
         if (!anyVariant && otherHeroines(p, q)) return false;
         if (!anyVariant && !sameSet(opDecks(p), opDecks(q))) return false;
         // Jahr im Etikett (Chrome-Test 14.12.: 2022er Winner-Promo bekam 2024er Storage-Box-Drucke, 2024er SP bekam 2026er Neudrucke)

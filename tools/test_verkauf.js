@@ -18,6 +18,20 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-023 (eBay-Titel und Gegenproben, 17.12.2026) PSA-Magazinpromos von regulären One-Piece-Drucken unterscheiden
+  ['One Piece Shanks OP09-001 Leader PSA Exclusive Card EN', 'onepiece', [
+    ['One Piece Shanks OP09-001 Leader EN', false],
+    ['Shanks OP09-001 PSA Magazine Promo English', true],
+    ['Shanks OP09-001 PSA Magazin EN PSA 10', false],
+  ]],
+  ['One Piece Shanks OP09-001 EN PSA 10', 'onepiece', [
+    ['PSA 10 Shanks OP09-001 PSA Magazine Exclusive EN',false],
+    ['Shanks OP09-001 PSA 10 English',true],
+  ]],
+  ['One Piece Shanks OP09-001 PSA Magazine EN PSA 10','onepiece',[
+    ['Shanks OP09-001 PSA 10 EN',false],
+    ['PSA 10 Shanks OP09-001 PSA Exclusive EN',true],
+  ]],
   // F-022 (eBay-Titel und Gegenproben, 17.12.2026) One-Piece-Jubiläen auch mit ANV und ANN nach Jahrgang trennen
   ['One Piece Card Game Sabo OP10-049 Promo Foil EN PSA 10 3rd ANV 2025','onepiece',[
     ['Sabo OP10-049 EN PSA 10',false],
@@ -1646,6 +1660,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-023 (eBay-Titel und Gegenproben, 17.12.2026) PSA-Magazinpromos von regulären One-Piece-Drucken unterscheiden
+{
+  const title='Bandai One Piece Card Game Shanks OP09-001 Leader PSA exclusive Card EN';
+  const raw=E.analyze(title,{opDb}), slab=E.analyze(title+' PSA 10',{opDb});
+  if (!raw.onepiece.ok && raw.kind==='raw' && !slab.onepiece.ok && slab.queries?.[0].includes('magazine') &&
+      E.parse(title+' BGS 9.5').grading?.firm === 'BGS') ok++;
+  else {bad++;console.log('FALSCH F-023');}
+}
 // F-022 (eBay-Titel und Gegenproben, 17.12.2026) One-Piece-Jubiläen auch mit ANV und ANN nach Jahrgang trennen
 {
   const a=E.parse('One Piece Sabo OP10-049 3rd ANV');
