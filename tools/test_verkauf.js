@@ -18,6 +18,16 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-049 (18.12.) Ein unvollständiges Angebot erlaubt zunächst beide Auflagen zur Bildprüfung.
+  ['Topps Chrome Aaron Judge Green #17 PSA 10','topps',[
+    ['Topps Chrome Aaron Judge Green 12/50 #17 PSA 10',true],
+    ['Topps Chrome Aaron Judge Green 8/99 #17 PSA 10',true],
+    ['Topps Chrome Aaron Judge Green 8/99 #18 PSA 10',false],
+  ]],
+  ['Topps Chrome Aaron Judge Green /50 #17 PSA 10','topps',[
+    ['Topps Chrome Aaron Judge Green 12/50 #17 PSA 10',true],
+    ['Topps Chrome Aaron Judge Green 8/99 #17 PSA 10',false],
+  ]],
   // F-048 (Chrome, 17./18.12.): Die Japan Edition bekam fünf reguläre Wonderkids-Verkäufe.
   ['Lamine Yamal Rookie Wonderkids Topps Chrome UCC 2023/24 Japan Edition PSA 10','topps',[
     ['2023-24 Topps Chrome UCC Wonderkids Lamine Yamal PSA 10',false],
@@ -2162,6 +2172,8 @@ for (const [titel, spiel, suche, verkaeufe] of ERSATZ) {
 }
 // Angebot ohne Kartennummer, gezählte Verkäufe mit verschiedenen Nummern → Hinweis (Chrome-Test 14.12. Haaland Topps Now)
 for (const [titel, verkaeufe, soll] of [
+  ['Topps Chrome Aaron Judge Green #17 PSA 10', ['Topps Chrome Aaron Judge Green 12/50 #17 PSA 10', 'Topps Chrome Aaron Judge Green 8/99 #17 PSA 10'], 'Auflage, /50, /99'],
+  ['Topps Chrome Aaron Judge Green #17 PSA 10', ['Topps Chrome Aaron Judge Green 12/50 #17 PSA 10', 'Topps Chrome Aaron Judge Green 8/50 #17 PSA 10'], null],
   ['Topps Chrome Aaron Judge #7 PSA 10', ['Topps Chrome 2024 Aaron Judge #7 PSA 10', 'Topps Chrome 2025 Aaron Judge #7 PSA 10'], 'Jahrgang, 2024, 2025'],
   ['Topps Chrome Jude Bellingham #7 PSA 10', ['Topps Chrome 2024/25 Jude Bellingham #7 PSA 10', 'Topps Chrome 2025 Jude Bellingham #7 PSA 10'], null],
   ['Topps 2024 Aaron Judge #7 PSA 10', ['Topps Chrome 2024 Aaron Judge #7 PSA 10', 'Topps Finest 2024 Aaron Judge #7 PSA 10'], 'Produktlinie, chrome, finest'],

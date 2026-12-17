@@ -381,8 +381,20 @@
   // onPartial (C10, Gesamttest 15.12.: 3 Slabs nacheinander erst nach 1,5 / 25 / 33 s): Zwischenwert nach der 1. Suche zeigen,
   // solange die 2. noch in der Warteschlange steht. Gleiche eBay-Last, der Wert steht nur früher da.
   // Wert aus Verkäufen (eBay.de, eBay.com, 130point, PriceCharting): neueste zuerst, Ausreißer, Preisabfall, Durchschnitt
-  function soldStats(r, arr) {
+  function soldStats(r, arr, ebaySales = false) {
     arr = arr.map((h, i) => [h, i]).sort((a, b) => (soldTime(b[0].date) - soldTime(a[0].date)) || (a[1] - b[1])).map(x => ({ ...x[0] })); // neueste zuerst
+    // F-049 (18.12.): Auch eine einzelne, teure Ausgabe kann die abgebildete sein.
+    // Nur bereits passende Verkäufe, vor Mehrheits- und Preisfilter, ohne Preisvorschläge.
+    let choiceRows = null, conflict = null;
+    if (ebaySales && EBAY_LIKE && r.p.game === 'topps') {
+      let candidates = arr.filter(h => !h.offer);
+      if (E.toppsParts(r.p).product === 'now') {
+        const other = E.consensus(r.p, r.pokemon, candidates.map(h => h.title), true);
+        candidates = candidates.filter((h, i) => !other[i]);
+      }
+      conflict = E.mixedNumbers(r.p, r.pokemon, candidates.map(h => h.title));
+      if (conflict) choiceRows = candidates;
+    }
     // Ausreißer (falsch zugeordnet, beschädigt, Sammelverkauf): mehr als 1,8-mal bzw. weniger als die Hälfte des Medians
     // der neuesten 10 Verkäufe zählen nicht (ab 4 Verkäufen; bei 3 nur grobe Ausreißer über 2,5-mal bzw. unter 0,4-mal,
     // iPhone 15.12.: Bisasam PSA 10 mit 19,50 €, 69,52 € und 969,54 €)
@@ -413,10 +425,10 @@
     // Liste: alle gezählten Verkäufe sichtbar (Chrome-Test 14.12.: 6 Preisvorschläge verdrängten gezählte Verkäufe), Rest bis 8 Zeilen
     let items = arr.slice(0, Math.max(lastUsed + 1, 3));
     if (items.length > 8) { const keep = new Set(recent); let room = Math.max(0, 8 - recent.length); items = items.filter(h => keep.has(h) || room-- > 0); }
-    const mixed = E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title));
+    const mixed = conflict || E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title));
     return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
       newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, spread, mixed,
-      choiceRows: mixed && r.p.game === 'topps' ? arr : null };
+      choiceRows };
   }
   // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
   const markOtherOf = (r, arr) => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
@@ -446,8 +458,8 @@
       if (qi === 0 && qs[1] && onPartial && !cacheOnly && (fresh || await peek(`sold:${qs[1]}`, SOLD_TTL, shared) === undefined)) {
         const ph = hits.map(x => ({ ...x }));
         markOther(ph);
-        const st = stats(ph);
-        if (st.n) onPartial({ ...st, alt: stats([]), ver: null, us: null, p130: null, usTried: false, usNote: null, usOff: null, usMissing: false,
+        const st = soldStats(r, ph, true);
+        if (st.n && !st.choiceRows) onPartial({ ...st, alt: stats([]), ver: null, us: null, p130: null, usTried: false, usNote: null, usOff: null, usMissing: false,
           ersatz: null, ersatzMissing: false, ersatzTried: false, at, query: q, partial: true });
       }
     }
@@ -492,7 +504,7 @@
         .sort((a, b) => (Math.abs(a.grade - want) - Math.abs(b.grade - want)) || (a.grade - b.grade)); // nächste Note, bei Gleichstand die schlechtere
       if (all.length) ersatz = { ...all[0], firm: r.p.grading.firm, query: r.ersatzQuery, others: all.slice().sort((a, b) => b.grade - a.grade) };
     }
-    const us = usInfo ? { ...stats(usHits), ...usInfo } : null;
+    const us = usInfo ? { ...soldStats(r, usHits, true), ...usInfo } : null;
     // von 130point übernommene Verkäufe (Nutzer 15.12.): nur gespeichert, nie selbst abgefragt; auch neben eBay.de-Verkäufen
     // (Nutzer 15.12.: bei „wenig Daten“ 130point als Vergleich)
     let p130 = null;
@@ -515,7 +527,7 @@
       for (const it of items) groups.set(it.ver, (groups.get(it.ver) || 0) + 1);
       verInfo = { n: items.length, groups: [...groups].sort((a, b) => b[1] - a[1]), items: items.slice(0, 8) };
     }
-    return { ...stats(hits), alt: stats(alt), ver: verInfo, us: us && us.n ? us : null, p130, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
+    return { ...soldStats(r, hits, true), alt: stats(alt), ver: verInfo, us: us && (us.n || us.choiceRows) ? us : null, p130, usTried: !!usInfo, usNote, usOff, usMissing: usNote === 'missing', ersatz, ersatzMissing, ersatzTried, at, query: used || (r.queries || [])[0] };
   }
 
   // ───────────── Oberfläche ─────────────
@@ -1652,8 +1664,8 @@
         const stand = h('div', { class: 'kpc-note' }, s.at ? `Stand ${new Date(s.at).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} ${clock(s.at)} (5 Tage gespeichert)` : 'Gespeicherter Wert', budget, ' ',
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
         // Codex-Test B-051 (16.12.): Bei unvereinbaren Reihen keinen Kaufwert aus unterschiedlichen Karten bilden.
-        const group = s.n ? s : s.p130 && s.p130.n ? s.p130 : s.man && s.man.eur ? s.man.st : s.us;
-        if (group && group.mixed && (['Produktlinie', 'Jahrgang', 'Parallele'].includes(group.mixed[0]) ||
+        const group = s.n || s.choiceRows ? s : s.p130 && s.p130.n ? s.p130 : s.man && s.man.eur ? s.man.st : s.us;
+        if (group && group.mixed && (['Produktlinie', 'Jahrgang', 'Parallele', 'Auflage'].includes(group.mixed[0]) ||
             (EBAY_LIKE && p.game === 'topps' && group.mixed[0].startsWith('#')))) {
           const [field, ...values] = group.mixed[0].startsWith('#') ? ['Kartennummer', ...group.mixed] : group.mixed;
           // F-046: Nur tatsächlich belegte Alternativen aus der betroffenen Verkaufsliste.
@@ -1666,8 +1678,8 @@
                 return E.toppsField(t, field) === o.key;
               }).map(({ outlier, older, other, ...it }) => it);
               markOtherOf(r, rows);
-              const filtered = soldStats(r, rows);
-              if (!filtered.n) return show(s, true, picks);
+              const filtered = soldStats(r, rows, true);
+              if (!filtered.n && !filtered.choiceRows) return show(s, true, picks);
               const clean = { ...s, man: null, p130: null, us: null };
               show(group === s ? { ...clean, ...filtered } : { ...clean, us: { ...group, ...filtered } },
                 true, [...picks, { value: o.text, source: s }]);

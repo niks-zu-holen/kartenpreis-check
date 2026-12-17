@@ -1955,7 +1955,7 @@
     return [...new Set(p.w.filter(t => /^[a-z][a-z'-]{2,}$/.test(t) && !TOPPS_VOCAB.has(t) && !TEAM.has(t) && !NO_NAME.has(t) && !GRADERS[t]
       && !GRADE_FILL.has(t) && !NEG.has(t) && !name.has(t) && !EVENT_STOP.has(t)))];
   }
-  function consensus(p, match, titles) {
+  function consensus(p, match, titles, eventOnly = false) {
     const out = titles.map(() => null);
     const pick = (vals, why) => { // vals: je Titel eine Menge möglicher Werte oder null
       const cnt = new Map();
@@ -1969,7 +1969,7 @@
     if (p.game === 'topps') {
       const tp = toppsParts(p);
       const qs = titles.map(t => toppsParts(parse(t, { game: 'topps' })));
-      if (!tp.product) pick(qs.map(q => (q.product ? new Set([q.product]) : null)), 'andere Produktlinie');
+      if (!eventOnly && !tp.product) pick(qs.map(q => (q.product ? new Set([q.product]) : null)), 'andere Produktlinie');
       // Topps Now ohne Nummer: zuerst die Verkäufe mit denselben Ereigniswörtern („Derby Win“) entscheiden lassen
       const ev = !tp.number && tp.product === 'now' ? toppsEventWords(p) : [];
       if (ev.length) {
@@ -1982,6 +1982,7 @@
           titles.forEach((t, i) => { if (!qs[i].number && !hitsEv[i]) out[i] = out[i] || 'anderes Ereignis'; });
         }
       }
+      if (eventOnly) return out;
       if (!tp.number) pick(qs.map(q => (q.number ? new Set([q.number]) : null)), 'andere Kartennummer');
       if (!tp.seasons.size) pick(qs.map(q => (q.seasons.size ? q.seasons : null)), 'anderer Jahrgang');
       if (!tp.serial) pick(qs.map(q => (q.serial ? new Set([q.serial]) : null)), 'andere Auflage');
@@ -1994,6 +1995,7 @@
   // gezählt wurden #144 und #173): ab zwei verschiedenen Nummern ist der Wert nur grob
   function toppsField(q, field) {
     if (field === 'Produktlinie') return q.product;
+    if (field === 'Auflage') return q.serial ? '/' + q.serial : null;
     if (field === 'Jahrgang') return q.year || [...q.seasons].join('/');
     if (field === 'Parallele') return [...q.colors].sort().concat([...q.textures].sort(),
       q.refractor && !q.colors.size && !q.textures.size ? ['refractor'] : []).join(' ');
@@ -2018,6 +2020,9 @@
         const variants = new Set(sales.map(q => toppsField(q, 'Parallele')).filter(Boolean));
         if (variants.size > 1) return ['Parallele', ...variants];
       }
+      // F-049 (18.12.): Die gleiche Farbe kann mehrere Auflagen haben.
+      const serials = new Set(sales.map(q => toppsField(q, 'Auflage')).filter(Boolean));
+      if (!offer.serial && serials.size > 1) return ['Auflage', ...serials];
       if (!offer.number && !offer.soft) nums = sales.map(q => q.number || q.soft);
     }
     else if (p.game === 'pokemon' && !(match && match.ok) && !cardNums(p.n).size) nums = titles.map(t => [...cardNums(norm(t))][0]);
