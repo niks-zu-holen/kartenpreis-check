@@ -18,6 +18,16 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-027 (eBay-Titel und Gegenproben, 17.12.2026) Autogrammcodes mit Grader-Kürzel von einer nachfolgenden Slab-Note trennen
+  ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto PSA-ND SV Elversberg','topps',[
+    ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto #PSA-ND',true],
+    ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto BA-ND',false],
+    ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto PSA-ND SV Elversberg PSA 10',false],
+  ]],
+  ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto PSA-ND SV Elversberg PSA 10','topps',[
+    ['PSA 10 Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto #PSA-ND',true],
+    ['Topps Bundesliga 2026/27 Noah Darvich Future Stars Auto PSA-ND',false],
+  ]],
   // F-025 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Autogrammcodes und einstellige Insert-Präfixe ohne Raute lesen
   ['Topps 2024 Chrome F1 Andrea Kimi Antonelli CAC-ANT Chrome Auto PSA 9', 'topps', [
     ['Topps Chrome 2024 Andrea Kimi Antonelli #CAC-ANT Autograph PSA 9', true],
@@ -1686,6 +1696,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-027 (eBay-Titel und Gegenproben, 17.12.2026) Autogrammcodes mit Grader-Kürzel von einer nachfolgenden Slab-Note trennen
+{
+  for(const [suffix,grade,num] of [['PSA-ND',null,'psand'],['PSA-ND SV Elversberg PSA 10',10,'psand'],['PSA-ND SV Elversberg BGS 9',9,'psand'],['PSA-GM 10',10,null],['PSA-DNA 9',9,null],['PSA-10',10,null]]) {
+    const p=E.parse('Topps Bundesliga Noah Darvich Auto '+suffix), number=E.toppsParts(p).number;
+    if((p.grading?.grade??null)===grade && number===num) ok++; else {bad++;console.log('FALSCH F-027',suffix,p.grading,number);}
+  }
+}
 // F-025 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Autogrammcodes und einstellige Insert-Präfixe ohne Raute lesen
 {
   for(const [t,n] of [['Topps Chrome Kenan Yildiz CA-KY Auto','caky'],['Topps Chrome On-Card Auto Mario Gomez',null],
