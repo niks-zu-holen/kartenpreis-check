@@ -3,6 +3,11 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.35 (17.12.2026) · Topps Chrome Update
+
+- Topps Update und Chrome Update werden von der Hauptserie getrennt, auch bei gleicher Kartennummer. Die Suche enthält jetzt den Zusatz „Update“.
+- Perspectives wird als Insert erkannt, auch wenn es direkt auf den Spielernamen folgt. Beim Test der Geometric #91CB-1 zählen die drei fremden Perspectives-Verkäufe nicht mehr.
+
 ## 1.4.34 (17.12.2026) · Ohtani, Grundset und koreanische Slabs
 
 - Topps trennt #91CB-1 und #1. Big Ticket Players und Wrecking Crew sind eigene Inserts. Dodgers und Angels werden als Team erkannt. Ein zweiter vollständiger Spielername nach „&“ verhindert einen Einzelvergleich.

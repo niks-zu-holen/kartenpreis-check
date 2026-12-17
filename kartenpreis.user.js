@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.34
+// @version      1.4.35
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.34 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.35 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -1201,6 +1201,8 @@
     ['platinum anniversary', /\bplatinum[-\s]*anniv(?:ersary)?\b/],
     ['gypsy queen chrome', n => /\bgypsy[-\s]*queen\b/.test(n) && /\bchrome\b/.test(n)],
     ['gypsy queen', /\bgypsy[-\s]*queen\b/],
+    // F-036 (Chrome, 17.12.): Update und Hauptserie haben auch bei gleichem Spieler eigene Nummern.
+    ['chrome update', n => /\bchrome\b/.test(n) && /\bupdate\b/.test(n)], ['update', /\bupdate\b/],
     ['paddock pass', /\bpaddock\s*pass\b/], ['chrome black', /\bchrome\s*black\b/], ['chrome', /\bchrome\b/]]; // „Chrome Black“ ist ein Produkt (Chrome-Test 14.12.)
   const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b|\bbuli\b/], // „BULI“ (Chrome-Test 14.12.)
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
@@ -1210,7 +1212,9 @@
   const BIG_TICKET = /\bbig[-\s]+ticket[-\s]+players?\b/i;
   // F-032 (Chrome, 17.12.): „Wrecking Crew“ hinter Ohtani oder vor einem anderen Spieler.
   const WRECKING_CREW = /\bwrecking[-\s]+crew\b/i;
-  const TOPPS_INSERTS = [['wrecking crew', WRECKING_CREW], ['big ticket players', BIG_TICKET], ['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
+  // F-037 (Chrome, 17.12.): „Perspectives“ hinter dem Spielernamen, mit und ohne Nummer.
+  const PERSPECTIVES = /\bperspectives\b/i;
+  const TOPPS_INSERTS = [['perspectives', PERSPECTIVES], ['wrecking crew', WRECKING_CREW], ['big ticket players', BIG_TICKET], ['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
     ['gamers', /\bgamers\b/], ['ageless alchemy', /\bageless[-\s]+alchemy\b/], ['renaissance', /\brenaissance\b/],
     ['neon nights', /\bneon[-\s]+nights?\b/], ['sensational samurai', /\bsensational[-\s]+samurai\b/],
     ['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
@@ -1266,6 +1270,7 @@
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
     // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
     const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(BIG_TICKET, ' ').replace(WRECKING_CREW, ' ')
+      .replace(PERSPECTIVES, ' ')
       .replace(/\b(?:(?:los angeles|la)\s+)?(?:dodgers|angels)\b/gi, ' ')
       .replace(/\b(?:neon[-\s]+nights?|sensational[-\s]+samurai)\b/gi, ' ').replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
       .replace(/\b(?:mini[-\s]*diamonds?|ray[-\s]*wave|members[-\s]*only)\b/gi, ' ');
@@ -1924,7 +1929,7 @@
         if (tp.code && !sNum && !tp.inserts.size) return false;
         if ((!sameNum || (tp.inserts.size && qt.inserts.size)) && !sameSet(tp.inserts, qt.inserts)) return false;
         if (!sameNum && qt.code && qt.code !== tp.code) return false;
-        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:chrome samurai japan|platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
+        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:(?:chrome )?update|chrome samurai japan|platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
         if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;
@@ -2208,7 +2213,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.34';
+  const VERSION = 'v1.4.35';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

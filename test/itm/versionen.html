@@ -48,6 +48,14 @@
   const berg = { titel: 'GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, auflage: '1st Edition',
     sold: [['GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', 5050], [garados.titel, 357], ['Gyarados Mysterious Mountains 1st Edition Japanese 028 PSA 10', 420]] };
   const FAELLE = {
+    // F-036/F-037 (Chrome, 17.12.) · Nur fremde Treffer und eine positive Gegenprobe. Preise simuliert.
+    fremdGeo: { titel: '2026 Topps Chrome Shohei Ohtani 1991 Topps Baseball #91CB-1 Geometric Refractor', spiel: 'Sport Trading Cards', zustand: 'Unbewertet', sold: [
+      ['2026 Topps Chrome Update Shohei Ohtani #P-20 Perspectives Geometric Refractor', 171],
+      ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor #P-20', 172],
+      ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor Dodgers', 173]] },
+    updateGeo: { titel: '2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor #P-20', spiel: 'Sport Trading Cards', zustand: 'Unbewertet', sold: [
+      ['2026 Topps Chrome Update Shohei Ohtani #P-20 Geometric Refractor', 174],
+      ['2026 Topps Chrome Shohei Ohtani #P-20 Geometric Refractor', 175]] },
     // F-029 bis F-035 (Chrome, 17.12.) · Gegenrichtungen mit denselben drei Vergleichstiteln, Kontrollpreise erfunden.
     retro91: { titel: '2026 Topps Chrome Shohei Ohtani 1991 Topps 75th Anniversary Refractor #91CB-1', spiel: 'Sport Trading Cards', zustand: 'Unbewertet', sold: [
       ['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers', 162],
@@ -168,6 +176,8 @@
     fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
   } };
   window.KPC_CALLS = [];
+  // Auch bei null passenden Topps-Treffern bleibt die Testseite offline.
+  window.KPC_TEST_FETCH_US = async url => ({ status: 200, ok: true, url, text: async () => '<html><body><h1>0 results</h1></body></html>' });
   window.KPC_TEST_SOLD = q => { KPC_CALLS.push(q); return { items: f.sold.map(([title, price, offer], i) => ({ title, price, date: (12 - i) + '. Dez. 2026', offer: !!offer, url: 'https://www.ebay.de/itm/' + (300 + i) })) }; };
 </script>
 <script src="/test/lade_skript.js"></script>
