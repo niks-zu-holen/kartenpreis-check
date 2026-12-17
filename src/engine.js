@@ -309,7 +309,7 @@
       multi: ACCESSORY_RE.test(n), multiWhy: ACCESSORY_RE.test(n) ? 'Zubehör oder Spielcode' : null, multiWeak: false,
       grading,
       cond: grading ? null : parseCondition(n),
-      reverse: !!ballPrint(n) || /\b(reverse|reserve\s*holo|rev\.?\s*holo|rh|mirror)\b/.test(n), // „Reserve Holo“: häufiger Tippfehler (Chrome-Test 14.12.); „Mirror (Holo)“ = japanische Reverse-Variante (PriceCharting/eBay.com, 15.12.)
+      reverse: !!ballPrint(n) || REVERSE_RE.test(n),
       // auch „1 Edition“, „1. Auflage“, „Erstauflage“ (Chrome-Test 14.12.: deutsche 1st-Edition-Krabby bekam englische Unlimited-Verkäufe)
       // Codex-Test B-011 (16.12.): „1st-Ed“ und „First-Edition“ ebenfalls trennen.
       firstEd: /\b(1st[-\s]*ed\w*|1\.?[-\s]*(?:edition|ed\.?|auflage)|first[-\s]*ed(?:ition)?|erste[-\s]*(?:edition|auflage)|erstauflage)(?![a-z0-9])/.test(n),
@@ -850,7 +850,8 @@
   // mixed (Gesamttest 15.12.): Bei WOTC-Sets mit 1. Edition zählt Cardmarket 1. Edition und Unlimited im selben Produkt (Digdri 19/102:
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
-    if (!cm) return null;
+    // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
+    if (!cm || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
     const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
     const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
@@ -1555,9 +1556,10 @@
     };
   }
   // F-005: Das Ballmuster unterscheidet mehrere Reverse-Drucke derselben Nummer.
+  const REVERSE_RE = /\b(reverse|reserve\s*holo|rev\.?\s*holo|rh|mirror)\b/; // auch „Reserve Holo“ und „Mirror“
   function ballPrint(n) {
     const master = /\b(?:master|meister)[ -]*ball\b/.test(n);
-    const poke = /\bpoke[ -]*ball\b/.test(n);
+    const poke = /\b(?:poke|monster)[ -]*ball\b/.test(n);
     return master && poke ? 'unklar' : master ? 'Meisterball' : poke ? 'Pokéball' : '';
   }
   function soldFilter(p, match, opts) {
@@ -1618,6 +1620,7 @@
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
+      if (p.ballTrainer && ballPrint(q.n)) q.reverse = REVERSE_RE.test(q.n);
       if (p.game === 'pokemon' && !anyVariant && (ball === 'unklar' || ball !== ballPrint(q.n))) return false;
       if (noCat && trainer !== gymOwner(q.n)) return false;
       if ((q.multi && !(q.multiWeak && q.grading && q.grading.firm && q.grading.grade)) || q.sealed || q.fake) return false;
@@ -1922,6 +1925,11 @@
       // „Charizard Blastoise Venusaur PSA 10 Set“ (Chrome-Test 14.12.): drei verschiedene Pokémon ohne „&“ = mehrere Karten
       const kinds = new Set(p.species.map(gr => [...gr].sort().join('|')));
       r.pokemon = matchPokemon(p, ctx.pokemonDb);
+      // F-020: „Master Ball“ als Trainername ist kein Holo-Muster.
+      if (r.pokemon?.ok && ballPrint(p.n) && [r.pokemon.card.en, r.pokemon.card.de].some(s => /^(?:master|meister|poke)[ -]*ball$/.test(norm(s)))) {
+        p.ballTrainer = true;
+        p.reverse = REVERSE_RE.test(p.n);
+      }
       // Tag-Team-Karte („Lavados Zapdos Arktos-GX“): der Kartenname selbst enthält mehrere Pokémon
       const cardHas = c => c && p.species.filter(gr => gr.some(x => [c.en, c.de, c.name].some(nm => nm && words(nm).includes(x)))).length >= 2;
       const tagTeam = r.pokemon && r.pokemon.ok ? cardHas(r.pokemon.card) : /&|\band\b|\bund\b/.test(p.n);
@@ -1975,8 +1983,15 @@
     // Chrome-Test 14.12.: Glurak 4/102 1st Edition „CM 228 €“) → eBay-Verkäufe derselben Auflage, ungegradet
     // Ebenso gestempelte Karten, Prerelease und Staff (Chrome-Test 14.12.: „Evoli 116/128 Promo 30 Jahre Stamp“ bekam den
     // Cardmarket-Preis der normalen Karte, 0,10 €)
+    const pattern = p.game === 'pokemon' && !p.ballTrainer && ballPrint(p.n);
+    if (pattern === 'unklar') {
+      r.queries = null;
+      r.pokemon = { ok: false, conflict: true, reason: 'Widersprüchliche Ballmuster im Titel' };
+      return r;
+    }
     const stampV = p.game === 'pokemon' && r.kind === 'raw' && !p.firstEd && !SHADOWLESS_RE.test(p.n) &&
-      [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n));
+      (pattern ? [null, pattern, pattern === 'Meisterball' ? 'master ball' : 'poke ball'] :
+      [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n)));
     if (p.game === 'pokemon' && r.kind === 'raw' && r.pokemon && r.pokemon.ok && (p.firstEd || SHADOWLESS_RE.test(p.n) || stampV)) {
       r.rawSpecial = p.firstEd ? '1st Edition' : stampV ? stampV[1] : 'Shadowless';
       if (stampV) p.rawSpecial = stampV[1]; // fürs Etikett „Stamp RAW“

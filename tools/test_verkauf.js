@@ -18,6 +18,18 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-020 (eBay-Titel und Gegenproben, 17.12.2026) Ballmuster mit eigenen Verkäufen statt allgemeinem Reverse-Preis bewerten
+  ['Pikachu 025/165 SV2a Monster Ball Mirror Japanese PSA 10', 'pokemon', [
+    ['Pikachu 025/165 SV2a Poke Ball JP PSA 10',true],
+    ['Pikachu 025/165 SV2a Monsterball JP PSA 10',true],
+    ['Pikachu 025/165 SV2a Master Ball Mirror Japanese PSA 10',false],
+    ['Pikachu 025/165 SV2a Reverse Japanese PSA 10',false],
+  ]],
+  ['Bisasam 001/165 SV2a Meisterball Japanisch', 'pokemon', [
+    ['Bulbasaur 001/165 Master Ball Japanese',true],
+    ['Bulbasaur 001/165 Monster Ball Mirror Japanese',false],
+    ['Bulbasaur 001/165 Pokemon Japanese',false],
+  ]],
   // F-019 (eBay, 17.12.2026) Grading mit Bindestrich vor Insert-Codes übergehen
   ['PSA-10 Topps Chrome Lionel Messi WK-8', 'topps', [
     ['Topps Chrome Lionel Messi #WK-8 PSA 10',true],
@@ -1622,6 +1634,20 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-020 (eBay-Titel und Gegenproben, 17.12.2026) Ballmuster mit eigenen Verkäufen statt allgemeinem Reverse-Preis bewerten
+{
+  const ctx = {pokemonDb: db}, cm = {trend: 1, 'trend-holo': 3};
+  const get = x => E.analyze('Pokemon Pikachu 025/165 SV2a Japanese ' + x, ctx);
+  const trainer = E.analyze('Pokemon Master Ball 153/162 Temporal Forces', ctx);
+  const checks = ['Master Ball','Meisterball','Pokéball','Monster Ball Mirror'].map(x => {
+    const r=get(x);
+    return r.rawSpecial && r.queries?.length && !E.pokemonPrice(cm, r.p) && !E.pokemonPrice(cm,get(x+' PSA 10').p);
+  });
+  checks.push(!get('Master Ball Pokeball').queries && get('Master Ball Pokeball').pokemon.conflict,
+    !trainer.p.reverse && !trainer.rawSpecial && E.pokemonPrice(cm, trainer.p)?.ref === 1,
+    E.pokemonPrice(cm, get('Reverse Holo').p)?.ref === 3, E.pokemonPrice(cm,get('').p)?.ref === 1);
+  for (const [i,v] of checks.entries()) if(v) ok++; else {bad++;console.log('FALSCH F-020',i);}
+}
 // F-018 (eBay, 17.12.2026) Falsche RAW-Richtwerte bei Slabs aus Sonderausgaben unterdrücken
 {
   for (const suffix of ['ST21', 'Heroines Edition Vol.2 SP', 'Heroines 2026 SP', 'EB05 SP']) {
