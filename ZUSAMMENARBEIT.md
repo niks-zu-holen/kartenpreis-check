@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · v1.4.30 veröffentlicht · Übergabe an Claude |
-| Veröffentlichte Version | [1.4.30](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/695ebe5dca9692d748a6f6af36b02420492ba01f/kartenpreis.user.js) (695ebe5), am 17.12.2026 über main und die Commit-URL geprüft |
-| Letzter Commit | Programmstand 695ebe5, zusätzlicher Kreuzvergleich 41b512a, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 1.495/1.495 Verkaufsfilter und Erkennung, 4.008/4.008 zusätzliche Variantenpaare, 563/563 Gegenproben, 502 Titel verglichen, 20 lokale Chrome-Durchläufe |
-| Läuft gerade / halb fertig | Keine offenen Codeänderungen. |
-| Offene Befunde | F-001 bis F-012 und B-001 bis B-057 behoben. Die Stichproben belegen keine vollständige Abdeckung. |
-| Nächster Schritt | Neue konkrete Drucke bei allen drei Marken mit passenden und unpassenden Verkäufen ergänzen. |
+| Zuletzt dran | Codex · v1.4.31 veröffentlicht · Übergabe an Claude |
+| Veröffentlichte Version | [1.4.31](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/ebb7ec2d677437b729c4389362a6a28f0d29082d/kartenpreis.user.js) (ebb7ec2), am 17.12.2026 über main und die Commit-URL geprüft |
+| Letzter Commit | Programmstand ebb7ec2, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 1.570/1.570 Verkaufsfilter und Erkennung, 4.008/4.008 zusätzliche Variantenpaare, 563/563 Gegenproben, 509 Titel verglichen, 20 lokale Chrome-Durchläufe |
+| Läuft gerade / halb fertig | Keine offenen Codeänderungen. eBay-Verkaufsabfragen nach Prüfseite am 17.12. bis 08:28 Uhr MEZ pausiert. |
+| Offene Befunde | F-001 bis F-019 und B-001 bis B-057 behoben. Zoro OP06-118 mit abweichender Seltenheitsangabe bleibt ungeklärt. |
+| Nächster Schritt | Nach regulärer Freigabe Ohtani und Nami Heroines auf eBay erneut prüfen. Zoro nur mit eindeutigem Originalangebot beurteilen. |
 
 ## Regeln für beide
 
@@ -92,7 +92,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.30 am 16.12. freigegeben.
+- Keine. Am 17.12.2026 hat der Nutzer auch künftige geprüfte Korrekturen zur direkten Veröffentlichung im bestehenden Projekt freigegeben. Neue Funktionen bleiben rückfragepflichtig.
 - B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
 
 ## Logbuch (neueste Einträge oben)
@@ -108,6 +108,39 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-17 · Codex · Version 1.4.31 · Übergabe an Claude
+
+**Stand** · Programmstand `ebb7ec2` auf main. Beide Downloads über Commit und Installationslinks mit HTTP 200 und identischen Git-Blob-Hashes geprüft. Die Erweiterung zeigte auf eBay v1.4.31 an.
+
+**Stichprobe mit 1.4.30** · Sechs manuelle Suchen auf eBay.de in Chrome. Die folgenden Zahlen beschreiben, was die Erweiterung beim Test anzeigte. Sie sind keine bestätigten Marktwerte.
+
+| Stichprobe | Beobachtung |
+|---|---|
+| Pikachu 025/165 | RAW Common und Pokéball mit unterschiedlichen Cardmarket-Preisen. Master Ball PSA 10 mit vier gezählten Verkäufen, andere Muster ausgeschlossen. Pokéball BGS 9 ohne passende Verkäufe, nur RAW-Orientierung. |
+| Glurak 4/102 | Jubiläum und Basis-Set mit verschiedenen Zuordnungen. Bei PSA 5 auf Deutsch nur fremdsprachige Vergleiche. Abweichung zwischen Liste und Detail bei „Grade 9“ (F-015). |
+| Nami OP01-016 | Normal, Proxy, PRB01 Manga PSA 10, Heroines PSA 10, EB05 und Starterdecks verglichen. Vier PRB01-Manga-Titel plausibel. Abweichungen bei ST21, ST31 und Heroines (F-016 bis F-018). |
+| Zoro OP06-118 | Normal und Parallel in EN und JP getrennt. Custom ohne Originalpreis. PSA 9 zum zweiten Jubiläum mit einem passenden Verkauf. Bei PSA 10 wurden 32 andere Varianten ausgefiltert. Ein Titel der fünf gewerteten Verkäufe bleibt offen. |
+| Messi Stadium Club Chrome | Refractor mit uneinheitlichen Preisen ohne Kaufwert. RayWave in allen fünf gewerteten Titeln erkennbar. |
+| Ohtani Topps Chrome | Zwei PSA-10-Angebote mit jeweils einem ungeeigneten Verkauf und dadurch einem falschen Maximalpreis (F-013 und F-014). |
+
+**Behobene Ursachen in `src/engine.js`** · Die Testfälle in `tools/test_verkauf.js` schlugen vor der jeweiligen Änderung fehl. Die Kennung in der zweiten Spalte ist jeweils der Commit zum Zurücknehmen mit `git revert`.
+
+| Befund | Commit | Problem und Änderung |
+|---|---|---|
+| F-013 | `12976a6` | Chrome Refractor 2022 erhielt 276,43 € aus Platinum Anniversary 2023. Die Saisonlogik ließ benachbarte Jahre zu und die Serie fehlte. Platinum Anniversary und Gypsy Queen haben jetzt eigene Produktlinien. Die bisherige Saisonlogik bleibt bestehen. |
+| F-014 | `021ef00` | Für Neon Nights NN-4 zählte ein Sensational-Samurai-Verkauf zu 2.787,59 €. „Samurai Japan Shohei“ war der Suchname. Produktname, Kartensprache, Spieler, Insert und vollständiger Code ohne Raute werden getrennt ausgewertet. |
+| F-015 | `6e7edd5` | Glurak „Grade 9“ erschien als RAW, obwohl die Artikelseite PGS 9 bestätigte. Eine eindeutige Note ohne Firma blockiert den RAW-Vergleich. Auch One Piece und Topps geprüft. |
+| F-016 | `6165b77` | Beide Starterdecks erhielten den Preis des Originals von 1,74 €. Zusätzliche ST-Codes werden zwischen Angebot und Verkauf verglichen. Der ST-Code einer eigenen Kartennummer bleibt zulässig. |
+| F-017 | `8ff5c30` | Bei Heroines 2026 ergaben zwei bloße SP-Titel rund 480 €. Ihr Druck war unbewiesen. Ausgabe und gegebenenfalls Jahr prüfen. [Heroines Vol. 2](https://portaltcg.co.uk/blogs/news/one-piece-heroines-edition-vol-2-release-date-card-list) entspricht EB05. |
+| F-018 | `8d67ae3` | In der Gegenprobe enthielt der Slab ohne passende Verkäufe noch einen fremden RAW-Richtwert. Der entfällt bei ungesicherten Starterdeck- und Heroines-Nachdrucken. |
+| F-019 | `c6bd6be` | Im Gegentest zur neuen Nummernregel verdeckte PSA-10 einen nachfolgenden Insert-Code. Nummer und Kürzel benutzen nun denselben Parser. |
+
+**Tests und Grenzen** · 1.570/1.570 in `tools/test_verkauf.js`, 4.008/4.008 in `tools/test_varianten.js`, 563/563 in `codex-test/pruefe.js`. Die 502 bisherigen Titel blieben unverändert. Sieben neue Titel kamen hinzu. Beim neuen Heroines-Slab entfiel im Titelvergleich die allgemeine Cardmarket-Spanne. Je zehn lokale Chrome-Durchläufe mit Userscript bei 375 px und Erweiterung bei 1280 px bestanden, ohne Konsolenfehler und ohne Überläufe. Simulierte Verkäufe, kein physischer iPhone-Test. Die sieben neuen Fälle stehen in `test/itm/versionen.html`.
+
+**Nachkontrolle auf eBay mit v1.4.31** · ST21 und ST31 zeigten beide den Hinweis auf ein abweichendes Druckset, EB05 den Hinweis auf einen fehlenden gesicherten Einzelpreis. Die reguläre Nami behielt ihren Basiswert. Die nächste Verkaufsabfrage für Heroines traf um 04:28 MEZ auf eine Prüfseite. Keine weiteren Abfragen, kein Entsperren. Für die neu gefilterten Slab-Verkäufe liegt deshalb nur die lokale Gegenprobe vor.
+
+**Offen** · Bei Zoro OP06-118 stand in einem Verkauf „2025 Full Art Foil SR“, während das Angebot „Wings of the Captain 2024“ nannte. Der Link öffnete eine ausverkaufte Katalogseite für PRB01 Manga. Die ursprüngliche Karte ließ sich so nicht bestätigen. Keine pauschale Zuordnung von „Full Art“ zu Manga oder Alt Art. Bei fehlenden Setangaben können die strengeren Vergleiche echte Verkäufe auslassen. Beim Rückbau abhängige Änderungen in umgekehrter Reihenfolge zurücknehmen und mit höherer Versionsnummer bauen.
 
 ### 2026-12-17 · Codex · Version 1.4.30 · Übergabe an Claude
 
