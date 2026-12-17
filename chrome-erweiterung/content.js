@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.33 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.34 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.33
+// @version      1.4.34
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.33 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.34 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -403,6 +403,14 @@ const GM = (() => {
   // F-014 (eBay, 17.12.): Der Produktname nennt weder Spieler noch Kartensprache.
   const SAMURAI_JAPAN = /\b(?:team[-\s]+)?samurai[-\s]+(?:japan|jp|jpn)\b(?:[-\s]+coll(?:ection)?\b)?/i;
   // F-027 (Archiv, 17.12.): „Auto PSA-ND SV Elversberg PSA 10“. Der erste Code verdeckte die Note.
+  // F-033 (Chrome, 17.12.): Zweiter vollständiger Spielername bei „Ohtani & Sandy Koufax“.
+  const secondPlayer = n => /\b[a-z]{2,}\s*&\s*[a-z]{2,}\s+[a-z]{2,}\b/.test(n) &&
+    n.split('&').some((part, i) => {
+      if (!i) return false;
+      const names = part.trim().split(/\s+/).slice(0, 2);
+      return names.length === 2 && names.every(w => /^[a-z]{2,}$/.test(w) && !TOPPS_VOCAB.has(w) &&
+        !NO_NAME.has(w) && !TEAM.has(w) && !GRADERS[w] && !TEXTURES.includes(w));
+    });
   const TOPPS_AUTO = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/;
   const autoGradeCode = (a, b) => GRADERS[a] && !GRADERS[b] && !GRADE_FILL.has(b) &&
     !/^(?:dna|auth|cert|qual|pop|oc|st|pd|mk|mc|ex|nm|vg|gd|sg|fr|pr)$/.test(b) && !TOPPS_VOCAB.has(b);
@@ -420,7 +428,10 @@ const GM = (() => {
       : game === 'topps' && TOPPS_AUTO.test(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
         (code, a, b) => autoGradeCode(norm(a), norm(b)) ? ' ' : code)) : n;
     const grading = parseGrading(gradeText === n ? w : words(gradeText), gradeText);
-    const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ') : n;
+    // F-035 (Chrome, 17.12.): Das Graderetikett „OP09 KO“ und die eBay-Merkmale nennen Koreanisch.
+    // KO allein kann auch ein Spieleffekt sein. Nur direkt nach dem Set- oder Kartencode lesen.
+    const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ')
+      : game === 'onepiece' ? n.replace(/\b((?:op|prb|st|eb)[- ]?\d{2}(?:-\d{3})?)\s+ko\b(?![- ](?:effect|effects|effekt|effekte)\b)/g, '$1 korean') : n;
     const p = {
       title, n, w, game, langConflict: languageConflict(String(title), langText),
       lang: detectLang(langText) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
@@ -972,7 +983,7 @@ const GM = (() => {
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
     // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
-    if (!cm || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
+    if (!cm || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
     const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
     const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
@@ -1200,6 +1211,9 @@ const GM = (() => {
   }
   // Kartennummer „#54“, „#BCP-50“, „No. 54“ (nicht „#12/50“ = Seriennummer)
   function toppsNumber(n, title, auto) {
+    // F-029 (Chrome, 17.12.): „#91CB-1“ ist weder die Basiskarte #1 noch „#91CB-2“.
+    const retro = /\b(\d{2}[a-z]{2,5})-?0*(\d{1,3})\b(?!\s*\/)/.exec(n);
+    if (retro) return retro[1] + retro[2];
     const m = /(?:#|\bno\.?\s?|\bnr\.?\s?)\s?([a-z]{0,6}-?\d{1,4}[a-z]?|[a-z]{2,6}-[a-z]{1,6})(?![a-z0-9]|\s?\/)/.exec(noSeason(n));
     if (m) return m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1');
     // F-014: WK-8 und WK-9 tragen dasselbe Kürzel. PSA-10 und UCL-23 sind keine Insert-Nummern.
@@ -1234,7 +1248,11 @@ const GM = (() => {
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
     ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
   // F-024 (Archiv): Auch ohne Kartennummer keine Basisverkäufe mit benannten Inserts mischen.
-  const TOPPS_INSERTS = [['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
+  // F-030 (Chrome, 17.12.): Bei „Shohei Ohtani Big Ticket Player“ endete der Spielername mit „Big“.
+  const BIG_TICKET = /\bbig[-\s]+ticket[-\s]+players?\b/i;
+  // F-032 (Chrome, 17.12.): „Wrecking Crew“ hinter Ohtani oder vor einem anderen Spieler.
+  const WRECKING_CREW = /\bwrecking[-\s]+crew\b/i;
+  const TOPPS_INSERTS = [['wrecking crew', WRECKING_CREW], ['big ticket players', BIG_TICKET], ['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
     ['gamers', /\bgamers\b/], ['ageless alchemy', /\bageless[-\s]+alchemy\b/], ['renaissance', /\brenaissance\b/],
     ['neon nights', /\bneon[-\s]+nights?\b/], ['sensational samurai', /\bsensational[-\s]+samurai\b/],
     ['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
@@ -1245,7 +1263,7 @@ const GM = (() => {
     ['ultimate stage', /\bultimate\s*stage\b/], ['bonafide ballers', /\bbonafide\b/], ['progression', /\bprogression\b/], ['facing forward', /\bfacing\s*forward\b/], ['last dance', /\blast\s*dance\b/]];
   const toppsInserts = n => new Set(TOPPS_INSERTS.filter(([, re]) => re.test(n)).map(([k]) => k));
   // F-019: Derselbe Nummernparser entscheidet auch, ob ein Insert-Kürzel vorliegt.
-  const toppsCode = number => /^([a-z]{2,6})\d/.exec(number || '')?.[1] || null;
+  const toppsCode = number => /^((?:\d{2})?[a-z]{2,6})\d/.exec(number || '')?.[1] || null;
   // Kartennummer ohne „#“ („REFRACTOR 32 TOPPS FINEST“, „BUNDESLIGA 2021 83 PSA 10“, Chrome-Test 14.12.): nur eine einzige allein stehende Zahl
   // ohne Note, Auflage, Saison, Jahr, Pop
   function toppsSoft(n) {
@@ -1273,6 +1291,15 @@ const GM = (() => {
   // Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“, iPhone 15.12.): Kürzel-Regel (UCC, RC) gilt dann nur für 2–3 Buchstaben
   const allCaps = s => { const L = s.replace(/[^A-Za-zÀ-ÿ]/g, ''); return L.length >= 8 && L.replace(/[^A-ZÀ-Þ]/g, '').length / L.length > 0.8; };
   const nameCase = w => w.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+  // F-034 (Chrome, 17.12.): „Topps Chrome 50/50 … #43 HR #27“. Die Serie kann selbst nummeriert sein.
+  function toppsEventNumbers(n) {
+    if (!/\b50\/50\b/.test(n) || !/\btopps\s+(?:chrome\s+)?50\/50\b|\b(?:hr|sb|home run|stolen base)\s*#\s*\d+\b/.test(n))
+      return { cardText: n, eventSeries: false, event: null };
+    const milestone = /\b(hr|sb|home run|stolen base)\s*#\s*0*(\d{1,3})\b/.exec(n);
+    const event = milestone ? (/^h/.test(milestone[1]) ? 'hr' : 'sb') + milestone[2] : null;
+    const text = n.replace(/\b50\/50\b/, ' ');
+    return { cardText: milestone ? text.replace(milestone[0], ' ') : text, eventSeries: true, event };
+  }
   function toppsParts(p) {
     const player = [];
     let ambiguous = false;
@@ -1280,7 +1307,8 @@ const GM = (() => {
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
     // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
-    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ')
+    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(BIG_TICKET, ' ').replace(WRECKING_CREW, ' ')
+      .replace(/\b(?:(?:los angeles|la)\s+)?(?:dodgers|angels)\b/gi, ' ')
       .replace(/\b(?:neon[-\s]+nights?|sensational[-\s]+samurai)\b/gi, ' ').replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
       .replace(/\b(?:mini[-\s]*diamonds?|ray[-\s]*wave|members[-\s]*only)\b/gi, ' ');
     for (let raw of nameTitle.split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
@@ -1326,16 +1354,17 @@ const GM = (() => {
       .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
-    const serial = toppsSerial(pn);
+    const { cardText, eventSeries, event } = toppsEventNumbers(pn);
+    const serial = toppsSerial(cardText);
     const auto = TOPPS_AUTO.test(pn);
-    const number = toppsNumber(pn, p.title, auto);
+    const number = toppsNumber(cardText, p.title, auto);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
     return {
       player: player.join(' '), ambiguous, first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
-      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number, soft: toppsSoft(pn), serial, auto,
+      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number, soft: toppsSoft(cardText), serial, auto, eventSeries, event,
       inserts: toppsInserts(pn), code: toppsCode(number),
       color: [...colors][0] || null, colors, textures,
       refractor: /\b(refractors?|ref|xfractor|superfractor)\b/.test(pn),
@@ -1380,13 +1409,13 @@ const GM = (() => {
     }
     if (p.game === 'topps') {
       const t = toppsParts(p);
-      if (!t.player) return [];
+      if (!t.player || secondPlayer(p.n)) return [];
       // Jahr und Liga nicht in die Suche (Schreibweisen „2020/21“, „20-21“, „UCL“, „Champions League“ …): prüft der Filter
       const ser = t.serial ? `/${t.serial}` : '';
       const par = [...t.colors, t.refractor && 'refractor', ...t.textures];
       const ev = t.product === 'now' && !t.number && !t.soft ? toppsEventWords(p).slice(0, 2) : []; // „Derby Win“ (Nutzer 14.12.)
       return [...new Set([
-        J([t.player, 'topps', t.product, ...t.inserts, ...ev, t.auto && 'auto', ...par, ser, gradeTxt]),
+        J([t.player, 'topps', t.product, t.eventSeries && '50/50', ...t.inserts, ...ev, t.auto && 'auto', ...par, ser, gradeTxt]),
         J([t.player, 'topps', t.product, t.auto && 'auto', ...(t.product ? [] : par), gradeTxt]),
         J([t.player, 'topps', t.auto && 'auto', gradeTxt]),
       ])];
@@ -1421,6 +1450,9 @@ const GM = (() => {
     for (const m of n.replace(/\bpop\s*\d+/g, ' ').matchAll(/(^|[^a-z0-9.,\/#])#?(\d{2,3})(?![0-9a-z.,])/g)) if (+m[2] > 10) set.add(+m[2]);
     return set.size;
   }
+  // F-031 (Machollo in Chrome, 17.12.): Das PSA-Label nennt „BASE SET 1999-2000“.
+  const fourthPrint = n => /\b(?:4th|fourth)[- ]*print(?:ing)?\b|\b4\.?\s*druck\b/.test(n) ||
+    (/\b1999\s*[-/]\s*2000\b/.test(n) && /\b(?:base[- ]?set|grundset|basis[- ]?set)\b(?!\s*(?:2|ii)\b)|\/\s*102\b/.test(n));
   const SHADOWLESS_RE = /\bshadow\s?less\b/;
   // Codex-Test B-012 (16.12.): „Pokémon Center Logo“ kennzeichnet den Sonderdruck.
   const POKE_VARIANTS = [/\bpokemon[-\s]+cent(?:er|re)[-\s]+(?:promo|logo)\b|\bstamp(ed|s)?\b|\bstempel\b|\bgestempelt\b/, /\bpre[-\s]?release\b/, /\bstaff\b/, /\bbox\s*-?topper\b|\bjumbo\b|\boversized?\b/,
@@ -1535,6 +1567,7 @@ const GM = (() => {
     } else if (p.game === 'pokemon') {
       // fehlt das Wort nur im Verkaufstitel, kann es dieselbe Karte sein: so benennen (iPhone 15.12.: „ohne Reverse“ war unklar)
       if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne „1st Edition“ im Titel');
+      if (fourthPrint(q.n) !== fourthPrint(p.n)) out.push('4. Druck');
       if (ballPrint(q.n) !== ballPrint(p.n)) out.push(ballPrint(q.n) || 'ohne passendes Ballmuster');
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
@@ -1757,6 +1790,7 @@ const GM = (() => {
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
+      if (p.game === 'pokemon' && !anyVariant && fourthPrint(p.n) !== fourthPrint(q.n)) return false;
       if (p.ballTrainer && ballPrint(q.n)) q.reverse = REVERSE_RE.test(q.n);
       if (p.game === 'pokemon' && !anyVariant && (ball === 'unklar' || ball !== ballPrint(q.n))) return false;
       if (noCat && trainer !== gymOwner(q.n)) return false;
@@ -1800,7 +1834,7 @@ const GM = (() => {
         }
       }
       // F-011 (17.12.): „2025-26 #16 Gold 13/50“ ist eine Karte. Nur bei Topps die Saison herausnehmen.
-      if (lotNumbers(tp ? noSeason(q.n) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
+      if (lotNumbers(tp ? noSeason(toppsEventNumbers(q.n).cardText) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
@@ -1891,6 +1925,7 @@ const GM = (() => {
         if (qn.size && ![...qn].some(x => ownNums.has(x))) return false;
       }
       if (tp) { // Topps (Nutzer 15.12.): nur dieselbe Karte – Spieler, Produkt, Nummer, Jahrgang, Liga, Parallele, Seriennummer
+        if (secondPlayer(q.n) || secondPlayer(p.n)) return false;
         const qw = q.n.replace(/[^a-z ]/g, ' ').split(' ').filter(Boolean);
         const sur = (tp.surname || '').replace(/[^a-z]/g, '');
         let at = qw.indexOf(sur);
@@ -1921,6 +1956,8 @@ const GM = (() => {
         // („Green Auto“ = „Green Refractor Auto“: Farb-Parallelen bei Chrome & Co. sind Refractor, das Wort fehlt oft)
         // Nummer auch ohne „#“ (Chrome-Test 14.12.: „REFRACTOR 32 … BULI“ bekam #6, „#44“ bekam „2021 83“)
         const oNum = tp.number || tp.soft, sNum = qt.number || qt.soft;
+        if (tp.eventSeries !== qt.eventSeries) return false;
+        if (tp.eventSeries && (tp.event && qt.event ? tp.event !== qt.event : !oNum || !sNum)) return false;
         if (oNum && sNum && oNum !== sNum) return false;
         // Topps Now: jede Nummer ist ein eigenes Ereignis → Verkauf ohne Nummer zählt nicht (Chrome-Test 14.12.)
         if (tp.product === 'now' && oNum && !sNum) return false;
@@ -2129,6 +2166,7 @@ const GM = (() => {
     }
     const stampV = p.game === 'pokemon' && r.kind === 'raw' && !p.firstEd && !SHADOWLESS_RE.test(p.n) &&
       (pattern ? [null, pattern, pattern === 'Meisterball' ? 'master ball' : 'poke ball'] :
+      fourthPrint(p.n) ? [null, '4. Druck', '4th print'] :
       [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n)));
     if (p.game === 'pokemon' && r.kind === 'raw' && r.pokemon && r.pokemon.ok && (p.firstEd || SHADOWLESS_RE.test(p.n) || stampV)) {
       r.rawSpecial = p.firstEd ? '1st Edition' : stampV ? stampV[1] : 'Shadowless';
@@ -2212,7 +2250,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.33';
+  const VERSION = 'v1.4.34';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

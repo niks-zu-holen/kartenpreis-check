@@ -3,6 +3,13 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.34 (17.12.2026) · Ohtani, Grundset und koreanische Slabs
+
+- Topps trennt #91CB-1 und #1. Big Ticket Players und Wrecking Crew sind eigene Inserts. Dodgers und Angels werden als Team erkannt. Ein zweiter vollständiger Spielername nach „&“ verhindert einen Einzelvergleich.
+- Bei Topps 50/50 werden Serienname, Home Runs, gestohlene Bases, Kartennummer und Auflage getrennt gelesen.
+- Im Pokémon-Grundset zählt ein ausdrücklich genannter vierter Druck nur mit passendem Verkaufstitel. Für diesen Druck entfällt der allgemeine Cardmarket-Preis.
+- Bei One Piece wird „KO“ direkt nach einem Set- oder Kartencode als Koreanisch gelesen.
+
 ## 1.4.33 (17.12.2026) · Gegenproben für RAW und Slabs
 
 - Ein Topps-Autogrammcode wie „PSA-ND“ verdeckt eine nachfolgende Bewertung wie „PSA 10“ oder „BGS 9“ nicht mehr.

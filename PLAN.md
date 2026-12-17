@@ -20,6 +20,7 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 - 17.12.2026 · v1.4.31 · F-013 bis F-019, Topps-Produktlinien und Inserts, unbekannte Grader, One-Piece-Nachdrucke.
 - 17.12.2026 · v1.4.32 · F-020 bis F-026, Ballmuster, Slab-Noten, Jubiläen, PSA-Promos, Topps-Varianten und Pausen in mehreren Tabs.
 - 17.12.2026 · v1.4.33 · F-027 und F-028, Grader-Kürzel im Topps-Code und Noten neben „Kandidat“.
+- 17.12.2026 · v1.4.34 · F-029 bis F-035, Topps-Insertcodes und 50/50, vierter Druck des Grundsets und Sprache bei One Piece.
 
 ---
 
