@@ -18,6 +18,24 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-017 (eBay, 17.12.2026) Heroines-Drucke nach Ausgabe von allgemeinen SP-Verkäufen abgrenzen
+  ['NAMI ONE PIECE OP01-016 HEROINES 2026 ENGLISH SPECIAL ALTERNATE ART PSA 10','onepiece',[
+    ['One Piece Nami OP01-016 SP Special Alt Art Foil EN PSA 10',false],
+    ['One Piece Card Game Nami OP01-016 SP English PSA 10',false],
+    ['One Piece Nami OP01-016 Heroines 2026 SP English PSA 10',true],
+    ['Nami OP01-016 Heroines 2025 Special EN PSA 10',false],
+  ]],
+  ['One Piece Nami OP01-016 Heroines Edition Vol.2 SP PSA 10','onepiece',[
+    ['Nami OP01-016 SP EB05 PSA 10',true],
+    ['Nami OP01-016 EB-03 SP PSA 10',false],
+    ['One Piece Nami OP01-016 Heroines Edition Vol.1 SP PSA 10',false],
+    ['One Piece Nami OP01-016 Heroines Edition Vol 2 SP PSA 10',true],
+    ['One Piece Nami OP01-016 Heroines SP PSA 10',false],
+  ]],
+  ['One Piece Nami OP01-016 SP PSA 10','onepiece',[
+    ['Nami OP01-016 SP Heroines PSA 10',false],
+    ['Nami OP01-016 SP PSA 10',true],
+  ]],
   // F-016 (eBay, 17.12.2026) Starterdeck-Nachdrucke bei gleichem One-Piece-Kartencode trennen
   ...kreuzvergleich('onepiece', [
     'One Piece Nami St21 Op01-016 Englisch Rare PSA 10',
@@ -1594,6 +1612,11 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-017 (eBay, 17.12.2026) Heroines-Drucke nach Ausgabe von allgemeinen SP-Verkäufen abgrenzen
+{
+  const r = E.analyze('Nami OP01-016 Heroines Edition Vol.2 EN One Piece', {opDb});
+  if (!r.onepiece?.chosen) ok++; else {bad++; console.log('FALSCH F-017');}
+}
 // F-016 (eBay, 17.12.2026) Starterdeck-Nachdrucke bei gleichem One-Piece-Kartencode trennen
 {
   for(const s of ['ST21', 'ST-31', 'ST 21', '']) {

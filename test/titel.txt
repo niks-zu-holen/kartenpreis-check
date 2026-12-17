@@ -696,3 +696,5 @@
 # F-016 (eBay, 17.12.2026) Starterdeck-Nachdrucke bei gleichem One-Piece-Kartencode trennen
 49,90 | One Piece Nami St21 Op01-016 Englisch Rare
 49,90 | One Piece Nami (OP01-016) ST31 Rare Englisch NM
+# F-017 (eBay, 17.12.2026) Heroines-Drucke nach Ausgabe von allgemeinen SP-Verkäufen abgrenzen
+49,90 | NAMI ONE PIECE OP01-016 HEROINES 2026 ENGLISH SPECIAL ALTERNATE ART PSA 10

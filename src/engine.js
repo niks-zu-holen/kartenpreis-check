@@ -935,6 +935,8 @@
     }
     const pre = p.opCode.split('-')[0];
     // F-016 (eBay, 17.12.): ST21 und ST31 sind zusätzliche Drucksets, keine Basispreise.
+    const heroineSet = heroines(p);
+    if (!p.grading && heroineSet && heroineSet !== pre) return { ok: false, reason: 'Heroines-Ausgabe ohne gesicherten Einzelpreis' };
     if (!p.grading && opDecks(p).size) return { ok: false, reason: 'Abweichendes Druckset, kein sicherer Preis für den Starterdeck-Nachdruck' };
     // Codex-Test B-016 (16.12.): Ein ausdrücklich fremdes Druckset sperrt den Preis des Originals.
     const foreignPrint = !p.grading && p.variant.prb == null && pre !== 'P' &&
@@ -1235,7 +1237,8 @@
       const extra = v.red ? 'red' : v.manga ? (/\bsuper\b/.test(p.n) && !/\bmanga\b/.test(p.n) ? 'super' : 'manga') : v.wanted ? 'wanted'
         : v.sp ? 'sp' : v.alt ? 'alt art' : '';
       const prbWord = v.prb == null || /^PRB/.test(p.opCode) ? '' : /\bprb\b|\bprb\s*-?\s*0?\d\b/.test(p.n) ? 'prb' : 'best';
-      return [...new Set([J([p.opCode, prbWord, extra, gradeTxt]), J([p.opCode, gradeTxt])])];
+      const series = /\bheroines?\b/.test(p.n) ? 'heroines' : [...opDecks(p)][0];
+      return [...new Set([J([p.opCode, series, prbWord, extra, gradeTxt]), J([p.opCode, gradeTxt])])];
     }
     if (p.game === 'topps') {
       const t = toppsParts(p);
@@ -1316,7 +1319,26 @@
     // Codex-Test B-030 (16.12.): Nachdrucke auch ohne explizites Kürzel erkennen.
     ['OP17', /\bworld'?s?\s*strongest\s*warriors\b/], ['OP18', /\bdominance\s*of\s*god\b/],
     ['OP19', /\bcome\s+in,?\s+world\b/],
-    ['EB03', /\bheroines?\s*edition\b/]];
+    ['EB03', /\bheroines?\s*(?:edition\s*)?vol(?:ume)?\.?\s*1\b/],
+    ['EB05', /\bheroines?\s*(?:edition\s*)?vol(?:ume)?\.?\s*2\b/]];
+  // F-017 (eBay, 17.12.): Ein SP ohne Setbeleg bestätigt keine Heroines-Ausgabe.
+  // EB03 kann selbst die Kartennummer eines späteren EB05-Nachdrucks sein.
+  const yearsOf = n => [...n.matchAll(/(?:^|[^0-9])(199\d|20[0-3]\d)(?![0-9])/g)].map(m => +m[1]);
+  function heroines(p) {
+    const sets = new Set([...p.n.matchAll(/\beb\s*-?\s*(03|05)\b(?!\s*-\s*\d)/g)].map(m => 'EB' + m[1]));
+    for (const code of opNamedSets(p.n)) if (code === 'EB03' || code === 'EB05') sets.add(code);
+    if (sets.size > 1) return 'conflict';
+    if (sets.size) return [...sets][0];
+    if (/^EB(?:03|05)-/.test(p.opCode || '')) return p.opCode.split('-')[0];
+    return /\bheroines?\b/.test(p.n) ? 'heroines' : null;
+  }
+  function otherHeroines(p, q) {
+    const a = heroines(p), b = heroines(q);
+    if (a !== b || a === 'conflict') return true;
+    if (a !== 'heroines') return false;
+    const py = yearsOf(p.n), qy = yearsOf(q.n);
+    return py.length > 0 && qy.length > 0 && !py.some(y => qy.includes(y));
+  }
   const opNamedSets = n => OP_SET_NAMES.filter(([, re]) => re.test(n)).map(x => x[0]);
   // Set-Kürzel im Verkaufstitel, die nicht zum Angebot gehören (PSA-Etikett „2026 ONE PIECE OP16 EN … #067“ mit Code OP11-067);
   // EB04 erschien auf Englisch in OP14/OP15 („OP14-EB04“)
@@ -1360,6 +1382,7 @@
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (otherEvent(p.n, q.n)) out.push((/\bcampaign\b/.test(q.n) || OP_DAY.test(q.n)) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
+      if (otherHeroines(p, q)) out.push('Heroines-Ausgabe nicht belegt');
       if (!sameSet(opDecks(p), opDecks(q))) out.push('anderes Starterdeck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
       const qf = opForeignCodes(q, own);
@@ -1548,7 +1571,6 @@
     // Set-Prüfung (14.12.), nur bei sicherem Treffer: Jahr im Verkaufstitel (PSA-Etikett) muss zum Set passen (±1),
     // und ein anderes Set mit derselben Karte darf nicht genannt sein, ohne dass das eigene Set dasteht
     const has = (q, t) => t.nws.some(nw => nw.every(x => q.wset.has(x))) || t.codes.some(c => q.wset.has(c));
-    const yearsOf = n => [...n.matchAll(/(?:^|[^0-9])(199\d|20[0-3]\d)(?![0-9])/g)].map(m => +m[1]);
     const own = match && match.ok && !match.unsure && !match.set.classic ? match.setTags : null;
     const ownYears = own ? yearsOf(p.n) : [];
     const yearOk = y => Math.abs(y - own.year) <= 1;
@@ -1601,6 +1623,7 @@
       // zweiter Haupt-Grader im Verkaufstitel („PSA 10 CGC“, Chrome-Test 14.12.): unklar, welcher gilt
       if (g && g.firm && q.grading && (q.grading.firms || []).some(f => f !== g.firm && MAJOR.has(f)) && !(g.firms || []).some(f => f !== g.firm && MAJOR.has(f))) return false;
       if (p.game === 'onepiece') {
+        if (!anyVariant && otherHeroines(p, q)) return false;
         if (!anyVariant && !sameSet(opDecks(p), opDecks(q))) return false;
         // Jahr im Etikett (Chrome-Test 14.12.: 2022er Winner-Promo bekam 2024er Storage-Box-Drucke, 2024er SP bekam 2026er Neudrucke)
         const qy = yearsOf(q.n);
