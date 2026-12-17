@@ -883,7 +883,7 @@
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
     // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
-    if (!cm || eventStamp(p.n || '') || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
+    if (!cm || physicalDefect(p.n || '') || eventStamp(p.n || '') || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
     const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
     const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
@@ -1359,6 +1359,9 @@
   const fourthPrint = n => /\b(?:4th|fourth)[- ]*print(?:ing)?\b|\b4\.?\s*druck\b/.test(n) ||
     (/\b1999\s*[-/]\s*2000\b/.test(n) && /\b(?:base[- ]?set|grundset|basis[- ]?set)\b(?!\s*(?:2|ii)\b)|\/\s*102\b/.test(n));
   const SHADOWLESS_RE = /\bshadow\s?less\b/;
+  // F-039 (Chrome, 17.12.): „Crimp Error“ erhielt den normalen RAW-Preis. Das Ausmaß ist individuell.
+  // „Error“ allein kann auch einen katalogisierten Druck bezeichnen, z. B. eine fehlerhafte Textauflage.
+  const physicalDefect = n => /\b(?:crimp(?:ed|ing|fehler)?|mis[- ]?cut|fehl[- ]?schnitt|fehlstanzung|verschnittene?)\b/.test(n);
   // F-038 (Chrome, 17.12.): Evoli 133/165 hat mehrere Stempel, teils ohne das Wort „Stamp“.
   const EVENT_STAMPS = [
     [/\b(?:snow[- ]?flake|schneeflocke|(?:weihnachts|advents?|festtags)[- ]?kalender|(?:holiday|advent|christmas)[- ]+calendar)\b/, 'Schneeflocke', 'snowflake'],
@@ -1702,6 +1705,7 @@
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     return function (title) {
       const q = parse(title, { game: p.game });
+      if (physicalDefect(p.n) || physicalDefect(q.n)) return false;
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
@@ -2006,6 +2010,7 @@
     if (p.fake) { r.kind = 'fake'; return r; }
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
+    if (physicalDefect(p.n)) { r.kind = 'physicalDefect'; return r; }
     if (p.game === 'topps' && toppsParts(p).ambiguous) { r.kind = 'ambiguousPlayer'; return r; }
     if (p.editionConflict) { r.kind = 'editionConflict'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }

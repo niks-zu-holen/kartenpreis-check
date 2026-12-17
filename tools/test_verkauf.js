@@ -18,6 +18,19 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-039 (eBay, 17.12.2026) Individuelle Crimps und Fehlschnitte aus dem Preisvergleich nehmen
+  ['Pokemon Evoli 133/165 Deutsch','pokemon',[
+    ['Pokemon Evoli 133/165 Deutsch Crimp Error',false],
+    ['Pokemon Evoli 133/165 Deutsch',true],
+  ]],
+  ['One Piece Nami OP01-016 English PSA 10','onepiece',[
+    ['One Piece Nami OP01-016 English PSA 10 Miscut',false],
+    ['One Piece Nami OP01-016 English PSA 10',true],
+  ]],
+  ['Topps Chrome 2026 Shohei Ohtani #1','topps',[
+    ['Topps Chrome 2026 Shohei Ohtani #1 Crimped',false],
+    ['Topps Chrome 2026 Shohei Ohtani #1',true],
+  ]],
   // F-038 (eBay, 17.12.2026) Kalenderkarten und Pokémon Together von anderen Stempeln trennen
   ...kreuzvergleich('pokemon',[
     'Pokemon Evoli 133/165 Deutsch',
@@ -1841,6 +1854,18 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-039 (eBay, 17.12.2026) Individuelle Crimps und Fehlschnitte aus dem Preisvergleich nehmen
+{
+  for(const s of ['Pokémon Evoli 133/165 Evolutions Deutsch – Crimp Error Karte','Pokémon Pikachu 025/165 English PSA 10 Miscut','One Piece Nami OP01-016 English Fehlschnitt','2026 Topps Chrome Aaron Judge #7 crimped']) {
+    const r=E.analyze(s,{pokemonDb:db,opDb});
+    if(r.kind==='physicalDefect' && !r.queries && !E.soldFilter(r.p,r.pokemon)(s)) ok++;
+    else {bad++;console.log('FALSCH F-039',s,r.kind);}
+  }
+  for(const s of ['One Piece Nami OP01-016 English Pre Errata','Pokemon Pikachu 025/165 Error Text']) {
+    if(E.analyze(s,{pokemonDb:db,opDb}).kind!=='physicalDefect') ok++;
+    else {bad++;console.log('FALSCH F-039',s);}
+  }
+}
 // F-038 (eBay, 17.12.2026) Kalenderkarten und Pokémon Together von anderen Stempeln trennen
 {
   for(const [suffix,tag] of [['Weihnachtskalender 2025','Schneeflocke'],['Holiday Calendar','Schneeflocke'],['Snowflake Stamp','Schneeflocke'],['Gemeinsam Post Event','Pokémon Together'],['Pokémon Gemeinsam','Pokémon Together'],['Pokemon Together Stamp','Pokémon Together']]) {
