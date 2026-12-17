@@ -1188,6 +1188,15 @@
   // Titel ganz in Großbuchstaben („MANUEL NEUER TOPPS UCC …“, iPhone 15.12.): Kürzel-Regel (UCC, RC) gilt dann nur für 2–3 Buchstaben
   const allCaps = s => { const L = s.replace(/[^A-Za-zÀ-ÿ]/g, ''); return L.length >= 8 && L.replace(/[^A-ZÀ-Þ]/g, '').length / L.length > 0.8; };
   const nameCase = w => w.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+  // F-034 (Chrome, 17.12.): „Topps Chrome 50/50 … #43 HR #27“. Die Serie kann selbst nummeriert sein.
+  function toppsEventNumbers(n) {
+    if (!/\b50\/50\b/.test(n) || !/\btopps\s+(?:chrome\s+)?50\/50\b|\b(?:hr|sb|home run|stolen base)\s*#\s*\d+\b/.test(n))
+      return { cardText: n, eventSeries: false, event: null };
+    const milestone = /\b(hr|sb|home run|stolen base)\s*#\s*0*(\d{1,3})\b/.exec(n);
+    const event = milestone ? (/^h/.test(milestone[1]) ? 'hr' : 'sb') + milestone[2] : null;
+    const text = n.replace(/\b50\/50\b/, ' ');
+    return { cardText: milestone ? text.replace(milestone[0], ' ') : text, eventSeries: true, event };
+  }
   function toppsParts(p) {
     const player = [];
     let ambiguous = false;
@@ -1242,16 +1251,17 @@
       .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
-    const serial = toppsSerial(pn);
+    const { cardText, eventSeries, event } = toppsEventNumbers(pn);
+    const serial = toppsSerial(cardText);
     const auto = TOPPS_AUTO.test(pn);
-    const number = toppsNumber(pn, p.title, auto);
+    const number = toppsNumber(cardText, p.title, auto);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
     return {
       player: player.join(' '), ambiguous, first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
-      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number, soft: toppsSoft(pn), serial, auto,
+      product: prod ? prod[0] : null, league: lg ? lg[0] : null, number, soft: toppsSoft(cardText), serial, auto, eventSeries, event,
       inserts: toppsInserts(pn), code: toppsCode(number),
       color: [...colors][0] || null, colors, textures,
       refractor: /\b(refractors?|ref|xfractor|superfractor)\b/.test(pn),
@@ -1302,7 +1312,7 @@
       const par = [...t.colors, t.refractor && 'refractor', ...t.textures];
       const ev = t.product === 'now' && !t.number && !t.soft ? toppsEventWords(p).slice(0, 2) : []; // „Derby Win“ (Nutzer 14.12.)
       return [...new Set([
-        J([t.player, 'topps', t.product, ...t.inserts, ...ev, t.auto && 'auto', ...par, ser, gradeTxt]),
+        J([t.player, 'topps', t.product, t.eventSeries && '50/50', ...t.inserts, ...ev, t.auto && 'auto', ...par, ser, gradeTxt]),
         J([t.player, 'topps', t.product, t.auto && 'auto', ...(t.product ? [] : par), gradeTxt]),
         J([t.player, 'topps', t.auto && 'auto', gradeTxt]),
       ])];
@@ -1721,7 +1731,7 @@
         }
       }
       // F-011 (17.12.): „2025-26 #16 Gold 13/50“ ist eine Karte. Nur bei Topps die Saison herausnehmen.
-      if (lotNumbers(tp ? noSeason(q.n) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
+      if (lotNumbers(tp ? noSeason(toppsEventNumbers(q.n).cardText) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
@@ -1843,6 +1853,8 @@
         // („Green Auto“ = „Green Refractor Auto“: Farb-Parallelen bei Chrome & Co. sind Refractor, das Wort fehlt oft)
         // Nummer auch ohne „#“ (Chrome-Test 14.12.: „REFRACTOR 32 … BULI“ bekam #6, „#44“ bekam „2021 83“)
         const oNum = tp.number || tp.soft, sNum = qt.number || qt.soft;
+        if (tp.eventSeries !== qt.eventSeries) return false;
+        if (tp.eventSeries && (tp.event && qt.event ? tp.event !== qt.event : !oNum || !sNum)) return false;
         if (oNum && sNum && oNum !== sNum) return false;
         // Topps Now: jede Nummer ist ein eigenes Ereignis → Verkauf ohne Nummer zählt nicht (Chrome-Test 14.12.)
         if (tp.product === 'now' && oNum && !sNum) return false;

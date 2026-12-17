@@ -18,6 +18,19 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-034 (eBay-Titel und Gegenproben, 17.12.2026) Bei Topps 50/50 Serie, Ereignis, Nummer und Auflage getrennt lesen
+  ['2024 Topps Chrome 50/50 Shohei Ohtani HR #30 Refractor LA Dodgers','topps',[
+    ['2024 Topps Chrome Shohei Ohtani #30 Refractor /50',false],
+    ['Topps Chrome 50/50 Shohei Ohtani HR #30 Refractor',true],
+    ['Topps Chrome 50/50 Shohei Ohtani SB #30 Refractor',false],
+    ['Topps Chrome 50/50 Shohei Ohtani #30 Refractor',false],
+  ]],
+  ['2024 Topps Chrome 50/50 Shohei Ohtani #43 HR #27 Refractor Dodgers NM','topps',[
+    ['Topps Chrome 50/50 Shohei Ohtani HR #27 #43 Refractor',true],
+    ['Topps Chrome 50/50 Shohei Ohtani #43 Refractor',true],
+    ['Topps Chrome 50/50 Shohei Ohtani #43 HR #26 Refractor',false],
+    ['Topps Chrome 50/50 Shohei Ohtani #43 HR #27 Refractor /99',false],
+  ]],
   // F-033 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Doppelkarten aus Einzelvergleichen herausfiltern
   ['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers','topps',[
     ['2025 Topps Chrome Platinum Shohei Ohtani & Sandy Koufax Refractor',false],
@@ -1762,6 +1775,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-034 (eBay-Titel und Gegenproben, 17.12.2026) Bei Topps 50/50 Serie, Ereignis, Nummer und Auflage getrennt lesen
+{
+  for(const [text,num,serial] of [['Topps Chrome 50/50 Shohei Ohtani HR #30',null,null],['Topps Chrome 50/50 Shohei Ohtani #43 HR #27 /99','43','99'],['Topps Chrome Aaron Judge Gold 50/50 #7','7','50'],['Topps Chrome Shohei Ohtani Gold 50/50 #7','7','50']]) {
+    const t=E.toppsParts(E.parse(text));
+    if(t.number===num && t.serial===serial)ok++;else{bad++;console.log('FALSCH F-034',text,t.number,t.serial);}
+  }
+}
 // F-033 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Doppelkarten aus Einzelvergleichen herausfiltern
 {
   for(const name of ['Shohei Ohtani & Sandy Koufax','Lionel Messi & Cristiano Ronaldo']) {
