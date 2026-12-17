@@ -3,6 +3,12 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.37 (17.12.2026) · One Piece und eBay-Verkäufe
+
+- „The Best“ ohne Ausgabenummer reicht bei einem ausdrücklich bezeichneten PRB-Band nicht aus. Bei gleichsprachigen One-Piece-Slabs müssen angegebene Druckjahre übereinstimmen.
+- Dieselbe eBay-Artikelnummer am selben Verkaufstag zählt auch bei leicht verschiedenen Eurobeträgen nur einmal. Ein Hinweis auf einen angenommenen Preisvorschlag hat Vorrang.
+- Beim Zurückkehren in die eBay-Liste wird die bestätigte Note aus dem Artikelzustand oder den Merkmalen übernommen, sofern Artikelnummer und Titel passen. Die Daten bleiben wie der Versand bis zu fünf Tage lokal gespeichert.
+
 ## 1.4.36 (17.12.2026) · Pokémon-Stempel und individuelle Produktionsfehler
 
 - Weihnachtskalender, Adventskalender und Snowflake werden bei Pokémon getrennt von Pokémon Together und Standardkarten verglichen. Das funktioniert, wenn der Titel den Sonderdruck nennt. Ein Stempel allein im Bild kann unbemerkt bleiben.

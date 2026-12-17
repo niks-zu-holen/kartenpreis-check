@@ -48,6 +48,17 @@
   const berg = { titel: 'GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, auflage: '1st Edition',
     sold: [['GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', 5050], [garados.titel, 357], ['Gyarados Mysterious Mountains 1st Edition Japanese 028 PSA 10', 420]] };
   const FAELLE = {
+    zoroNote: { titel: 'One Piece Roronoa Zoro OP06-118 SEC Parallel Foil 2024 EN', spiel: 'One Piece Card Game', zustand: 'Bewertet - BGS 9.5', sold: [] },
+    // F-040 bis F-042 (Chrome, 17.12.) · Gleiche Nummer auf dem Original und dem PRB-Nachdruck.
+    zoroOrig: { titel: 'RORONOA ZORO ONE PIECE OP06-WINGS OF THE CAPTAIN EN 2024 118 PSA 10', spiel: 'One Piece Card Game', sold: [
+      ['RORONOA ZORO ONE PIECE OP06-118 WINGS OF THE CAPTAIN 2024 ENGLISH PSA 10', 180],
+      ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN', 139]] },
+    zoroBest: { titel: 'PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN', set: 'Premium Booster -The Best- Vol. 2', spiel: 'One Piece Card Game', sold: [
+      ['2024 One Piece The Best Roronoa Zoro Secret Rare #OP06-118 PSA 10', 41],
+      ['Bandai One Piece Card Game Roronoa Zoro Foil Promo OP06-118 PRB02 PSA 10', 181]] },
+    doppelt: { titel: 'Topps Chrome 2026 Aaron Judge #7 PSA 10', spiel: 'Sport Trading Cards', sold: [
+      ['2026 Topps Chrome Aaron Judge #7 PSA 10', 182, false, 111111111111],
+      ['2026 Topps Chrome Aaron Judge #7 PSA 10', 181, false, 111111111111]] },
     // F-038/F-039 (Chrome, 17.12.) · Gleiche Nummer, verschiedene Stempel und individueller Fehler.
     kalender: { titel: 'Pokémon TCG Evoli Holo 133/165 KP 70 Weihnachtskalender 2025 DE', spiel: 'Pokémon TCG', zustand: 'Unbewertet', sprache: 'Deutsch', sold: [
       ['Evoli 133/165 Deutsch Snowflake Stamp', 176], ['Evoli 133/165 Deutsch', 151], ['Evoli 133/165 Deutsch Gemeinsam Post Event', 152]] },
@@ -173,6 +184,7 @@
   document.querySelector('.x-item-title__mainTitle span').textContent = f.titel;
   const merk = [['Artikelzustand', 'Bewertet - ' + ((/\b(PSA|CGC|BGS|SGC)\s*(\d+(?:\.\d)?)\b/.exec(f.titel) || [0, 'PSA', '10']).slice(1).join(' '))], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
   if (f.zustand) merk[0][1] = f.zustand;
+  if (f.set) merk.push(['Set', f.set]);
   if (f.auflage) merk.push(['Besonderheiten', f.auflage]);
   if (f.cert) merk.push([f.dl ? 'Zertifikationsnummer' : 'Zertifizierungsnummer', f.cert]);
   if (f.dl) merk.push(['Bewertungsexperte', 'Professional Sports Authenticator (PSA)'], ['Bewertung', '10']);
@@ -185,7 +197,7 @@
   window.KPC_CALLS = [];
   // Auch bei null passenden Topps-Treffern bleibt die Testseite offline.
   window.KPC_TEST_FETCH_US = async url => ({ status: 200, ok: true, url, text: async () => '<html><body><h1>0 results</h1></body></html>' });
-  window.KPC_TEST_SOLD = q => { KPC_CALLS.push(q); return { items: f.sold.map(([title, price, offer], i) => ({ title, price, date: (12 - i) + '. Dez. 2026', offer: !!offer, url: 'https://www.ebay.de/itm/' + (300 + i) })) }; };
+  window.KPC_TEST_SOLD = q => { KPC_CALLS.push(q); return { items: f.sold.map(([title, price, offer, id], i) => ({ title, price, date: (id ? 12 : 12 - i) + '. Dez. 2026', offer: !!offer, url: 'https://www.ebay.de/itm/' + (id || 300 + i) })) }; };
 </script>
 <script src="/test/lade_skript.js"></script>
 </body>

@@ -203,7 +203,7 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
   `test/` (eBay, Kleinanzeigen, Vinted, Whatnot, Shops nachgebaut, eBay-Verkäufe simuliert; `?ext` lädt die
   Chrome-Erweiterung mit nachgebauter chrome-Schnittstelle).
 
-### Aufbau (Stand 1.4.36, Funktionsumfang eingefroren)
+### Aufbau (Stand 1.4.37, Funktionsumfang eingefroren)
 
 1. **Erkennen** (`src/engine.js`): `parse(titel)` → Spiel, Sprache, Karte (Name, Nummer, Set, Code), Variante,
    Grader + Note. `matchPokemon`/`matchOnePiece` ordnen die Karte dem Katalog zu.
