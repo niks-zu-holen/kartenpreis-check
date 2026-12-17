@@ -1077,10 +1077,12 @@
   function itemGrade(L, rec) {
     return rec && Date.now() - rec.t < SOLD_TTL && rec.title === E.norm(L.title) ? rec.grade || null : null;
   }
+  let lastGradeScan = 0;
   async function refreshGrades() {
     if (!EBAY_LIKE || document.visibilityState === 'hidden' || /\/itm\//.test(location.pathname)) return;
     const last = await shared.get('grade_changed').catch(() => null);
-    if (!last || Date.now() - last.t >= SOLD_TTL) return;
+    if (!last || last.t <= lastGradeScan || Date.now() - last.t >= SOLD_TTL) return;
+    lastGradeScan = last.t;
     for (const box of document.querySelectorAll('.kpc')) {
       const L = box.__kpcListing;
       if (!L || !L.anchor.isConnected || L.gradeChecked >= last.t) continue;
@@ -1094,6 +1096,9 @@
   document.addEventListener('visibilitychange', refreshGrades);
   window.addEventListener('focus', refreshGrades);
   window.addEventListener('pageshow', refreshGrades);
+  // F-045 (Chrome, 17.12.): Beim Öffnen im Hintergrund bleibt der Suchtab mitunter
+  // sichtbar. Dann fehlt das Fokusereignis. Nur den lokalen Änderungszeitpunkt lesen.
+  if (EBAY_LIKE && !/\/itm\//.test(location.pathname)) setInterval(refreshGrades, 3000);
   async function evaluate(L, ui) {
     // ohne Spiel-Hinweis (eBay-Suche „PSA 9“, iPhone 14.12.: „Iono's Wattrel 232/Sv-p … PSA 9“ ohne Etikett):
     // steht ein Pokémon-Name im Titel, als Pokémon versuchen (schwacher Hinweis wie bei Whatnot)
