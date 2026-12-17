@@ -18,6 +18,21 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-031 (eBay-Titel und Gegenproben, 17.12.2026) Vierten Druck des Pokémon-Grundsets von regulären Drucken trennen
+  ['Machop Machollo Base Set PSA 10 #52 Englisch','pokemon',[
+    ['Machop 52/102 Base Set PSA 10 Gem Mint English',true],
+    ['Machop 52/102 Base Set 1999-2000 English PSA 10',false],
+    ['Machop 52/102 4th Print English PSA 10',false],
+  ]],
+  ['Pokemon Machop 52/102 Base Set 1999-2000 English PSA 10','pokemon',[
+    ['Machop 52/102 Base Set PSA 10 English',false],
+    ['Machop 52/102 Base Set Fourth Print English PSA 10',true],
+    ['Machop 52/102 4th Print English PSA 10',true],
+  ]],
+  ['Pokemon Pikachu 58/102 Base Set 4th Print English','pokemon',[
+    ['Pikachu 58/102 Base Set 1999–2000 English',true],
+    ['Pikachu 58/102 Base Set Unlimited English',false],
+  ]],
   // F-030 (eBay-Titel und Gegenproben, 17.12.2026) Big Ticket Players als Topps-Insert vom Spielernamen trennen
   ['Topps MLB Chrome 2026 No. BTP-3 Shohei Ohtani Big Ticket Player Refractor','topps',[
     ['Topps Chrome 2026 Shohei Ohtani #BTP-3 Refractor',true],
@@ -1730,6 +1745,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-031 (eBay-Titel und Gegenproben, 17.12.2026) Vierten Druck des Pokémon-Grundsets von regulären Drucken trennen
+{
+  for(const s of ['1999-2000','4th Print','Fourth Printing','4. Druck']) {
+    const r=E.analyze('Pokemon Pikachu 58/102 Base Set English '+s,{pokemonDb:db});
+    if(r.rawSpecial && r.queries?.length && !E.pokemonPrice({trend:3},r.p))ok++;
+    else {bad++;console.log('FALSCH F-031',s,r.rawSpecial);}
+  }
+}
 // F-030 (eBay-Titel und Gegenproben, 17.12.2026) Big Ticket Players als Topps-Insert vom Spielernamen trennen
 {
   for(const name of ['Shohei Ohtani Big Ticket Player','Big Ticket Players Aaron Judge','Big-Ticket-Players Shohei Ohtani']) {

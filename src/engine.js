@@ -872,7 +872,7 @@
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
     // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
-    if (!cm || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
+    if (!cm || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
     const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
     const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
@@ -1326,6 +1326,9 @@
     for (const m of n.replace(/\bpop\s*\d+/g, ' ').matchAll(/(^|[^a-z0-9.,\/#])#?(\d{2,3})(?![0-9a-z.,])/g)) if (+m[2] > 10) set.add(+m[2]);
     return set.size;
   }
+  // F-031 (Machollo in Chrome, 17.12.): Das PSA-Label nennt „BASE SET 1999-2000“.
+  const fourthPrint = n => /\b(?:4th|fourth)[- ]*print(?:ing)?\b|\b4\.?\s*druck\b/.test(n) ||
+    (/\b1999\s*[-/]\s*2000\b/.test(n) && /\b(?:base[- ]?set|grundset|basis[- ]?set)\b(?!\s*(?:2|ii)\b)|\/\s*102\b/.test(n));
   const SHADOWLESS_RE = /\bshadow\s?less\b/;
   // Codex-Test B-012 (16.12.): „Pokémon Center Logo“ kennzeichnet den Sonderdruck.
   const POKE_VARIANTS = [/\bpokemon[-\s]+cent(?:er|re)[-\s]+(?:promo|logo)\b|\bstamp(ed|s)?\b|\bstempel\b|\bgestempelt\b/, /\bpre[-\s]?release\b/, /\bstaff\b/, /\bbox\s*-?topper\b|\bjumbo\b|\boversized?\b/,
@@ -1440,6 +1443,7 @@
     } else if (p.game === 'pokemon') {
       // fehlt das Wort nur im Verkaufstitel, kann es dieselbe Karte sein: so benennen (iPhone 15.12.: „ohne Reverse“ war unklar)
       if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne „1st Edition“ im Titel');
+      if (fourthPrint(q.n) !== fourthPrint(p.n)) out.push('4. Druck');
       if (ballPrint(q.n) !== ballPrint(p.n)) out.push(ballPrint(q.n) || 'ohne passendes Ballmuster');
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
@@ -1662,6 +1666,7 @@
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
+      if (p.game === 'pokemon' && !anyVariant && fourthPrint(p.n) !== fourthPrint(q.n)) return false;
       if (p.ballTrainer && ballPrint(q.n)) q.reverse = REVERSE_RE.test(q.n);
       if (p.game === 'pokemon' && !anyVariant && (ball === 'unklar' || ball !== ballPrint(q.n))) return false;
       if (noCat && trainer !== gymOwner(q.n)) return false;
@@ -2034,6 +2039,7 @@
     }
     const stampV = p.game === 'pokemon' && r.kind === 'raw' && !p.firstEd && !SHADOWLESS_RE.test(p.n) &&
       (pattern ? [null, pattern, pattern === 'Meisterball' ? 'master ball' : 'poke ball'] :
+      fourthPrint(p.n) ? [null, '4. Druck', '4th print'] :
       [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n)));
     if (p.game === 'pokemon' && r.kind === 'raw' && r.pokemon && r.pokemon.ok && (p.firstEd || SHADOWLESS_RE.test(p.n) || stampV)) {
       r.rawSpecial = p.firstEd ? '1st Edition' : stampV ? stampV[1] : 'Shadowless';
