@@ -18,6 +18,7 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 
 - 17.12.2026 · v1.4.30 · F-007 bis F-012, japanische Jubiläumskarten, One Piece Day und Topps-Parallelen im Kreuzvergleich.
 - 17.12.2026 · v1.4.31 · F-013 bis F-019, Topps-Produktlinien und Inserts, unbekannte Grader, One-Piece-Nachdrucke.
+- 17.12.2026 · v1.4.32 · F-020 bis F-026, Ballmuster, Slab-Noten, Jubiläen, PSA-Promos, Topps-Varianten und Pausen in mehreren Tabs.
 
 ---
 

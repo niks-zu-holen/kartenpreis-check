@@ -3,6 +3,14 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.32 (17.12.2026) · Sonderdrucke und eindeutige Slab-Noten
+
+- Pokémon mit Meisterball- oder Pokéball-Muster erhalten nur passende Verkäufe. Der allgemeine Reverse-Preis entfällt auch als RAW-Richtwert bei Slabs.
+- Wenn Titel mehrere mögliche Noten nennen und die Zuordnung zur Prüffirma fehlt, können die Artikelmerkmale die Note klären.
+- One Piece trennt Jubiläumsnummern auch bei „ANV“ und „Ann.“ sowie PSA-Magazinpromos vom Basisdruck.
+- Topps trennt Nucleus, Fireworks und weitere Inserts. Auch „H-5“ und großgeschriebene Autogrammcodes wie „CAC-ANT“ funktionieren ohne Raute.
+- Nach der Wartezeit prüft das Skript die Abfragepause und das Stundenlimit erneut. Hinweise für Chrome und Safari beziehen sich auf den verwendeten Browser.
+
 ## 1.4.31 (17.12.2026) · Neue eBay-Stichprobe für RAW und Slabs
 
 - Topps Chrome, Platinum Anniversary, Gypsy Queen und Samurai Japan getrennt vergleichen. Bei Inserts wie NN-4 zählt die vollständige Nummer. „PSA-10“ bleibt eine Note.
