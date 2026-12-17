@@ -1100,6 +1100,9 @@
   }
   // Kartennummer „#54“, „#BCP-50“, „No. 54“ (nicht „#12/50“ = Seriennummer)
   function toppsNumber(n, title, auto) {
+    // F-029 (Chrome, 17.12.): „#91CB-1“ ist weder die Basiskarte #1 noch „#91CB-2“.
+    const retro = /\b(\d{2}[a-z]{2,5})-?0*(\d{1,3})\b(?!\s*\/)/.exec(n);
+    if (retro) return retro[1] + retro[2];
     const m = /(?:#|\bno\.?\s?|\bnr\.?\s?)\s?([a-z]{0,6}-?\d{1,4}[a-z]?|[a-z]{2,6}-[a-z]{1,6})(?![a-z0-9]|\s?\/)/.exec(noSeason(n));
     if (m) return m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1');
     // F-014: WK-8 und WK-9 tragen dasselbe Kürzel. PSA-10 und UCL-23 sind keine Insert-Nummern.
@@ -1145,7 +1148,7 @@
     ['ultimate stage', /\bultimate\s*stage\b/], ['bonafide ballers', /\bbonafide\b/], ['progression', /\bprogression\b/], ['facing forward', /\bfacing\s*forward\b/], ['last dance', /\blast\s*dance\b/]];
   const toppsInserts = n => new Set(TOPPS_INSERTS.filter(([, re]) => re.test(n)).map(([k]) => k));
   // F-019: Derselbe Nummernparser entscheidet auch, ob ein Insert-Kürzel vorliegt.
-  const toppsCode = number => /^([a-z]{2,6})\d/.exec(number || '')?.[1] || null;
+  const toppsCode = number => /^((?:\d{2})?[a-z]{2,6})\d/.exec(number || '')?.[1] || null;
   // Kartennummer ohne „#“ („REFRACTOR 32 TOPPS FINEST“, „BUNDESLIGA 2021 83 PSA 10“, Chrome-Test 14.12.): nur eine einzige allein stehende Zahl
   // ohne Note, Auflage, Saison, Jahr, Pop
   function toppsSoft(n) {

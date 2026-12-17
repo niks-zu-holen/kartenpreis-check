@@ -18,6 +18,20 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-029 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Insertcodes mit führenden Ziffern vollständig vergleichen
+  ['2026 Topps Chrome Shohei Ohtani 1991 Topps 75th Anniversary Refractor #91CB-1','topps',[
+    ['2026 Topps Chrome Shohei Ohtani REFRACTOR #1 LA Dodgers Holo',false],['2026 Topps Chrome Shohei Ohtani 1991 Topps 75th Anniversary Refractor #91CB-2',false],['Topps Chrome 2026 Shohei Ohtani #91CB-1 Refractor',true],['2026 Topps Chrome Shohei Ohtani 1991 Topps Baseball #91CB-1 Geometric Refractor',false],
+    ['Topps Chrome 2026 Shohei Ohtani 91CB-01 Refractor',true],
+    ['Topps Chrome 2026 Shohei Ohtani Refractor',false],
+  ]],
+  ['2026 Topps Chrome Shohei Ohtani REFRACTOR #1 LA Dodgers Holo','topps',[
+    ['2026 Topps Chrome Shohei Ohtani 1991 Topps 75th Anniversary Refractor #91CB-1',false],['Topps Chrome 2026 Shohei Ohtani #1 Refractor',true],
+  ]],
+  ['Topps Chrome Aaron Judge #86BC9 Refractor','topps',[
+    ['Topps Chrome Aaron Judge #86BC-9 Refractor',true],
+    ['Topps Chrome Aaron Judge #86BC-8 Refractor',false],
+    ['Topps Chrome Aaron Judge #9 Refractor',false],
+  ]],
   // F-028 (eBay-Titel und Gegenproben, 17.12.2026) Bei möglicher Note und zweiter Notenangabe den RAW-Vergleich aussetzen
   ['Pokemon Glurak 4/102 Holo Deutsch','pokemon',[
     ['Pokemon Glurak 4/102 Holo Deutsch NM Raw - TAG 10 / PSA 10 Kandidat',true],
@@ -1710,6 +1724,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-029 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Insertcodes mit führenden Ziffern vollständig vergleichen
+{
+  for(const [code,expected] of [['91CB-1','91cb1'],['#86BC9','86bc9'],['#91CB-01','91cb1'],['2025/26',null],['PSA-10',null],['#1','1'],['17/99',null]]) {
+    const t=E.toppsParts(E.parse('Topps Chrome Shohei Ohtani '+code));
+    if(t.number===expected) ok++; else {bad++;console.log('FALSCH F-029',code,t.number);}
+  }
+}
 // F-028 (eBay-Titel und Gegenproben, 17.12.2026) Bei möglicher Note und zweiter Notenangabe den RAW-Vergleich aussetzen
 {
   for(const name of ['Pokemon Pikachu 025/165','One Piece Nami OP01-016','Topps Chrome Lionel Messi #7']) {
