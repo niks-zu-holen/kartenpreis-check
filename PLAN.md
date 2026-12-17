@@ -21,6 +21,7 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 - 17.12.2026 · v1.4.32 · F-020 bis F-026, Ballmuster, Slab-Noten, Jubiläen, PSA-Promos, Topps-Varianten und Pausen in mehreren Tabs.
 - 17.12.2026 · v1.4.33 · F-027 und F-028, Grader-Kürzel im Topps-Code und Noten neben „Kandidat“.
 - 18.12.2026 · v1.4.40 · F-048, Topps Japan Edition auch bei gleichen Inserts und Nummern trennen.
+- 18.12.2026 · v1.4.41 · F-049, seltene Topps-Varianten und nummerierte Auflagen vor dem Preisvergleich auswählen.
 - 17.12.2026 · v1.4.39 · F-047, ausdrücklich unbewertete Karten nach der Rückkehr zur Suche als RAW behandeln.
 - 17.12.2026 · v1.4.38 · F-044 bis F-046, SR und SEC trennen, Noten im Hintergrund abgleichen, manuelle Variantenwahl auf eBay.
 - 17.12.2026 · v1.4.37 · F-040 bis F-043, PRB-Bände und Druckjahre, eindeutige Verkäufe und bestätigte Grading-Noten.

@@ -49,7 +49,8 @@ Farbiger Streifen links = Bewertung (grün, hellgrün, gelb, rot, grau). Antippe
 
 Auf eBay öffnet „Variante wählen“ bei unklarem One-Piece-Motiv eine Auswahl direkt am Angebot.
 Das gilt auch für fehlende Auflagen bestimmter japanischer Pokémon-Slabs. Bei Topps liefern widersprüchliche
-eBay-Verkäufe die Auswahl für fehlende Angaben. Erst nach der Bildprüfung und Wahl wird gerechnet.
+eBay-Verkäufe die Auswahl für fehlende Angaben, auch bei seltenen Varianten und verschiedenen Auflagen
+derselben Farbe. Erst nach der Bildprüfung und Wahl wird gerechnet.
 Mit „ändern“ kannst du die Auswahl zurücksetzen. Die Fotos prüfst du selbst.
 
 1. **Erkennung** (`src/engine.js`): Aus dem Titel (auf Artikelseiten auch aus den Artikelmerkmalen) liest das Skript

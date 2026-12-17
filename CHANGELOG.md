@@ -3,6 +3,10 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.41 (18.12.2026) · Seltene Topps-Varianten
+
+- Wenn das Angebot eine Angabe offenlässt, bleiben auch seltene Varianten wählbar. Eine häufigere oder günstigere Karte konnte sie bisher verdrängen. Unterschiedliche nummerierte Auflagen derselben Farbe lassen sich getrennt auswählen. Preisvorschläge begründen keine Auswahl.
+
 ## 1.4.40 (18.12.2026) · Topps Japan Edition
 
 - Die Japan Edition zählt nur mit entsprechend gekennzeichneten Verkäufen. Auch „Japan Ed.“ und „Japanese Edition“ werden erkannt. Vor dem Spielernamen konnte „Japan“ bisher fälschlich als Name gelten.
