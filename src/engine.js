@@ -197,6 +197,9 @@
     }
     const slabWords = /\b(graded|slab|gem\s*mint|pristine)\b/.test(n);
     if (!real) {
+      // F-015 (eBay, 17.12.): „Grade 9“ in der Liste, PGS erst in den Artikelmerkmalen.
+      const grade = /\bgrade\s*[:.-]?\s*(10|[1-9](?:[.,]5)?)\b(?![.,]\d|\s*[/?])/.exec(n);
+      if (grade && !DESC_SPEC_RE.test(n)) return { firm: null, grade: Number(grade[1].replace(',', '.')), unsure: true, note: 'Grader unbekannt' };
       // „GG 10 - NO PSA/BGS“ (Chrome-Test 14.12.): Haupt-Grader nur verneint, aber eine Note im Titel → Slab eines anderen Graders
       if (occ.some(o => o.neg && MAJOR.has(o.firm))) {
         const m = /(?:^|[^\d\/.,#a-z-])(10|[1-9](?:\.5)?)(?![\d\/.,a-z]|\s?\/)/.exec(n.replace(/(\d),(\d)/g, '$1.$2'));

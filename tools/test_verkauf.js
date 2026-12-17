@@ -18,6 +18,11 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-015 (eBay, 17.12.2026) Grade mit Note und unbekanntem Prüfer als Slab behandeln
+  ['Pokemon Glurak Base Set 4/102 English', 'pokemon', [
+    ['Pokemon Glurak Base Set 4/102 English Grade 9', false],
+    ['Pokemon Glurak Base Set 4/102 English Grade 9 Kandidat', true],
+  ]],
   // F-014 (eBay, 17.12.2026) Topps-Inserts mit vollständigem Code prüfen und Seriennamen vom Spieler trennen
   ['2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10', 'topps', [
     ['SHOHEI OHTANI 2026TOPPS CHROME TEAM SAMURAI JP-COLL SENSATIONAL SAMURAI PSA 10', false],
@@ -1575,6 +1580,20 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-015 (eBay, 17.12.2026) Grade mit Note und unbekanntem Prüfer als Slab behandeln
+{
+  const title = 'Glurak Charizard 4/102 Celebrations Classic Collection Holo EN 1 Auflage Grade 9';
+  const ctx = {pokemonDb: db, opDb};
+  const item = E.analyze(title, {...ctx, override:{grading:{firm:'PGS',grade:9}}});
+  const checks = [item.p.grading?.firm === 'PGS' && item.queries?.length,
+    E.analyze(title,{...ctx,override:{ungraded:true}}).kind === 'raw',
+    ...[[title,9],['One Piece Nami OP01-016 Grade: 9,5',9.5],['Topps Chrome Lionel Messi #7 Grade 10',10]].map(([t,g])=>{
+      const r=E.analyze(t,ctx);
+      return r.kind === 'graded' && !r.p.grading.firm && r.p.grading.grade === g && !r.queries && !r.rawSpecial;
+    }),
+    ...['Grade 9/10', 'Grade 10?', 'High Grade 25/100', 'Grade 9 Kandidat'].map(x=>!E.parse('Pokemon Pikachu '+x).grading)];
+  for(const [i,v] of checks.entries()) if(v) ok++; else {bad++;console.log('FALSCH F-015',i);}
+}
 // F-014 (eBay, 17.12.2026) Topps-Inserts mit vollständigem Code prüfen und Seriennamen vom Spieler trennen
 {
   const r = E.analyze('2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10 EN', {});

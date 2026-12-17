@@ -691,3 +691,5 @@
 49,90 | 2022 Topps Gypsy Queen Chrome Shohei Ohtani #39 PSA10 Angels
 # F-014 (eBay, 17.12.2026) Topps-Inserts mit vollständigem Code prüfen und Seriennamen vom Spieler trennen
 49,90 | 2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10
+# F-015 (eBay, 17.12.2026) Grade mit Note und unbekanntem Prüfer als Slab behandeln
+49,90 | Glurak Charizard 4/102 Celebrations Classic Collection Holo EN 1 Auflage Grade 9
