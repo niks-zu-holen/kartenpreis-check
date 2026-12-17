@@ -18,6 +18,21 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-025 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Autogrammcodes und einstellige Insert-Präfixe ohne Raute lesen
+  ['Topps 2024 Chrome F1 Andrea Kimi Antonelli CAC-ANT Chrome Auto PSA 9', 'topps', [
+    ['Topps Chrome 2024 Andrea Kimi Antonelli #CAC-ANT Autograph PSA 9', true],
+    ['Topps Chrome 2024 Andrea Kimi Antonelli #FCA-ANT Autograph PSA 9', false],
+    ['Topps Chrome 2024 Andrea Kimi Antonelli FCA-ANT Auto PSA 9', false],
+  ]],
+  ['Topps Chrome Jackson Irvine BA-JI Autograph 15/50 FCSP', 'topps', [
+    ['Jackson Irvine Topps Chrome BA-JI Auto /50', true],
+    ['Jackson Irvine Topps Chrome CA-JI Auto /50', false],
+    ['Jackson Irvine Topps Chrome On-Card Auto #BA-JI /50', true],
+  ]],
+  ['Topps Chrome Helix Franz Beckenbauer #H-5 PSA 10', 'topps', [
+    ['Franz Beckenbauer Topps Chrome Helix H-5 PSA 10', true],
+    ['Franz Beckenbauer Topps Chrome Helix H-6 PSA 10', false],
+  ]],
   // F-024 (eBay-Titel und Gegenproben, 17.12.2026) Nucleus und Fireworks sowie weitere Topps-Inserts getrennt vergleichen
   ['2023 Topps Cosmic Chrome Victor Wembanyama #151 Nucleus Refractor RC PSA 10','topps',[
     ['Topps Cosmic Chrome Victor Wembanyama #151 Refractor PSA 10',false],
@@ -1671,6 +1686,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-025 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Autogrammcodes und einstellige Insert-Präfixe ohne Raute lesen
+{
+  for(const [t,n] of [['Topps Chrome Kenan Yildiz CA-KY Auto','caky'],['Topps Chrome On-Card Auto Mario Gomez',null],
+    ['Topps Chrome Jude Bellingham Die-Cut RC PSA-10',null],['Topps Chrome Lionel Messi Ray-Wave PSA-10',null]]) {
+    if(E.toppsParts(E.parse(t)).number===n)ok++;else{bad++;console.log('FALSCH F-025',t);}
+  }
+}
 // F-023 (eBay-Titel und Gegenproben, 17.12.2026) PSA-Magazinpromos von regulären One-Piece-Drucken unterscheiden
 {
   const title='Bandai One Piece Card Game Shanks OP09-001 Leader PSA exclusive Card EN';

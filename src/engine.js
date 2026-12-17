@@ -1084,12 +1084,18 @@
     return o ? String(+o[1]) : null;
   }
   // Kartennummer „#54“, „#BCP-50“, „No. 54“ (nicht „#12/50“ = Seriennummer)
-  function toppsNumber(n) {
+  function toppsNumber(n, title, auto) {
     const m = /(?:#|\bno\.?\s?|\bnr\.?\s?)\s?([a-z]{0,6}-?\d{1,4}[a-z]?|[a-z]{2,6}-[a-z]{1,6})(?![a-z0-9]|\s?\/)/.exec(noSeason(n));
     if (m) return m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1');
     // F-014: WK-8 und WK-9 tragen dasselbe Kürzel. PSA-10 und UCL-23 sind keine Insert-Nummern.
-    for (const [, prefix, id] of n.matchAll(/\b([a-z]{2,4})-0*(\d{1,3})\b(?!\s*\/)/g)) {
+    for (const [, prefix, id] of n.matchAll(/\b([a-z]{1,4})-0*(\d{1,3})\b(?!\s*\/)/g)) {
       if (!GRADERS[prefix] && !TOPPS_VOCAB.has(prefix) && !TEAM.has(prefix)) return prefix + id;
+    }
+    // F-025 (Archiv): „CAC-ANT“ und „BA-JI“ im Autogrammtitel. Bindestriche in Wörtern bleiben erhalten.
+    if (auto) for (const [, a, b] of String(title).matchAll(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g)) {
+      const prefix = norm(a), suffix = norm(b);
+      if ([prefix, suffix].some(t => TOPPS_VOCAB.has(t) || NO_NAME.has(t) || TEAM.has(t) || GRADERS[t])) continue;
+      return prefix + suffix;
     }
     return null;
   }
@@ -1204,8 +1210,9 @@
       .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
-    const serial = toppsSerial(pn), number = toppsNumber(pn);
+    const serial = toppsSerial(pn);
     const auto = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/.test(pn);
+    const number = toppsNumber(pn, p.title, auto);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
