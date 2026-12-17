@@ -18,6 +18,13 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-032 (eBay-Titel und Gegenproben, 17.12.2026) Wrecking Crew und Teamnamen im Topps-Spielernamen erkennen
+  ['2026 Topps Chrome Shohei Ohtani Wrecking Crew Refractor #WC-2 Dodgers','topps',[
+    ['2026 Topps Chrome Shohei Ohtani Refractor #WC-2',true],['2026 Topps Chrome Shohei Ohtani Refractor #WC-1',false],['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers',false],
+  ]],
+  ['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers','topps',[
+    ['2026 Topps Chrome Shohei Ohtani Wrecking Crew Refractor',false],['Shohei Ohtani [Refractor] #91CB-1 2026 Topps Chrome 1991',false],
+  ]],
   // F-031 (eBay-Titel und Gegenproben, 17.12.2026) Vierten Druck des Pokémon-Grundsets von regulären Drucken trennen
   ['Machop Machollo Base Set PSA 10 #52 Englisch','pokemon',[
     ['Machop 52/102 Base Set PSA 10 Gem Mint English',true],
@@ -1745,6 +1752,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-032 (eBay-Titel und Gegenproben, 17.12.2026) Wrecking Crew und Teamnamen im Topps-Spielernamen erkennen
+{
+  for(const name of ['Shohei Ohtani Wrecking Crew','Wrecking-Crew Aaron Judge','Shohei Ohtani Dodgers','Los Angeles Dodgers Shohei Ohtani']) {
+    const t=E.toppsParts(E.parse('Topps Chrome 2026 '+name+' Refractor'));
+    if(t.inserts.has('wrecking crew')===name.includes('Wrecking') && t.player===(name.includes('Judge')?'Aaron Judge':'Shohei Ohtani')) ok++;
+    else {bad++;console.log('FALSCH F-032',t.player);}
+  }
+}
 // F-031 (eBay-Titel und Gegenproben, 17.12.2026) Vierten Druck des Pokémon-Grundsets von regulären Drucken trennen
 {
   for(const s of ['1999-2000','4th Print','Fourth Printing','4. Druck']) {

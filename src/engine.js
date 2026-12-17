@@ -1139,7 +1139,9 @@
   // F-024 (Archiv): Auch ohne Kartennummer keine Basisverkäufe mit benannten Inserts mischen.
   // F-030 (Chrome, 17.12.): Bei „Shohei Ohtani Big Ticket Player“ endete der Spielername mit „Big“.
   const BIG_TICKET = /\bbig[-\s]+ticket[-\s]+players?\b/i;
-  const TOPPS_INSERTS = [['big ticket players', BIG_TICKET], ['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
+  // F-032 (Chrome, 17.12.): „Wrecking Crew“ hinter Ohtani oder vor einem anderen Spieler.
+  const WRECKING_CREW = /\bwrecking[-\s]+crew\b/i;
+  const TOPPS_INSERTS = [['wrecking crew', WRECKING_CREW], ['big ticket players', BIG_TICKET], ['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
     ['gamers', /\bgamers\b/], ['ageless alchemy', /\bageless[-\s]+alchemy\b/], ['renaissance', /\brenaissance\b/],
     ['neon nights', /\bneon[-\s]+nights?\b/], ['sensational samurai', /\bsensational[-\s]+samurai\b/],
     ['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
@@ -1185,7 +1187,8 @@
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
     // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
-    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(BIG_TICKET, ' ')
+    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(BIG_TICKET, ' ').replace(WRECKING_CREW, ' ')
+      .replace(/\b(?:(?:los angeles|la)\s+)?(?:dodgers|angels)\b/gi, ' ')
       .replace(/\b(?:neon[-\s]+nights?|sensational[-\s]+samurai)\b/gi, ' ').replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
       .replace(/\b(?:mini[-\s]*diamonds?|ray[-\s]*wave|members[-\s]*only)\b/gi, ' ');
     for (let raw of nameTitle.split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
