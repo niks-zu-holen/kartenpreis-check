@@ -3,6 +3,11 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.36 (17.12.2026) · Pokémon-Stempel und individuelle Produktionsfehler
+
+- Weihnachtskalender, Adventskalender und Snowflake werden bei Pokémon getrennt von Pokémon Together und Standardkarten verglichen. Das funktioniert, wenn der Titel den Sonderdruck nennt. Ein Stempel allein im Bild kann unbemerkt bleiben.
+- Nennt der Titel einen Crimp oder Fehlschnitt, entfällt der Kaufwert bei allen drei Marken. Solche Verkäufe zählen auch nicht zur normalen Karte.
+
 ## 1.4.35 (17.12.2026) · Topps Chrome Update
 
 - Topps Update und Chrome Update werden von der Hauptserie getrennt, auch bei gleicher Kartennummer. Die Suche enthält jetzt den Zusatz „Update“.
