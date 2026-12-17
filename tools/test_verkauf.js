@@ -18,6 +18,23 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-052 (Chrome, 18.12.) PSA-Label 2024-25, Titel mit Leerzeichen und eigener Kartennummer.
+  ['Lamine Yamal #17 FC Barcelona Topps Now UCL 2024 25 PSA 10','topps',[
+    ['2023-24 Topps Now UCL Lamine Yamal #17 PSA 10',false],
+    ['2024-25 Topps Now UCL Lamine Yamal #17 PSA 10',true],
+    ['2024/25 Topps Now UCL Lamine Yamal #18 PSA 10',false],
+    ['2024 Topps Now UCL Lamine Yamal #17 PSA 10',true],
+  ]],
+  ['2024/25 Topps Chrome UCL Jude Bellingham #7 PSA 10','topps',[
+    ['2023 24 Topps Chrome UCL Jude Bellingham #7 PSA 10',false],
+    ['2024 25 Topps Chrome UCL Jude Bellingham #7 PSA 10',true],
+    ['2023 2024 Topps Chrome UCL Jude Bellingham #7 PSA 10',false],
+    ['2024 2025 Topps Chrome UCL Jude Bellingham #7 PSA 10',true],
+  ]],
+  ['Topps Chrome Aaron Judge 2024 25 PSA 10','topps',[
+    ['2024 Topps Chrome Aaron Judge #25 PSA 10',true],
+    ['2024 Topps Chrome Aaron Judge #23 PSA 10',false],
+  ]],
   // F-051 (18.12.) Nummern aus der Bildauswahl für Pokémon GO und Strahlende Sterne.
   ['Pokemon GO Mewtwo VSTAR EN PSA 10 #079/078','pokemon',[
     ['Pokemon GO Mewtwo VSTAR EN 079/078 PSA 10',true],
