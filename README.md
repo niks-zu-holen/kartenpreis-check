@@ -48,7 +48,8 @@ Farbiger Streifen links = Bewertung (grün, hellgrün, gelb, rot, grau). Antippe
 ## Wie die Werte entstehen
 
 Auf eBay öffnet „Variante wählen“ bei unklarem One-Piece-Motiv eine Auswahl direkt am Angebot.
-Das gilt auch für fehlende Auflagen bestimmter japanischer Pokémon-Slabs. Bei Topps liefern widersprüchliche
+Das gilt auch für fehlende Auflagen bestimmter japanischer Pokémon-Slabs und mehrere mögliche Nummern
+desselben Pokémon in einem bekannten Set. Bei Topps liefern widersprüchliche
 eBay-Verkäufe die Auswahl für fehlende Angaben, auch bei seltenen Varianten und verschiedenen Auflagen
 derselben Farbe. Erst nach der Bildprüfung und Wahl wird gerechnet.
 Mit „ändern“ kannst du die Auswahl zurücksetzen. Die Fotos prüfst du selbst.
@@ -204,6 +205,7 @@ Im Etikett stehen Uhrzeit, Seite und Grund; der Knopf **„Pause aufheben und je
 - **Neue Version:** `@version` in `src/header.js` erhöhen, bauen, testen, committen und pushen. Das iPhone holt Updates über
   die raw-Adresse (GitHub liefert sie nach bis zu ~5 Minuten aus), die Chrome-Erweiterung lädt sich nach dem Bau selbst neu.
 - **Varianten vergleichen** · Nach `node tools/test_titel.js` nutzt `node tools/test_varianten.js` den lokalen Katalog für 4.008 Titelpaare aus Pokémon, One Piece und Topps. Die künstlichen Kombinationen prüfen die Trennung von Varianten unabhängig davon, welche Drucke erschienen sind.
+- **Nummernauswahl prüfen** · `node tools/test_kartennummern.js` bildet aus dem Pokémon-Katalog Titel mit und ohne Nummer. Bei mehreren Drucken desselben Namens prüft der Test die angebotenen Nummern und die Zuordnung nach der Auswahl. Er läuft offline.
 - **Tests:** `node tools/test_verkauf.js` (welche eBay-Verkäufe zählen, mit echten Fehlfällen), `node tools/test_titel.js`
   (Erkennung von echten und synthetischen Testtiteln aus `test/titel.txt`; vor und nach jeder Änderung vergleichen) und Testseiten unter
   `test/` (eBay, Kleinanzeigen, Vinted, Whatnot, Shops nachgebaut, eBay-Verkäufe simuliert; `?ext` lädt die

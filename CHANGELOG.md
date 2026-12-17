@@ -3,6 +3,11 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.44 (18.12.2026) · Pokémon-Nummer am Foto prüfen
+
+- Wenn das Pokémon und sein Set feststehen und mehrere passende Kartennummern im Katalog stehen, lässt sich die fehlende Nummer am Foto auswählen. Die Auswahl funktioniert für RAW und Slabs auf eBay. Eine eindeutige Nummer im Titel hat Vorrang. Die Auswahl berücksichtigt Formen wie V und VMAX sowie die Namen auf Tag-Team-Karten.
+- Bei Pokémon GO mit bekannter westlicher Kartensprache und bei gleichnamigen Pokémon und Sets wie Arceus greift die zusätzliche Prüfung des Setnamens. Ein widersprechender japanischer Setcode verhindert die Nummernauswahl. 1.4.42 und 1.4.43 waren interne Teststände.
+
 ## 1.4.41 (18.12.2026) · Seltene Topps-Varianten
 
 - Wenn das Angebot eine Angabe offenlässt, bleiben auch seltene Varianten wählbar. Eine häufigere oder günstigere Karte konnte sie bisher verdrängen. Unterschiedliche nummerierte Auflagen derselben Farbe lassen sich getrennt auswählen. Preisvorschläge begründen keine Auswahl.

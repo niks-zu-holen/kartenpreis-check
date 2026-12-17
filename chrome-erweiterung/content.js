@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.41 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.44 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.41
+// @version      1.4.44
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.41 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.44 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -903,8 +903,24 @@ const GM = (() => {
   // Pokémon sonst gibt (ein Verkauf, der nur so ein anderes Set nennt, zählt nicht)
   const HINT_SUF = /^(gx|vmax|vstar|break|prime)$/;
   function setHintFor(p, db, nameSets, okGroup) {
-    if (!nameSets.size || cardNums(p.n).size || !(p.species && p.species.length)) return null;
+    if (cardNums(p.n).size || !p.species?.length) return null;
     const sp = new Set(p.species.flat());
+    // F-051 (Katalogprobe, 18.12.): „GO“ allein ist zu kurz. Nur der vollständige Name
+    // mit ausdrücklicher westlicher Sprache belegt den /078-Katalog statt S10b.
+    if (!nameSets.size && ['de', 'en', 'fr', 'it'].includes(p.lang) && /\bpokemon[- ]+go\b/.test(p.n)) {
+      const go = db.byId.get('swsh10.5');
+      if (go) nameSets = new Set([go]);
+    }
+    if (!nameSets.size) return null;
+    // „Arceus“ ist auch ein Setname. Bei ausdrücklich genanntem mehrteiligen Set
+    // hat der einzelne Pokémon-Name ohne eigenen Setcode keinen zweiten Beleg.
+    if (nameSets.size > 1) {
+      const full = [...nameSets].filter(s => s.nws.some(nw => nw.length > 1 &&
+        (' ' + p.w.join(' ') + ' ').includes(' ' + nw.join(' ') + ' ')));
+      if (full.length === 1 && [...nameSets].every(s => s === full[0] ||
+          (s.nws.some(nw => nw.length === 1 && sp.has(nw[0])) && !s.codeList.some(c => p.w.includes(c)))))
+        nameSets = new Set(full);
+    }
     const isSp = c => c.slice(1).some(nm => nm && words(nm).some(x => sp.has(x)));
     const nums = new Set(), dens = new Set(), suf = new Set(), own = [];
     for (const st of nameSets) {
@@ -1156,6 +1172,51 @@ const GM = (() => {
       ok: true, unsure: unsure || !!rangeOnly, code: p.opCode, name: (chosen || all[0]).name, lang: want, assumedLang: !p.lang,
       chosen, rangeOnly, rangeLabel, versions: inHome, otherPrints: others.length, otherRange: range(others),
     };
+  }
+
+  // F-050 (18.12.): Mehrere Nummern desselben Pokémon im selben Set, z. B. Glurak in 151.
+  // Die häufigste verkaufte Nummer sagt nichts über das angebotene Motiv aus.
+  function pokemonChoices(r, db) {
+    const { p, pokemon } = r, hint = pokemon?.setHint;
+    if (!db || !hint || hint.own.length !== 1 || hint.nums.length < 2 || !p.species?.length ||
+        !['raw', 'graded'].includes(r.kind) || r.rawSpecial || (!p.grading && p.w.some(w => GRADER_ONLY.test(w))) ||
+        (p.grading && !(p.grading.firm && p.grading.grade))) return [];
+    const set = db.byId.get(hint.own[0].id);
+    if (!set || !set.o || [...jpCodes(p.n)].some(c => c !== set.id.toLowerCase() && !set.codeList.includes(c))) return [];
+    // Eine unaufgelöste lose Nummer könnte der Auswahl widersprechen. Setname und Note auslassen.
+    const setWords = new Set(set.nws.flat());
+    if (p.w.some((w, i) => /^\d{1,3}$/.test(w) && !setWords.has(w) &&
+        !(+w === p.grading?.grade && (GRADERS[p.w[i - 1]] || GRADERS[p.w[i + 1]])))) return [];
+    // Der Set-Hinweis enthält auch andere Formen derselben Art. Den vollständigsten
+    // passenden Namen verwenden (M Charizard EX, Ice Rider, Tag Teams).
+    const form = w => w === 'mega' ? 'm' : w;
+    const titleWords = new Set(p.w.map(form));
+    const suffix = /^(?:ex|gx|v|vmax|vstar|break|prime)$/;
+    const suffixes = p.w.filter(w => suffix.test(w));
+    let best = -1;
+    const choices = [];
+    for (const number of hint.nums) {
+      const card = set.cardMap.get(number);
+      if (!card || !/^\d+$/.test(number)) continue;
+      const name = (set.g === 'j' ? card[2] : p.lang === 'de' ? card[2] || card[1] : card[1]);
+      if (!name) continue;
+      let score = -1;
+      for (const alias of card.slice(set.g === 'j' ? 2 : 1)) {
+        const ws = words(alias || '').map(form);
+        if (!ws.length || !p.species.every(group => group.some(x => ws.includes(x))) ||
+            !suffixes.every(x => ws.includes(x)) ||
+            !ws.every(x => titleWords.has(x) || (!suffixes.length && suffix.test(x)))) continue;
+        score = Math.max(score, ws.length - (ws.some(x => suffix.test(x)) && !suffixes.length ? 2 : 0));
+      }
+      if (score < 0 || score < best) continue;
+      const text = '#' + card[0] + '/' + String(set.o).padStart(String(card[0]).length, '0');
+      const tag = set.id === 'swsh10.5' ? text : '#' + card[0], title = p.title + ' ' + tag;
+      const m = matchPokemon({ ...p, title, n: norm(title), w: words(title) }, db);
+      if (!m.ok || m.unsure || m.set.id !== set.id || normId(m.card.localId) !== number) continue;
+      if (score > best) { choices.length = 0; best = score; }
+      choices.push({ key: 'num-' + number, number, tag, text, hint: name, setId: set.id });
+    }
+    return choices.length > 1 ? choices : [];
   }
 
   // F-046 (Chrome, 17.12.): Bei mehreren Motiven verrät SEC allein nicht, welches
@@ -2329,7 +2390,7 @@ const GM = (() => {
   return {
     parseOcr, ocrQuery,
     norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
-    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
+    preparePokemon, matchPokemon, pokemonPrice, pokemonChoices, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
     addSale, soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });
@@ -2340,7 +2401,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.41';
+  const VERSION = 'v1.4.44';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -3464,15 +3525,16 @@ const GM = (() => {
     ui.box.remove();
     run(L);
   }
-  async function pickOffer(L, ui, r) {
-    const m = r.onepiece, edition = r.kind === 'editionMissing';
+  async function pickOffer(L, ui, r, pokemonDb) {
+    const m = r.onepiece, edition = r.kind === 'editionMissing', number = !edition && r.p.game === 'pokemon';
     const options = edition ? [
       { key: 'first', text: '1st Edition', tag: '1st Edition', hint: 'Erstauflage ausdrücklich gekennzeichnet' },
       { key: 'unlimited', text: 'Unlimited', tag: 'Unlimited', hint: 'Nur bei bestätigter Folgeauflage' },
-    ] : E.opChoices(r);
+    ] : number ? E.pokemonChoices(r, pokemonDb) : E.opChoices(r);
     if (!options.length) return null;
     const id = L.itemId, key = /^\d{9,}$/.test(id) && 'pick:' + id;
-    const signature = JSON.stringify([E.norm(L.baseTitle || L.title), r.p.lang || 'en', edition ? 'edition' : m.versions.map(v => v.id)]);
+    const scope = edition ? 'edition' : number ? ['number', options[0].setId, ...options.map(o => o.key)] : m.versions.map(v => v.id);
+    const signature = JSON.stringify([E.norm(L.baseTitle || L.title), r.p.lang || 'en', scope]);
     const rec = (key && await shared.get(key).catch(() => null)) || L.localPick;
     L.pickTime = rec?.t || 0;
     const selected = rec && rec.signature === signature && Date.now() - rec.t < SOLD_TTL && options.find(o => o.key === rec.key);
@@ -3490,6 +3552,11 @@ const GM = (() => {
       return selected;
     }
     const label = r.p.grading ? slabLabel(r.p) + ' · ' : '';
+    if (number) {
+      choosePrint(L, ui, label + 'Kartennummer', 'Pokémon · ' + r.pokemon.setHint.sets[0] + ' · Nummer am unteren Kartenrand prüfen',
+        options, commit);
+      return false;
+    }
     choosePrint(L, ui, label + (edition ? 'Auflage' : 'Variante'),
       edition ? 'Japanische E-Serie' : m.name + ' ' + m.code + ' · ' + (m.lang === 'ja' ? 'JP' : 'EN') + (m.assumedLang ? ' (angenommen)' : ''),
       options, commit, edition ? null : [
@@ -3554,7 +3621,7 @@ const GM = (() => {
     let comparisonTitle = L.title;
     let r = E.analyze(L.title, ctx);
     if (EBAY_LIKE) {
-      const choice = await pickOffer(L, ui, r);
+      const choice = await pickOffer(L, ui, r, ctx.pokemonDb);
       if (choice === false || !ui.box.isConnected) return;
       if (choice) {
         if (choice.tag) comparisonTitle += ' ' + choice.tag;
