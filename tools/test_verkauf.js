@@ -18,6 +18,22 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-040 (eBay, 17.12.2026) PRB-Nummer auch bei The Best mit Bandangabe verlangen
+  ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN Premium Booster -The Best- Vol. 2','onepiece',[
+    ['2024 One Piece The Best Roronoa Zoro Secret Rare #OP06-118 PSA 10 GEM MINT',false],
+    ['Bandai One Piece Card Game Roronoa Zoro Foil Promo OP06-118 PRB02 PSA 10',true],
+    ['Roronoa Zoro OP06-118 PRB01 PSA 10',false],
+    ['Roronoa Zoro OP06-118 The Best PSA 10',false],
+  ]],
+  ['Roronoa Zoro OP06-118 The Best PSA 10','onepiece',[
+    ['Roronoa Zoro OP06-118 PRB02 PSA 10',false],
+    ['Roronoa Zoro OP06-118 PRB01 PSA 10',false],
+  ]],
+  ['One Piece Nami OP01-016 PRB02 PSA 10','onepiece',[
+    ['Nami OP01-016 The Best Volume 2 PSA 10',true],
+    ['Nami OP01-016 The Best Vol. 1 PSA 10',false],
+    ['Nami OP01-016 The Best PSA 10',false],
+  ]],
   // F-039 (eBay, 17.12.2026) Individuelle Crimps und Fehlschnitte aus dem Preisvergleich nehmen
   ['Pokemon Evoli 133/165 Deutsch','pokemon',[
     ['Pokemon Evoli 133/165 Deutsch Crimp Error',false],
@@ -1854,6 +1870,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-040 (eBay, 17.12.2026) PRB-Nummer auch bei The Best mit Bandangabe verlangen
+{
+  for(const [name,no] of [['The Best Vol. 1',1],['Premium Booster Vol. 2',2],['The Best Volume 3',3],['The Best',0]]) {
+    const p=E.parse('One Piece Nami OP01-016 '+name);
+    if(p.variant.prb===no)ok++;else{bad++;console.log('FALSCH F-040',name,p.variant.prb);}
+  }
+}
 // F-039 (eBay, 17.12.2026) Individuelle Crimps und Fehlschnitte aus dem Preisvergleich nehmen
 {
   for(const s of ['Pokémon Evoli 133/165 Evolutions Deutsch – Crimp Error Karte','Pokémon Pikachu 025/165 English PSA 10 Miscut','One Piece Nami OP01-016 English Fehlschnitt','2026 Topps Chrome Aaron Judge #7 crimped']) {

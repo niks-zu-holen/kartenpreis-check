@@ -372,7 +372,7 @@
         // „(V.2)“ = Cardmarkets Schreibweise der Parallele (Chrome 15.12.)
         alt: /\b(alt\s*[-.]?\s*art|alternat\w*(?:\s*art)?|alt|aa|parallel|v\.?\s?2)\b|\b(?:sr|sec|uc|r|l|c)-p\b|\b(?:srp|secp)\b/.test(n),
         // Nachdruck im Premium Booster „The Best“ (PRB-01, PRB-02): null = keiner, 0 = ohne Nummer
-        prb: prbNo ? +prbNo[1] : /\bpremium\s*booster\b|\bthe\s*best\b/.test(n) ? (/\bvol(?:ume)?\.?\s*2\b/.test(n) ? 2 : 0) : null,
+        prb: prbNo ? +prbNo[1] : /\bpremium\s*booster\b|\bthe\s*best\b/.test(n) ? Number(/\bvol(?:ume)?\.?\s*0?([1-9])\b/.exec(n)?.[1] || 0) : null,
         sp: /\bsp\b|\bspecial\b/.test(n),
         wanted: /\bwanted\b/.test(n),
         tr: /\b(treasure\s*rare|tr)\b/.test(n),
@@ -1463,7 +1463,7 @@
     if (p.game === 'onepiece') {
       if (opVariant(q) !== opVariant(p)) out.push(OP_VNAME[opVariant(q)]);
       const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
-      if ((a == null) !== (b == null) || (a && b && a !== b)) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : 'PRB-Nachdruck');
+      if (a !== b) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : a ? 'PRB-Ausgabe fehlt' : 'PRB-Nachdruck');
       if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
       if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) ||
           (annivNo(p.n) && annivNo(q.n) && annivNo(p.n) !== annivNo(q.n))) out.push('Jubiläum');
@@ -1773,13 +1773,13 @@
         const both = x => x.variant && x.variant.sp && x.variant.wanted;
         if (!([opVariant(q), opVariant(p)].every(c => c === 'sp' || c === 'wanted') && (both(p) || both(q)))) return false;
       }
-      // PRB-Nachdruck nur zu PRB-Nachdruck (gleiche Nummer, wenn beide eine nennen); signierte Karten nur unter sich
+      // F-040 (Chrome, 17.12.): „The Best“ ohne Ausgabe wurde bei Vol. 2 als sicherer Treffer gezählt.
       if (p.game === 'onepiece' && !anyVariant) {
         if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) return false;
         const qv = q.variant || {}, pv = p.variant || {}; // Silber- und Gold-Drucke nur unter sich (iPhone 16.12.)
         if (!!qv.silver !== !!pv.silver || !!qv.gold !== !!pv.gold) return false;
         const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
-        if ((a == null) !== (b == null) || (a && b && a !== b)) return false;
+        if (a !== b) return false;
       }
       if (p.game === 'pokemon' && !anyVariant && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || (!(p.firstEd && q.firstEd) && SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n)))) return false; // 1st Edition Base Set ist immer Shadowless
       // gestempelt, Prerelease, Staff, Box-Topper/Jumbo, Fehldruck: eigene Karten mit eigenem Preis (iPhone 15.12.: Bisasam 133/132
