@@ -18,6 +18,24 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-037 (eBay, 17.12.2026) Perspectives als Insert vom Topps-Spielernamen trennen
+  ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor #P-20','topps',[
+    ['2026 Topps Chrome Update Shohei Ohtani #P-20 Perspectives Geometric Refractor',true],
+    ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor Dodgers',true],
+    ['2026 Topps Chrome Update Shohei Ohtani Geometric Refractor #P-20',true],
+    ['2026 Topps Chrome Update Shohei Ohtani Geometric Refractor #P-21',false],
+    ['2026 Topps Chrome Update Shohei Ohtani Geometric Refractor',false],
+  ]],
+  ['2026 Topps Chrome Update Shohei Ohtani Geometric Refractor #1','topps',[
+    ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor Dodgers',false],
+    ['2026 Topps Chrome Update Shohei Ohtani Geometric Refractor #1',true],
+  ]],
+  ['2026 Topps Chrome Shohei Ohtani 1991 Topps Baseball #91CB-1 Geometric Refractor','topps',[
+    ['2026 Topps Chrome Update Shohei Ohtani #P-20 Perspectives Geometric Refractor',false],
+    ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor #P-20',false],
+    ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor Dodgers',false],
+    ['2026 Topps Chrome Shohei Ohtani Geometric Refractor 91CB-1',true],
+  ]],
   // F-036 (eBay, 17.12.2026) Chrome Update und reguläre Topps-Drucke auch bei gleicher Nummer trennen
   ...kreuzvergleich('topps', [
     '2026 Topps Chrome Shohei Ohtani Geometric Refractor #1',
@@ -1804,6 +1822,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-037 (eBay, 17.12.2026) Perspectives als Insert vom Topps-Spielernamen trennen
+{
+  for(const name of ['Shohei Ohtani Perspectives','Perspectives Aaron Judge']) {
+    const t=E.toppsParts(E.parse('Topps Chrome Update 2026 '+name+' Refractor'));
+    if(t.inserts.has('perspectives') && t.player===(name.includes('Judge')?'Aaron Judge':'Shohei Ohtani')) ok++;
+    else {bad++;console.log('FALSCH F-037',t.player);}
+  }
+}
 // F-036 (eBay, 17.12.2026) Chrome Update und reguläre Topps-Drucke auch bei gleicher Nummer trennen
 {
   for(const [title,product] of [['Topps Chrome Update','chrome update'],['Topps Update Series','update'],['Topps Chrome','chrome']]) {
