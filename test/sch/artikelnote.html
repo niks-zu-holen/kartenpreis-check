@@ -5,11 +5,15 @@
 <p>F-043 · Erste Karte im Test als BGS 9,5 öffnen und zurückkehren. Die zweite bleibt RAW.</p>
 <ul id="liste"></ul>
 <script>
+  // F-046 · ?wahl zeigt zwei Angebote mit identischem Titel ohne Bildvariante.
+  const wahl = new URLSearchParams(location.search).has('wahl');
+  if (wahl) document.querySelector('p').textContent = 'Eine Variante wählen, neu laden und ändern. Der zweite Eintrag bleibt offen.';
   for (const id of ['111111111111', '222222222222']) {
     const li = document.createElement('li');
     li.className = 's-item';
     li.dataset.listingid = id;
     li.innerHTML = '<div class="s-item__title">One Piece Roronoa Zoro OP06-118 SEC Parallel Foil 2024 EN</div><div class="s-item__price">EUR 80,00</div>';
+    if (wahl) li.firstChild.textContent = 'One Piece Zoro OP06-118 SEC EN';
     document.getElementById('liste').append(li);
   }
   window.KPC_TEST_SOLD = () => ({ items: [] });

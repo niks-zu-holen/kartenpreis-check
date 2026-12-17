@@ -413,8 +413,10 @@
     // Liste: alle gezählten Verkäufe sichtbar (Chrome-Test 14.12.: 6 Preisvorschläge verdrängten gezählte Verkäufe), Rest bis 8 Zeilen
     let items = arr.slice(0, Math.max(lastUsed + 1, 3));
     if (items.length > 8) { const keep = new Set(recent); let room = Math.max(0, 8 - recent.length); items = items.filter(h => keep.has(h) || room-- > 0); }
+    const mixed = E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title));
     return { n: prices.length, total: counted.length, value, min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null,
-      newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, spread, mixed: E.mixedNumbers(r.p, r.pokemon, recent.map(h => h.title)) };
+      newest: recent.length ? soldTime(recent[0].date) : 0, items, drop, spread, mixed,
+      choiceRows: mixed && r.p.game === 'topps' ? arr : null };
   }
   // fehlt im Angebot Jahrgang/Nummer/Produkt: Verkäufe einer anderen Ausgabe zählen nicht (Mehrheit der Verkäufe entscheidet)
   const markOtherOf = (r, arr) => { const cons = E.consensus(r.p, r.pokemon, arr.map(h => h.title)); arr.forEach((h, i) => { if (cons[i]) h.other = cons[i]; }); };
@@ -498,7 +500,7 @@
       const rec = await shared.get(p130Key(r.queries[0])).catch(() => null);
       if (rec && rec.v && Date.now() - rec.t < SOLD_TTL) {
         const ph = [];
-        for (const it of rec.v.items) if (rec.v.forced || filter(it.title)) add(ph, { ...it }); // forced: Nutzer hat die Liste bestätigt
+        for (const it of rec.v.items) if ((rec.v.forced && !r.p.manualPrint) || filter(it.title)) add(ph, { ...it });
         if (!rec.v.forced) markOther(ph);
         p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced: rec.v.forced, none: !!rec.v.none };
       }
@@ -538,6 +540,13 @@
 .kpc-item .kpc-pill{font-size:14px;padding:7px 12px 7px 10px}
 .kpc-panel{margin-top:6px;padding:10px 12px;border-radius:12px;background:#fafafc;border:1px solid #e2e2e7;font-weight:400;font-size:12.5px;line-height:1.45;color:#1d1d1f}
 .kpc-panel[hidden]{display:none}
+.kpc-pick{display:grid;gap:6px;margin:8px 0}
+.kpc-pick button,.kpc .kpc-change{appearance:none;display:block;width:100%;box-sizing:border-box;cursor:pointer;text-align:left;background:white;border:1px solid #cbd6e5;border-radius:9px;color:#064fa9;padding:9px 10px;font:600 13px/1.35 system-ui;white-space:normal}
+.kpc-pick button{min-height:44px}
+.kpc-pick button:hover,.kpc .kpc-change:hover{background:#edf5ff;border-color:#3778bb}
+.kpc-pick small{display:block;color:#434f61;font:400 12px/1.35 system-ui;margin-top:2px}
+.kpc .kpc-change{font-size:12px;padding:7px 9px;margin-top:4px}
+.kpc[data-c=pick] .kpc-pill{background:#edf5ff;color:#074485;border-left-color:#3778bb}
 .kpc-panel .kpc-h{font-weight:700;font-size:13.5px;margin-bottom:6px}
 .kpc-panel .kpc-sec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#8a8a8e;margin:10px 0 2px}
 .kpc-panel div.kpc-warn{margin:6px 0;padding:6px 9px;border-radius:8px;background:#fff1e0;font-weight:600;font-size:12px;color:#8a3200}
@@ -707,7 +716,7 @@
     if (!r || !r.queries || !r.queries.length) return null;
     const ok = rec => rec && rec.v && Date.now() - rec.t < SOLD_TTL;
     // gespeicherte Karte muss zum Angebot passen (sonst gälte „[Mirror Holo]“ auch für die normale Karte mit derselben Suche)
-    const fits = v => v.forced || !v.check || E.soldFilter({ ...r.p, grading: null }, r.pokemon || null)(v.check);
+    const fits = v => (!r.p.manualPrint && (v.forced || !v.check)) || (!!v.check && E.soldFilter({ ...r.p, grading: null }, r.pokemon || null)(v.check));
     const rec = await shared.get(manKey(r.queries[0]));
     let m = ok(rec) && fits(rec.v) ? { ...rec.v, at: rec.t } : null;
     if (!m) { // Kartenseite schon für eine andere Note übernommen: alle Noten dieser Karte sind gespeichert
@@ -1077,6 +1086,65 @@
   function itemGrade(L, rec) {
     return rec && Date.now() - rec.t < SOLD_TTL && rec.title === E.norm(L.title) ? rec.grade || null : null;
   }
+  // F-046 (Nutzer, 17.12.): Das Foto entscheidet. Nur die angezeigten Möglichkeiten
+  // zulassen. Ein anderer Titel, eine andere Sprache oder andere Produkt-IDs heben die Wahl auf.
+  function choosePrint(L, ui, title, note, options, commit, extra) {
+    const buttons = options.map(o => h('button', { type: 'button', 'data-print': o.key, on: { click: e => {
+      stop(e);
+      for (const b of buttons) b.disabled = true;
+      commit(o);
+    } } }, o.text, o.hint ? h('small', null, o.hint) : null));
+    ui.set('pick', [h('b', null, title + ' wählen ›'), h('span', { class: 'kpc-sub' }, 'Foto prüfen · noch kein Kaufwert')], [
+      h('div', { class: 'kpc-h' }, note), h('div', null, 'Was siehst du auf der Karte oder dem Grading-Etikett?'),
+      h('div', { class: 'kpc-pick', role: 'group', 'aria-label': title }, buttons),
+      h('div', { class: 'kpc-note' }, 'Keine passende Angabe? Lass die Auswahl offen.'), extra, footer()]);
+    if (L.openChoice) { ui.open(); L.openChoice = false; }
+  }
+  function changePrint(L, ui, text, reset, className = '') {
+    const button = h('button', { class: 'kpc-change', type: 'button', on: { click: e => {
+      stop(e); button.disabled = true; L.openChoice = true; reset();
+    } } }, '✓ ' + text + ' · ändern');
+    if (className) button.classList.add(className);
+    ui.box.querySelector('.kpc-pill').after(button);
+  }
+  function rerun(L, ui) {
+    if (!ui.box.isConnected) return;
+    ui.box.remove();
+    run(L);
+  }
+  async function pickOffer(L, ui, r) {
+    const m = r.onepiece, edition = r.kind === 'editionMissing';
+    const options = edition ? [
+      { key: 'first', text: '1st Edition', tag: '1st Edition', hint: 'Erstauflage ausdrücklich gekennzeichnet' },
+      { key: 'unlimited', text: 'Unlimited', tag: 'Unlimited', hint: 'Nur bei bestätigter Folgeauflage' },
+    ] : E.opChoices(r);
+    if (!options.length) return null;
+    const id = L.itemId, key = /^\d{9,}$/.test(id) && 'pick:' + id;
+    const signature = JSON.stringify([E.norm(L.baseTitle || L.title), r.p.lang || 'en', edition ? 'edition' : m.versions.map(v => v.id)]);
+    const rec = (key && await shared.get(key).catch(() => null)) || L.localPick;
+    L.pickTime = rec?.t || 0;
+    const selected = rec && rec.signature === signature && Date.now() - rec.t < SOLD_TTL && options.find(o => o.key === rec.key);
+    const commit = async o => {
+      const v = { signature, key: o?.key || null, t: Date.now() };
+      L.localPick = v;
+      if (key) {
+        await shared.set(key, v).catch(() => {});
+        await shared.set('grade_changed', { t: Date.now() }).catch(() => {});
+      }
+      rerun(L, ui);
+    };
+    if (selected) {
+      changePrint(L, ui, selected.text, () => commit(null));
+      return selected;
+    }
+    const label = r.p.grading ? slabLabel(r.p) + ' · ' : '';
+    choosePrint(L, ui, label + (edition ? 'Auflage' : 'Variante'),
+      edition ? 'Japanische E-Serie' : m.name + ' ' + m.code + ' · ' + (m.lang === 'ja' ? 'JP' : 'EN') + (m.assumedLang ? ' (angenommen)' : ''),
+      options, commit, edition ? null : [
+        h('div', { class: 'kpc-note' }, 'Die Motivnamen sind geschätzt. Cardmarket liefert hier nur Produktnummern und Preise. Sonderdrucke können fehlen.'),
+        h('div', { class: 'kpc-links' }, h('a', { href: cmSearchUrl('onepiece', m.code), target: '_blank', rel: 'noopener' }, 'Bilder auf Cardmarket vergleichen'))]);
+    return false;
+  }
   let lastGradeScan = 0;
   async function refreshGrades() {
     if (!EBAY_LIKE || document.visibilityState === 'hidden' || /\/itm\//.test(location.pathname)) return;
@@ -1088,7 +1156,8 @@
       if (!L || !L.anchor.isConnected || L.gradeChecked >= last.t) continue;
       L.gradeChecked = last.t;
       const rec = await shared.get('ship:' + L.itemId).catch(() => null);
-      if (!box.isConnected || !L.anchor.isConnected || JSON.stringify(itemGrade(L, rec)) === JSON.stringify(L.itemGrade)) continue;
+      const pick = L.pickTime != null && await shared.get('pick:' + L.itemId).catch(() => null);
+      if (!box.isConnected || !L.anchor.isConnected || (!(pick && pick.t > L.pickTime) && JSON.stringify(itemGrade(L, rec)) === JSON.stringify(L.itemGrade))) continue;
       box.remove();
       run(L);
     }
@@ -1130,7 +1199,18 @@
     if (L.itemGrade) ctx.override = { ...L.override, grading: L.itemGrade };
     if (pre.game === 'pokemon' || (!pre.game && L.hint && L.hint.game === 'pokemon')) ctx.pokemonDb = await pokemonDb();
     if (pre.game === 'onepiece') ctx.opDb = await opDb();
-    const r = E.analyze(L.title, ctx);
+    let comparisonTitle = L.title;
+    let r = E.analyze(L.title, ctx);
+    if (EBAY_LIKE) {
+      const choice = await pickOffer(L, ui, r);
+      if (choice === false || !ui.box.isConnected) return;
+      if (choice) {
+        if (choice.tag) comparisonTitle += ' ' + choice.tag;
+        r = E.analyze(comparisonTitle, ctx);
+        r.p.manualPrint = choice.key;
+        if (r.onepiece?.unsure === 'version') r.onepiece.unsure = false;
+      }
+    }
     const p = r.p;
     const offerVal = offer && !offer.range ? offer.value : null;
     const vatRate = vatShown && !vatShown.range && offerVal ? vatShown.value / offerVal : L.importText ? 0.19 : 0;
@@ -1310,7 +1390,8 @@
         const b = buy(value);
         return ui.set(paint(v, b) || 'wait',
           [h('b', null, `CM ${fmtP(value)}`), ` ${m.chosen.label.split(' ')[0]}`, m.unsure ? ' ?' : '', b && b.max, b && b.mark, sub([sellerTxt, pctSub(v), b && b.sub])],
-          [head, versions, m.unsure === 'version' ? h('div', { class: 'kpc-note' }, 'Version nicht eindeutig: steht „Alt Art“, „Parallel“ oder „Manga“ nicht im Titel, nehme ich die normale Version.') : null, ...extra.slice(0, -2), b && b.panel, ...extra.slice(-2)]);
+          [head, versions, p.manualPrint ? h('div', { class: 'kpc-note' }, 'Motiv von dir gewählt. Die Zuordnung zum Cardmarket-Preis folgt der Preisreihenfolge im Set. Bitte den Druck abgleichen.') :
+            m.unsure === 'version' ? h('div', { class: 'kpc-note' }, 'Als normale Version berechnet. Bitte mit dem Kartenfoto abgleichen.') : null, ...extra.slice(0, -2), b && b.panel, ...extra.slice(-2)]);
       }
       return ui.set('wait', [`${m.rangeLabel}: `, h('b', null, `${fmtP(m.rangeOnly[0])} – ${fmtP(m.rangeOnly[1])}`)],
         [head, h('div', null, 'Mehrere gleichnamige Drucke, die Version lässt sich aus dem Titel nicht sicher bestimmen.'), versions, ...extra]);
@@ -1380,6 +1461,8 @@
         if (s) show(await withMan(s), false);
       };
       const load = async (open = true, fresh = false) => {
+        if (!ui.box.isConnected) return;
+        ui.box.querySelector('.kpc-topps-change')?.remove();
         ui.set('wait', `${label} · eBay-Verkäufe werden geladen …`);
         let s, done = false;
         const partial = async pv => { const m = await withMan(pv); if (!done) show(m, open); };
@@ -1419,7 +1502,11 @@
         done = true;
         show(await withMan(s), open);
       };
-      const show = (s, open) => {
+      const show = (s, open, picks = []) => {
+        if (!ui.box.isConnected) return;
+        ui.box.querySelector('.kpc-topps-change')?.remove();
+        if (picks.length) changePrint(L, ui, picks.map(x => x.value).join(' · '),
+          () => show(picks[0].source, true), 'kpc-topps-change');
         // Titel am Wortende kürzen („… PSA 1“ statt „PSA 10“ vermeiden, iPhone 14.12.)
         const cut = t => t.length <= 70 ? t : t.slice(0, 70).replace(/\s+\S*$/, '') + ' …';
         const why = it => it.ver ? `${it.ver}${it.offer ? ', Preisvorschlag' : ''}, nicht gezählt` : it.offer ? 'Preisvorschlag, nicht gezählt' : it.other ? `${it.other}, nicht gezählt` : it.outlier ? 'Ausreißer, nicht gezählt' : it.older ? 'älter und teurer, nicht gezählt' : null;
@@ -1479,7 +1566,7 @@
           return h('a', { href: url, on: { click: async ev => {
             stop(ev);
             const g = { firm: p.grading.firm, grade: p.grading.grade, pristine: !!p.grading.pristine, blackLabel: !!p.grading.blackLabel, perfect: !!p.grading.perfect };
-            await shared.set(EXT_JOB, { src: 'pc', q: r.queries[0], t: L.title, g, game: p.game, o: L.override || null, at: Date.now() });
+            await shared.set(EXT_JOB, { src: 'pc', q: r.queries[0], t: comparisonTitle, g, game: p.game, o: ctx.override || null, at: Date.now() });
             waiting.add(recheckMan);
             location.href = url;
           } } }, 'PriceCharting: Preis übernehmen ▸');
@@ -1496,7 +1583,7 @@
             h('div', { class: 'kpc-links' }, pc, h('a', { href: 'https://130point.com/', on: { click: async ev => {
               stop(ev);
               try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(() => {}); } catch (e) { /* egal */ }
-              await shared.set(EXT_JOB, { src: '130', q: r.queries[0], t: L.title, g: p.game, o: L.override || null, words, at: Date.now() });
+              await shared.set(EXT_JOB, { src: '130', q: r.queries[0], t: comparisonTitle, g: p.game, o: ctx.override || null, words, at: Date.now() });
               waiting.add(recheckMan);
               location.href = 'https://130point.com/';
             } } }, '130point: Verkäufe übernehmen ▸'))];
@@ -1562,8 +1649,28 @@
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
         // Codex-Test B-051 (16.12.): Bei unvereinbaren Reihen keinen Kaufwert aus unterschiedlichen Karten bilden.
         const group = s.n ? s : s.p130 && s.p130.n ? s.p130 : s.man && s.man.eur ? s.man.st : s.us;
-        if (group && group.mixed && ['Produktlinie', 'Jahrgang'].includes(group.mixed[0])) {
-          const [field, ...values] = group.mixed;
+        if (group && group.mixed && (['Produktlinie', 'Jahrgang', 'Parallele'].includes(group.mixed[0]) ||
+            (EBAY_LIKE && p.game === 'topps' && group.mixed[0].startsWith('#')))) {
+          const [field, ...values] = group.mixed[0].startsWith('#') ? ['Kartennummer', ...group.mixed] : group.mixed;
+          // F-046: Nur tatsächlich belegte Alternativen aus der betroffenen Verkaufsliste.
+          // Erneut rechnen, ohne einen gemischten US- oder Fremdwert hinzuzunehmen.
+          if (EBAY_LIKE && p.game === 'topps' && group.choiceRows && (group === s || group === s.us)) {
+            const options = values.map(x => ({ key: String(x), text: String(x).replace(/\b[a-z]/g, c => c.toUpperCase()) }));
+            choosePrint(L, ui, field, 'Topps · ' + field + ' fehlt im Angebot', options, o => {
+              const rows = group.choiceRows.filter(it => {
+                const t = E.toppsParts(E.parse(it.title, { game: 'topps' }));
+                return E.toppsField(t, field) === o.key;
+              }).map(({ outlier, older, other, ...it }) => it);
+              markOtherOf(r, rows);
+              const filtered = soldStats(r, rows);
+              if (!filtered.n) return show(s, true, picks);
+              const clean = { ...s, man: null, p130: null, us: null };
+              show(group === s ? { ...clean, ...filtered } : { ...clean, us: { ...group, ...filtered } },
+                true, [...picks, { value: o.text, source: s }]);
+            }, h('table', { class: 'kpc-sold' }, rows(group.items || [])));
+            if (open || picks.length) ui.open();
+            return;
+          }
           return openSet('wait', [label + ' · ⚠ ' + field + ' unklar'], [
             h('div', { class: 'kpc-warn' }, 'Die Verkäufe passen nicht eindeutig zusammen (' + values.join(', ') + '). Bitte die Ausgabe prüfen.'),
             h('table', { class: 'kpc-sold' }, rows(group.items || [])), links, stand, footer()]);
@@ -1763,7 +1870,8 @@
         if (document.readyState !== 'complete')
           await new Promise(res => { addEventListener('load', res, { once: true }); setTimeout(res, 15000); });
         await new Promise(res => setTimeout(res, 2500));
-        return load(false);
+        if (ui.box.isConnected) return load(false);
+        return;
       }
       return ui.set('wait', [`${label} · `, h('b', null, 'Verkaufswert laden ▸')], null, load);
     }
@@ -2011,7 +2119,7 @@
       }).catch(() => {});
     }
     const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');
-    run({ title: fullTitle, priceText, foreignText, shipText, importText, note, anchor, mode: 'item', auction, seller, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override, cert: sp.cert });
+    run({ title: fullTitle, baseTitle: title, itemId: idM?.[1], priceText, foreignText, shipText, importText, note, anchor, mode: 'item', auction, seller, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override, cert: sp.cert });
   }
 
   // ───────────── Angebot aus der eBay-App (Kurzbefehl: Bildschirmfoto → Texterkennung → Safari) ─────────────
@@ -2435,7 +2543,7 @@
       holenStart(html).catch(e => holenBox()('Fehler: ' + (e && e.message || e)));
     }
     if (IS_EBAY && /^#kpc=/.test(location.hash)) { ocrStart().catch(e => ocrMessage('Fehler: ' + (e && e.message || e))); return; }
-    if (shared.clean) setTimeout(() => shared.clean(['sold:', 'ship:', 'man:', 'p130:'], SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte und Versand aufräumen
+    if (shared.clean) setTimeout(() => shared.clean(['sold:', 'ship:', 'pick:', 'man:', 'p130:'], SOLD_TTL).catch(() => {}), 5000); // alte eBay-Werte und Versand aufräumen
     scan(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   // Seite aus dem Zwischenspeicher des Browsers (Zurück): auf SportsCardsPro ggf. weiter zurück, sonst Rücksprung angekommen

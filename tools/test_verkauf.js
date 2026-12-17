@@ -2144,6 +2144,10 @@ for (const [titel, spiel, suche, verkaeufe] of ERSATZ) {
 }
 // Angebot ohne Kartennummer, gezählte Verkäufe mit verschiedenen Nummern → Hinweis (Chrome-Test 14.12. Haaland Topps Now)
 for (const [titel, verkaeufe, soll] of [
+  ['Topps Chrome Aaron Judge #7 PSA 10', ['Topps Chrome 2024 Aaron Judge #7 PSA 10', 'Topps Chrome 2025 Aaron Judge #7 PSA 10'], 'Jahrgang, 2024, 2025'],
+  ['Topps Chrome Jude Bellingham #7 PSA 10', ['Topps Chrome 2024/25 Jude Bellingham #7 PSA 10', 'Topps Chrome 2025 Jude Bellingham #7 PSA 10'], null],
+  ['Topps 2024 Aaron Judge #7 PSA 10', ['Topps Chrome 2024 Aaron Judge #7 PSA 10', 'Topps Finest 2024 Aaron Judge #7 PSA 10'], 'Produktlinie, chrome, finest'],
+  ['Topps Chrome Aaron Judge Parallel #7 PSA 10', ['Topps Chrome Aaron Judge Blue #7 PSA 10', 'Topps Chrome Aaron Judge Green #7 PSA 10'], 'Parallele, blue, green'],
   ['Erling Haaland PSA 10 2019 Topps Now BVB Pop 595', ['2019 Topps Now Bundesliga #173 Erling Haaland PSA 10', 'Erling Haaland 2019 Topps Now #144 Rookie PSA 10'], '#173, #144'],
   ['Erling Haaland PSA 10 2019 Topps Now BVB #144', ['2019 Topps Now Bundesliga #173 Erling Haaland PSA 10', 'Erling Haaland 2019 Topps Now #144 Rookie PSA 10'], null],
   ['Erling Haaland PSA 10 2019 Topps Now BVB', ['2019 Topps Now Bundesliga #144 Erling Haaland PSA 10', 'Erling Haaland 2019 Topps Now #144 Rookie PSA 10'], null],

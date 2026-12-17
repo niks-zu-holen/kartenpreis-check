@@ -1055,6 +1055,23 @@
     };
   }
 
+  // F-046 (Chrome, 17.12.): Bei mehreren Motiven verrät SEC allein nicht, welches
+  // abgebildet ist. Keine Wahl über bekannte Sonderdrucke oder unklare Noten hinweg.
+  function opChoices(r) {
+    const { p, onepiece: m } = r;
+    if (!m || m.unsure !== 'version' || m.versions.length < 2 || r.rawSpecial ||
+        (p.grading && !(p.grading.firm && p.grading.grade)) || opRarity(p.n) === 'unklar' ||
+        OP_SIGN.test(p.n) || OP_ANNIV.test(p.n) || OP_PRIZE_ANY.test(p.n) || prizeKinds(p.n).length ||
+        OP_LOOSE.some(re => re.test(p.n)) || p.variant.silver ||
+        /\b(?:v\.?\s*1|normal|regular|standard|base(?:\s+art)?)\b/.test(p.n)) return [];
+    const options = [
+      { key: 'normal', text: 'Normal', tag: '', hint: 'Standardmotiv' },
+      { key: 'alt', text: 'Parallel / Alt Art', tag: 'Alt Art', hint: 'Anderes Motiv oder „Alternate Art“ auf dem Label' },
+    ];
+    if (m.versions.length > 2) options.push({ key: 'manga', text: 'Manga', tag: 'Manga', hint: 'Comicbilder im Hintergrund' });
+    return options;
+  }
+
   // ───────────────────────── eBay-Verkäufe (Slabs, Topps) ─────────────────────────
   // Topps: Spieler, Jahrgang, Produkt, Parallel, Seriennummer
   // Codex-Test B-021 (16.12.): Auch deutsche Farben und Autogrammhinweise beenden den Spielernamen.
@@ -1719,6 +1736,8 @@
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
       if (p.game === 'pokemon' && !anyVariant && fourthPrint(p.n) !== fourthPrint(q.n)) return false;
+      // F-046: Eine manuell bestätigte Folgeauflage braucht denselben Beleg im Verkauf.
+      if (p.manualPrint === 'unlimited' && !anyVariant && !/\b(?:unlimited|unlimitiert\w*)\b/.test(q.n)) return false;
       if (p.ballTrainer && ballPrint(q.n)) q.reverse = REVERSE_RE.test(q.n);
       if (p.game === 'pokemon' && !anyVariant && (ball === 'unklar' || ball !== ballPrint(q.n))) return false;
       if (noCat && trainer !== gymOwner(q.n)) return false;
@@ -1967,6 +1986,14 @@
   }
   // Nummern der gezählten Verkäufe, wenn das Angebot selbst keine nennt (Chrome-Test 14.12.: Haaland Topps Now ohne Nummer,
   // gezählt wurden #144 und #173): ab zwei verschiedenen Nummern ist der Wert nur grob
+  function toppsField(q, field) {
+    if (field === 'Produktlinie') return q.product;
+    if (field === 'Jahrgang') return q.year || [...q.seasons].join('/');
+    if (field === 'Parallele') return [...q.colors].sort().concat([...q.textures].sort(),
+      q.refractor && !q.colors.size && !q.textures.size ? ['refractor'] : []).join(' ');
+    const number = q.number || q.soft;
+    return number ? '#' + number.toUpperCase() : null;
+  }
   function mixedNumbers(p, match, titles) {
     let nums = null;
     // Codex-Test B-051 (16.12.): Nach dem Mehrheitsfilter auch verbleibende Produkt- und Saisonkonflikte prüfen.
@@ -1975,8 +2002,15 @@
       const products = new Set(sales.map(q => q.product).filter(Boolean));
       if (!offer.product && products.size > 1) return ['Produktlinie', ...products];
       const seasons = sales.filter(q => q.seasons.size);
-      if (!offer.seasons.size && seasons.length && ![...seasons[0].seasons].some(y => seasons.every(q => q.seasons.has(y)))) {
-        return ['Jahrgang', ...new Set(seasons.map(q => q.year || [...q.seasons].join('/')))];
+      const years = new Set(seasons.map(q => toppsField(q, 'Jahrgang')));
+      // F-046: Zwei einzelne Jahrgänge sind ohne genannte Saison keine gemeinsame Ausgabe.
+      if (!offer.seasons.size && years.size > 1 && (seasons.every(q => /^\d{4}$/.test(q.year)) ||
+          ![...seasons[0].seasons].some(y => seasons.every(q => q.seasons.has(y))))) {
+        return ['Jahrgang', ...years];
+      }
+      if (offer.parallelWord && !offer.refractor && !offer.colors.size && !offer.textures.size) {
+        const variants = new Set(sales.map(q => toppsField(q, 'Parallele')).filter(Boolean));
+        if (variants.size > 1) return ['Parallele', ...variants];
       }
       if (!offer.number && !offer.soft) nums = sales.map(q => q.number || q.soft);
     }
@@ -2184,7 +2218,7 @@
   return {
     parseOcr, ocrQuery,
     norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
-    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, versionDiff, certNo, toppsParts, toppsTeam,
+    preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
     addSale, soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });
