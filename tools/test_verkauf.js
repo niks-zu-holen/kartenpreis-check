@@ -18,6 +18,22 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-013 (eBay, 17.12.2026) Platinum Anniversary und Gypsy Queen von regulärem Topps Chrome trennen
+  ...kreuzvergleich('topps', [
+    '2022 Topps Chrome Refractor Shohei Ohtani PSA 10 GEM Mint MVP Los Angeles Angels',
+    'Topps 2023 Chrome Platinum Anniversary Shohei Ohtani #200 Refractor PSA 10',
+    'Topps Gypsy Queen Chrome Shohei Ohtani 2022 #39 Refractor PSA 10',
+  ]),
+  ['Topps Chrome Platinum Anniversary Mike Trout #11 Refractor PSA 9', 'topps', [
+    ['Mike Trout Topps Platinum Anniversary Chrome Refractor #11 PSA 9', true],
+    ['Mike Trout Topps Chrome Refractor #11 PSA 9', false],
+    ['Mike Trout #11 Refractor PSA 9', false],
+  ]],
+  ['Topps Gypsy Queen Chrome Aaron Judge #7', 'topps', [
+    ['Aaron Judge Topps Chrome Gypsy Queen #7', true],
+    ['Aaron Judge Topps Gypsy Queen #7', false],
+    ['Aaron Judge Topps Chrome #7', false],
+  ]],
   // F-012 (17.12.): unvollständige Angaben von beiden Seiten prüfen.
   ["Dark Gyarados 005/025 Japanese PSA 10", 'pokemon', [
     ["Dark Garados 005/025 JP PSA 10",true],

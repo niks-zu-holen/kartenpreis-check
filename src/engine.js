@@ -1023,7 +1023,7 @@
     'ref var psa cgc bgs sgc beckett tag simplicidad infranqueables infra gilt transcendent luminaries toppsnow lineage reverence allen ginter ' +
     'paddock nucleus helix diecut die-cut cut radiating ageless alchemy renaissance gamers selections celebration legends legend duo ' +
     'jumbo sticker issue platinum wonderkids youthquake hunters cheese feeling beast goalazo moon ballers prodigy prodigies xi behind lens ' +
-    'ultimate stage bonafide shadow national progression facing forward star-ball starball buli scc').split(' '));
+    'gypsy queen anniversary ultimate stage bonafide shadow national progression facing forward star-ball starball buli scc').split(' '));
   // nur für die Namenserkennung bei Topps (in der Pokémon-Suche bleiben „Team Magma“ & Co. erhalten)
   const NO_NAME = new Set(('team set autos eng english mint authentic dna cert gem pokemon tcg on card years jahre kits class the of ' +
     'wwe raw smackdown nxt night berlin man weltfussballer last dance nba nfl mlb basketball baseball formula season day pass').split(' '));
@@ -1077,6 +1077,10 @@
     ['tier one', /\btier\s*(one|1)\b/], ['eccellenza', /\beccellenza\b/], ['knockout', /\bknockout\b/], ['heritage', /\bheritage\b/],
     ['lost rookies', /\blost\s*rookies\b/], ['simplicidad', /\bsimplicidad\b/], ['gilt', /\bgilt\b/], ['transcendent', /\btranscendent\b/],
     ['luminaries', /\bluminaries\b/], ['lineage', /\blineage\b/], ['reverence', /\breverence\b/], ['allen & ginter', /\ballen\s*(?:&|and)?\s*ginter\b/],
+    // F-013 (eBay, 17.12.): Eigene Produktlinien vor dem Oberbegriff Chrome erkennen.
+    ['platinum anniversary', /\bplatinum[-\s]*anniv(?:ersary)?\b/],
+    ['gypsy queen chrome', n => /\bgypsy[-\s]*queen\b/.test(n) && /\bchrome\b/.test(n)],
+    ['gypsy queen', /\bgypsy[-\s]*queen\b/],
     ['paddock pass', /\bpaddock\s*pass\b/], ['chrome black', /\bchrome\s*black\b/], ['chrome', /\bchrome\b/]]; // „Chrome Black“ ist ein Produkt (Chrome-Test 14.12.)
   const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b|\bbuli\b/], // „BULI“ (Chrome-Test 14.12.)
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
@@ -1738,6 +1742,7 @@
         const sameNum = !!(oNum && sNum && oNum === sNum);
         if (!sameNum && !sameSet(tp.inserts, qt.inserts)) return false;
         if (!sameNum && qt.code && qt.code !== tp.code) return false;
+        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
         if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;

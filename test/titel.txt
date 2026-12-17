@@ -686,3 +686,6 @@
 49,90 | Topps Chrome Erling Haaland #22 Xfractor
 # B-023 Soll: Typ = multi
 49,90 | Topps Chrome Erling Haaland 2x #22
+# F-013 (eBay, 17.12.2026) Platinum Anniversary und Gypsy Queen von regulärem Topps Chrome trennen
+49,90 | 2022 Topps Chrome Refractor Shohei Ohtani PSA 10 GEM Mint MVP Los Angeles Angels
+49,90 | 2022 Topps Gypsy Queen Chrome Shohei Ohtani #39 PSA10 Angels
