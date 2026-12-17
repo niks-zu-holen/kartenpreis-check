@@ -883,7 +883,7 @@
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
     // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
-    if (!cm || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
+    if (!cm || eventStamp(p.n || '') || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
     const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
     const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
@@ -1359,9 +1359,19 @@
   const fourthPrint = n => /\b(?:4th|fourth)[- ]*print(?:ing)?\b|\b4\.?\s*druck\b/.test(n) ||
     (/\b1999\s*[-/]\s*2000\b/.test(n) && /\b(?:base[- ]?set|grundset|basis[- ]?set)\b(?!\s*(?:2|ii)\b)|\/\s*102\b/.test(n));
   const SHADOWLESS_RE = /\bshadow\s?less\b/;
+  // F-038 (Chrome, 17.12.): Evoli 133/165 hat mehrere Stempel, teils ohne das Wort „Stamp“.
+  const EVENT_STAMPS = [
+    [/\b(?:snow[- ]?flake|schneeflocke|(?:weihnachts|advents?|festtags)[- ]?kalender|(?:holiday|advent|christmas)[- ]+calendar)\b/, 'Schneeflocke', 'snowflake'],
+    [/\b(?:pokemon[- ]+(?:together|gemeinsam)|(?:gemeinsam|together)[- ]+(?:post|stamp|stempel|event))\b/, 'Pokémon Together', 'pokemon together'],
+  ];
+  const eventStamp = n => EVENT_STAMPS.find(([re]) => re.test(n));
   // Codex-Test B-012 (16.12.): „Pokémon Center Logo“ kennzeichnet den Sonderdruck.
   const POKE_VARIANTS = [/\bpokemon[-\s]+cent(?:er|re)[-\s]+(?:promo|logo)\b|\bstamp(ed|s)?\b|\bstempel\b|\bgestempelt\b/, /\bpre[-\s]?release\b/, /\bstaff\b/, /\bbox\s*-?topper\b|\bjumbo\b|\boversized?\b/,
     /\b(error|misprint|fehldruck|miscut|fehlschnitt|crimp\w*)\b/];
+  const differentPrint = (a, b) => {
+    const stamp = eventStamp(a);
+    return stamp !== eventStamp(b) || POKE_VARIANTS.some((re, i) => (i !== 0 || !stamp) && re.test(a) !== re.test(b));
+  };
   // Kartennummern im Titel: „011/020“ (vor dem Schrägstrich) und „#011“, ohne Noten, Jahre und Zertifikatsnummern
   const cardNums = n => {
     const out = new Set();
@@ -1476,7 +1486,7 @@
       if (ballPrint(q.n) !== ballPrint(p.n)) out.push(ballPrint(q.n) || 'ohne passendes Ballmuster');
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
-      if (POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) out.push('Stempel/Prerelease/Sonderdruck');
+      if (differentPrint(p.n, q.n)) out.push('Stempel/Prerelease/Sonderdruck');
     } else if (p.game === 'topps') {
       // Codex-Test B-037 (16.12.): Das tatsächlich abweichende Merkmal benennen.
       const a = toppsParts(p), b = toppsParts(q);
@@ -1770,7 +1780,7 @@
       if (p.game === 'pokemon' && !anyVariant && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || (!(p.firstEd && q.firstEd) && SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n)))) return false; // 1st Edition Base Set ist immer Shadowless
       // gestempelt, Prerelease, Staff, Box-Topper/Jumbo, Fehldruck: eigene Karten mit eigenem Preis (iPhone 15.12.: Bisasam 133/132
       // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
-      if (p.game === 'pokemon' && !anyVariant && POKE_VARIANTS.some(re => re.test(q.n) !== re.test(p.n))) return false;
+      if (p.game === 'pokemon' && !anyVariant && differentPrint(p.n, q.n)) return false;
       if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
@@ -2072,7 +2082,7 @@
     const stampV = p.game === 'pokemon' && r.kind === 'raw' && !p.firstEd && !SHADOWLESS_RE.test(p.n) &&
       (pattern ? [null, pattern, pattern === 'Meisterball' ? 'master ball' : 'poke ball'] :
       fourthPrint(p.n) ? [null, '4. Druck', '4th print'] :
-      [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n)));
+      eventStamp(p.n) || [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n)));
     if (p.game === 'pokemon' && r.kind === 'raw' && r.pokemon && r.pokemon.ok && (p.firstEd || SHADOWLESS_RE.test(p.n) || stampV)) {
       r.rawSpecial = p.firstEd ? '1st Edition' : stampV ? stampV[1] : 'Shadowless';
       if (stampV) p.rawSpecial = stampV[1]; // fürs Etikett „Stamp RAW“

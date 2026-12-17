@@ -18,6 +18,25 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-038 (eBay, 17.12.2026) Kalenderkarten und Pokémon Together von anderen Stempeln trennen
+  ...kreuzvergleich('pokemon',[
+    'Pokemon Evoli 133/165 Deutsch',
+    'Pokemon Evoli 133/165 Deutsch Weihnachtskalender',
+    'Pokemon Evoli 133/165 Deutsch Gemeinsam Post Event',
+    'Pokemon Evoli 133/165 Deutsch Stamp',
+  ]),
+  ['Pokémon TCG Evoli Holo 133/165 KP 70 Weihnachtskalender 2025 DE','pokemon',[
+    ['Evoli 133/165 Deutsch Snowflake Stamp',true],
+    ['Evoli 133/165 Deutsch Adventskalender',true],
+    ['Evoli 133/165 Deutsch Schneeflocke',true],
+    ['Evoli 133/165 Deutsch Snowflake Stamp Sealed',false],
+    ['Evoli 133/165 Deutsch Pokemon Center Stamp',false],
+  ]],
+  ['Pokemon Pikachu 025/165 English Pokemon Together PSA 10','pokemon',[
+    ['Pikachu 025/165 English Pokemon Together Stamp PSA 10',true],
+    ['Pikachu 025/165 English Holiday Calendar PSA 10',false],
+    ['Pikachu 025/165 English PSA 10',false],
+  ]],
   // F-037 (eBay, 17.12.2026) Perspectives als Insert vom Topps-Spielernamen trennen
   ['2026 Topps Chrome Update Shohei Ohtani Perspectives Geometric Refractor #P-20','topps',[
     ['2026 Topps Chrome Update Shohei Ohtani #P-20 Perspectives Geometric Refractor',true],
@@ -1822,6 +1841,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-038 (eBay, 17.12.2026) Kalenderkarten und Pokémon Together von anderen Stempeln trennen
+{
+  for(const [suffix,tag] of [['Weihnachtskalender 2025','Schneeflocke'],['Holiday Calendar','Schneeflocke'],['Snowflake Stamp','Schneeflocke'],['Gemeinsam Post Event','Pokémon Together'],['Pokémon Gemeinsam','Pokémon Together'],['Pokemon Together Stamp','Pokémon Together']]) {
+    const r=E.analyze('Pokémon TCG Evoli 133/165 Deutsch '+suffix,{pokemonDb:db});
+    if(r.rawSpecial===tag && r.queries?.length && !E.pokemonPrice({trend:3},r.p)) ok++;
+    else {bad++;console.log('FALSCH F-038',suffix,r.rawSpecial);}
+  }
+}
 // F-037 (eBay, 17.12.2026) Perspectives als Insert vom Topps-Spielernamen trennen
 {
   for(const name of ['Shohei Ohtani Perspectives','Perspectives Aaron Judge']) {
