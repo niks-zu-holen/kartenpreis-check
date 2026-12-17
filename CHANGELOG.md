@@ -3,6 +3,12 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.31 (17.12.2026) · Neue eBay-Stichprobe für RAW und Slabs
+
+- Topps Chrome, Platinum Anniversary, Gypsy Queen und Samurai Japan getrennt vergleichen. Bei Inserts wie NN-4 zählt die vollständige Nummer. „PSA-10“ bleibt eine Note.
+- „Grade 9“ ohne Prüffirma als unklaren Slab behandeln. Die Artikelmerkmale können den Grader ergänzen.
+- Bei One Piece zusätzliche Starterdeck-Codes und Heroines-Ausgaben prüfen. Bei ungesichertem Nachdruck entfallen der Basispreis und der RAW-Richtwert für Slabs.
+
 ## 1.4.30 (17.12.2026) · Kartenvarianten bei Pokémon, One Piece und Topps
 
 - Japanische E-Series-Karten anhand von Set und Nummer prüfen. Angaben wie „Pop 370“ gehören nicht in die Suche.

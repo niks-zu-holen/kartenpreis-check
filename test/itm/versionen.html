@@ -48,6 +48,24 @@
   const berg = { titel: 'GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', spiel: 'Pokémon TCG', sprache: 'Japanisch', dl: true, auflage: '1st Edition',
     sold: [['GYARADOS HOLO POKEMON MYSTERIOUS MOUNTAINS 2 SWIRLS POP 370 JAP 2002 28 PSA 10', 5050], [garados.titel, 357], ['Gyarados Mysterious Mountains 1st Edition Japanese 028 PSA 10', 420]] };
   const FAELLE = {
+    // F-013 bis F-019 (17.12.): Kontrollpreise erfunden. Nur der erste Verkauf passt jeweils.
+    chrome2022: { titel: '2022 Topps Chrome Refractor Shohei Ohtani PSA 10 GEM Mint MVP Los Angeles Angels', spiel: 'Sport Trading Cards', sold: [
+      ['Topps Chrome 2022 Shohei Ohtani Refractor PSA 10', 141],
+      ['Topps 2023 Chrome Platinum Anniversary Shohei Ohtani #200 Refractor PSA 10', 822]] },
+    neon: { titel: '2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10', spiel: 'Sport Trading Cards', sold: [
+      ['Topps Chrome Samurai Japan Shohei Ohtani #NN-4 PSA 10', 142],
+      ['Topps Chrome Samurai Japan Shohei Ohtani Sensational Samurai #SS-1 PSA 10', 823],
+      ['Topps Chrome Samurai Japan Shohei Ohtani Neon Nights NN-3 PSA 10', 824]] },
+    heros: { titel: 'Nami One Piece OP01-016 Heroines 2026 English Special Alternate Art PSA 10', spiel: 'One Piece Card Game', sold: [
+      ['Nami One Piece OP01-016 Heroines 2026 SP English PSA 10', 143],
+      ['One Piece Nami OP01-016 SP Special Alt Art Foil EN PSA 10', 825]] },
+    starter: { titel: 'One Piece Nami OP01-016 ST21 Englisch PSA 10', spiel: 'One Piece Card Game', sold: [
+      ['One Piece Nami ST-21 OP01-016 EN PSA 10', 144],
+      ['One Piece Nami ST31 OP01-016 EN PSA 10', 826], ['One Piece Nami OP01-016 English PSA 10', 827]] },
+    ohneGrader: { titel: 'Glurak Charizard 4/102 Celebrations Classic Collection Holo EN 1 Auflage Grade 9', spiel: 'Pokémon TCG', zustand: 'Bewertet', sold: [] },
+    starterRaw: { titel: 'One Piece Nami OP01-016 ST21 Englisch Rare', spiel: 'One Piece Card Game', zustand: 'Unbewertet', sold: [] },
+    herosOhne: { titel: 'Nami One Piece OP01-016 Heroines 2026 English Special Alternate Art PSA 10', spiel: 'One Piece Card Game', sold: [
+      ['One Piece Nami OP01-016 SP Special Alt Art Foil EN PSA 10', 828]] },
     // F-008: Der Nenner /028 gehört zum Hauptset. Nur der Promoverkauf zu 187 € passt.
     nachtara: { titel: 'Umbreon Gold Star 012/025 25th Anniversary Promo s8a-P PSA 10 Pokemon Japanese', spiel: 'Pokémon TCG', sprache: 'Japanisch', sold: [
       ['Nachtara Gold Star 012/025 Japanisch PSA 10', 187], ['Umbreon S8a 012/028 Japanese PSA 10', 999],
@@ -104,6 +122,7 @@
   const f = FAELLE[new URLSearchParams(location.search).get('fall') || 'ace'];
   document.querySelector('.x-item-title__mainTitle span').textContent = f.titel;
   const merk = [['Artikelzustand', 'Bewertet - ' + ((/\b(PSA|CGC|BGS|SGC)\s*(\d+(?:\.\d)?)\b/.exec(f.titel) || [0, 'PSA', '10']).slice(1).join(' '))], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
+  if (f.zustand) merk[0][1] = f.zustand;
   if (f.auflage) merk.push(['Besonderheiten', f.auflage]);
   if (f.cert) merk.push([f.dl ? 'Zertifikationsnummer' : 'Zertifizierungsnummer', f.cert]);
   if (f.dl) merk.push(['Bewertungsexperte', 'Professional Sports Authenticator (PSA)'], ['Bewertung', '10']);
