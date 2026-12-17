@@ -934,6 +934,8 @@
       return { ok: false, reason: 'Sonderdruck ohne getrennten Cardmarket-Preis' };
     }
     const pre = p.opCode.split('-')[0];
+    // F-016 (eBay, 17.12.): ST21 und ST31 sind zusätzliche Drucksets, keine Basispreise.
+    if (!p.grading && opDecks(p).size) return { ok: false, reason: 'Abweichendes Druckset, kein sicherer Preis für den Starterdeck-Nachdruck' };
     // Codex-Test B-016 (16.12.): Ein ausdrücklich fremdes Druckset sperrt den Preis des Originals.
     const foreignPrint = !p.grading && p.variant.prb == null && pre !== 'P' &&
         (opForeignCodes(p, new Set([pre])).length || opNamedSets(p.n).some(code => code !== pre && !(pre === 'EB04' && /^(OP14|OP15)$/.test(code))));
@@ -1320,6 +1322,9 @@
   // EB04 erschien auf Englisch in OP14/OP15 („OP14-EB04“)
   const opForeignCodes = (q, own) => [...q.n.matchAll(/\b(op|eb)\s?-?(\d{2})\b/g)].map(x => x[1].toUpperCase() + x[2])
     .filter(c => !own.has(c) && !(c === 'EB04' && (own.has('OP14') || own.has('OP15'))) && !((c === 'OP14' || c === 'OP15') && own.has('EB04')));
+  // Ein ST-Code in der Kartennummer selbst (ST04-003) ist kein zusätzlicher Nachdruck.
+  const opDecks = p => new Set([...p.n.matchAll(/\bst\s*-?\s*(\d{2})\b/g)]
+    .map(m => 'ST' + m[1]).filter(code => !p.opCode?.startsWith(code + '-')));
   const opOwnSets = p => { // Set aus dem Kartencode (auch „OP01-120“ ohne Katalog), Set-Kürzeln und Set-Namen im Titel
     const m = /^([a-z]+)-?(\d{2})/i.exec(p.opCode || '');
     const out = new Set([m ? m[1].toUpperCase() + m[2] : null, ...[...p.n.matchAll(/\b(op|eb|st|prb)\s?-?(\d{2})\b/g)].map(x => x[1].toUpperCase() + x[2]), ...opNamedSets(p.n)].filter(Boolean));
@@ -1355,6 +1360,7 @@
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);
       else if (!qk.length && OP_PRIZE_ANY.test(q.n) && !OP_PRIZE_ANY.test(p.n)) out.push('Preiskarte');
       if (otherEvent(p.n, q.n)) out.push((/\bcampaign\b/.test(q.n) || OP_DAY.test(q.n)) && !OP_LOOSE.slice(0, 5).some(re => re.test(q.n)) ? 'Aktions-/Promo-Druck' : 'Turnier-/Pre-Release-Druck');
+      if (!sameSet(opDecks(p), opDecks(q))) out.push('anderes Starterdeck');
       const qs = opNamedSets(q.n), own = opOwnSets(p);
       const qf = opForeignCodes(q, own);
       if (qs.length && !qs.some(c => own.has(c)) && !out.includes(OP_VNAME.sp)) out.push(`Nachdruck/SP aus ${qs[0]}`);
@@ -1595,6 +1601,7 @@
       // zweiter Haupt-Grader im Verkaufstitel („PSA 10 CGC“, Chrome-Test 14.12.): unklar, welcher gilt
       if (g && g.firm && q.grading && (q.grading.firms || []).some(f => f !== g.firm && MAJOR.has(f)) && !(g.firms || []).some(f => f !== g.firm && MAJOR.has(f))) return false;
       if (p.game === 'onepiece') {
+        if (!anyVariant && !sameSet(opDecks(p), opDecks(q))) return false;
         // Jahr im Etikett (Chrome-Test 14.12.: 2022er Winner-Promo bekam 2024er Storage-Box-Drucke, 2024er SP bekam 2026er Neudrucke)
         const qy = yearsOf(q.n);
         if (opYears.length === 1 && qy.length && !qy.some(y => Math.abs(y - opYears[0]) <= 1)) return false;

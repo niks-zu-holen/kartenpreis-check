@@ -18,6 +18,20 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-016 (eBay, 17.12.2026) Starterdeck-Nachdrucke bei gleichem One-Piece-Kartencode trennen
+  ...kreuzvergleich('onepiece', [
+    'One Piece Nami St21 Op01-016 Englisch Rare PSA 10',
+    'One Piece Nami (OP01-016) ST31 Rare Englisch NM PSA 10',
+    'One Piece Nami OP01-016 Rare English PSA 10',
+  ]),
+  ['One Piece Nami ST-21 OP01-016 EN', 'onepiece', [
+    ['One Piece Nami OP01-016 ST21 Englisch Rare',true],
+    ['One Piece Nami OP01-016 Englisch Rare',false],
+  ]],
+  ['One Piece Kaido ST04-003 Japanese PSA 10','onepiece',[
+    ['Kaido ST04-003 Japanese PSA 10',true],
+    ['Kaido ST04-003 ST-21 Japanese PSA 10',false],
+  ]],
   // F-015 (eBay, 17.12.2026) Grade mit Note und unbekanntem Prüfer als Slab behandeln
   ['Pokemon Glurak Base Set 4/102 English', 'pokemon', [
     ['Pokemon Glurak Base Set 4/102 English Grade 9', false],
@@ -1580,6 +1594,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-016 (eBay, 17.12.2026) Starterdeck-Nachdrucke bei gleichem One-Piece-Kartencode trennen
+{
+  for(const s of ['ST21', 'ST-31', 'ST 21', '']) {
+    const r=E.analyze('One Piece Nami '+s+' OP01-016 Rare English',{opDb});
+    if (s ? !r.onepiece?.ok && /Druckset/.test(r.onepiece?.reason) : r.onepiece?.chosen) ok++;
+    else {bad++; console.log('FALSCH F-016',s);}
+  }
+}
 // F-015 (eBay, 17.12.2026) Grade mit Note und unbekanntem Prüfer als Slab behandeln
 {
   const title = 'Glurak Charizard 4/102 Celebrations Classic Collection Holo EN 1 Auflage Grade 9';
