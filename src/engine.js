@@ -936,8 +936,9 @@
     const pre = p.opCode.split('-')[0];
     // F-016 (eBay, 17.12.): ST21 und ST31 sind zusätzliche Drucksets, keine Basispreise.
     const heroineSet = heroines(p);
-    if (!p.grading && heroineSet && heroineSet !== pre) return { ok: false, reason: 'Heroines-Ausgabe ohne gesicherten Einzelpreis' };
-    if (!p.grading && opDecks(p).size) return { ok: false, reason: 'Abweichendes Druckset, kein sicherer Preis für den Starterdeck-Nachdruck' };
+    // F-018: Ohne belegten Druck darf auch bei fehlenden Slab-Verkäufen kein RAW-Richtwert erscheinen.
+    if (heroineSet && heroineSet !== pre) return { ok: false, reason: 'Heroines-Ausgabe ohne gesicherten Einzelpreis' };
+    if (opDecks(p).size) return { ok: false, reason: 'Abweichendes Druckset, kein sicherer Preis für den Starterdeck-Nachdruck' };
     // Codex-Test B-016 (16.12.): Ein ausdrücklich fremdes Druckset sperrt den Preis des Originals.
     const foreignPrint = !p.grading && p.variant.prb == null && pre !== 'P' &&
         (opForeignCodes(p, new Set([pre])).length || opNamedSets(p.n).some(code => code !== pre && !(pre === 'EB04' && /^(OP14|OP15)$/.test(code))));

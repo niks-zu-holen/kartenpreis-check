@@ -1612,6 +1612,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-018 (eBay, 17.12.2026) Falsche RAW-Richtwerte bei Slabs aus Sonderausgaben unterdrücken
+{
+  for (const suffix of ['ST21', 'Heroines Edition Vol.2 SP', 'Heroines 2026 SP', 'EB05 SP']) {
+    const r = E.analyze('One Piece Nami OP01-016 English PSA 10 ' + suffix, {opDb});
+    if (r.queries?.length && !r.onepiece?.ok && !r.onepiece?.chosen) ok++;
+    else { bad++; console.log('FALSCH F-018', suffix); }
+  }
+}
 // F-017 (eBay, 17.12.2026) Heroines-Drucke nach Ausgabe von allgemeinen SP-Verkäufen abgrenzen
 {
   const r = E.analyze('Nami OP01-016 Heroines Edition Vol.2 EN One Piece', {opDb});
