@@ -1072,6 +1072,28 @@
     return { value: eur, max: eur, range: false, note: `Preis ${f.amount.toLocaleString('de-DE')} ${f.cur} ≈ ${fmt(eur)} (EZB-Kurs${day ? ' vom ' + day : ''}, ohne Gebühren für die Umrechnung)` };
   }
 
+  // F-043 (Chrome, 17.12.): Der Titel nennt kein Grading, der Artikelzustand aber BGS 9,5.
+  // Nur beim selben Artikel mit unverändertem Titel übernehmen. Keine eBay-Abfrage für die Liste.
+  function itemGrade(L, rec) {
+    return rec && Date.now() - rec.t < SOLD_TTL && rec.title === E.norm(L.title) ? rec.grade || null : null;
+  }
+  async function refreshGrades() {
+    if (!EBAY_LIKE || document.visibilityState === 'hidden' || /\/itm\//.test(location.pathname)) return;
+    const last = await shared.get('grade_changed').catch(() => null);
+    if (!last || Date.now() - last.t >= SOLD_TTL) return;
+    for (const box of document.querySelectorAll('.kpc')) {
+      const L = box.__kpcListing;
+      if (!L || !L.anchor.isConnected || L.gradeChecked >= last.t) continue;
+      L.gradeChecked = last.t;
+      const rec = await shared.get('ship:' + L.itemId).catch(() => null);
+      if (!box.isConnected || !L.anchor.isConnected || JSON.stringify(itemGrade(L, rec)) === JSON.stringify(L.itemGrade)) continue;
+      box.remove();
+      run(L);
+    }
+  }
+  document.addEventListener('visibilitychange', refreshGrades);
+  window.addEventListener('focus', refreshGrades);
+  window.addEventListener('pageshow', refreshGrades);
   async function evaluate(L, ui) {
     // ohne Spiel-Hinweis (eBay-Suche „PSA 9“, iPhone 14.12.: „Iono's Wattrel 232/Sv-p … PSA 9“ ohne Etikett):
     // steht ein Pokémon-Name im Titel, als Pokémon versuchen (schwacher Hinweis wie bei Whatnot)
@@ -1088,6 +1110,7 @@
     let shipFrom = null;
     if (L.mode === 'list' && L.itemId) {
       const rec = await shared.get('ship:' + L.itemId).catch(() => null);
+      L.itemGrade = itemGrade(L, rec);
       if (rec && Date.now() - rec.t < SOLD_TTL && (rec.ship || rec.imp)) { L.shipText = rec.ship || L.shipText; L.importText = rec.imp || null; shipFrom = 'item'; }
       else if (L.from) shipFrom = 'list-foreign';
     }
@@ -1099,6 +1122,7 @@
     const impVal = imp && !imp.range ? imp.value : 0;
     const pre = E.parse(L.title, L.hint);
     const ctx = { hint: L.hint, override: L.override };
+    if (L.itemGrade) ctx.override = { ...L.override, grading: L.itemGrade };
     if (pre.game === 'pokemon' || (!pre.game && L.hint && L.hint.game === 'pokemon')) ctx.pokemonDb = await pokemonDb();
     if (pre.game === 'onepiece') ctx.opDb = await opDb();
     const r = E.analyze(L.title, ctx);
@@ -1770,6 +1794,10 @@
     injectCss();
     if (L.el) L.el.__kpcShown = true; // (Vinted zeichnet Karten manchmal neu: dann Etikett wieder anhängen)
     const ui = mount(L.anchor, L.mode);
+    if (EBAY_LIKE && L.mode === 'list' && L.itemId) {
+      L.gradeChecked = Date.now();
+      ui.box.__kpcListing = L;
+    }
     const rm = ui.remove;
     ui.remove = () => { if (L.el) L.el.__kpcGone = true; rm(); }; // absichtlich ohne Etikett (Sealed, Sammelangebot …): nicht neu anhängen
     evaluate(L, ui).catch(e => ui.set('wait', 'Kartenpreis: Fehler (antippen)', [h('div', null, String(e && e.message || e)), footer()]));
@@ -1966,11 +1994,17 @@
     const freeShip = shipText && !/\d/.test(shipText) && /gratis|kostenlos|free/i.test(shipText);
     const sv = E.parsePrice(shipText);
     const shipStore = freeShip ? 'Versand kostenlos' : sv && !sv.range ? `${sv.value.toFixed(2).replace('.', ',')} € Versand` : null;
-    if (idM && (shipStore || importText)) shared.set('ship:' + idM[1], { t: Date.now(), ship: shipStore, imp: importText }).catch(() => {});
     const sc = document.querySelector('.x-sellercard-atf__info, [data-testid="x-sellercard-atf"], .x-sellercard-atf');
     const seller = sc ? parseSeller(sc.textContent.replace(/\s+/g, ' ')) : null;
     if (seller && sc) { const nm = sc.querySelector('.x-sellercard-atf__info__about-seller a, a span, a'); seller.name = nm ? nm.textContent.trim().slice(0, 40) : null; }
     const sp = specificsHints(readSpecifics());
+    if (idM && (shipStore || importText || sp.override.grading || sp.override.ungraded)) {
+      const grade = sp.override.grading || null;
+      const rec = { t: Date.now(), ship: shipStore, imp: importText, grade, title: grade ? E.norm(title) : null };
+      shared.set('ship:' + idM[1], rec).then(() => {
+        if (grade || sp.override.ungraded) return shared.set('grade_changed', { t: Date.now() });
+      }).catch(() => {});
+    }
     const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');
     run({ title: fullTitle, priceText, foreignText, shipText, importText, note, anchor, mode: 'item', auction, seller, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override, cert: sp.cert });
   }

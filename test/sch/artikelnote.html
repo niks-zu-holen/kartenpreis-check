@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>F-043 · Bewertung nach Rückkehr in die Liste</title>
+<p>F-043 · Erste Karte im Test als BGS 9,5 öffnen und zurückkehren. Die zweite bleibt RAW.</p>
+<ul id="liste"></ul>
+<script>
+  for (const id of ['111111111111', '222222222222']) {
+    const li = document.createElement('li');
+    li.className = 's-item';
+    li.dataset.listingid = id;
+    li.innerHTML = '<div class="s-item__title">One Piece Roronoa Zoro OP06-118 SEC Parallel Foil 2024 EN</div><div class="s-item__price">EUR 80,00</div>';
+    document.getElementById('liste').append(li);
+  }
+  window.KPC_TEST_SOLD = () => ({ items: [] });
+</script>
+<script src="/test/lade_skript.js"></script>
+</html>
