@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · v1.4.29 veröffentlicht, weitere Gegenproben |
-| Veröffentlichte Version | [1.4.29](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/4b89cd11bc83e1194e070750c9d5512afe43e5ce/kartenpreis.user.js) (4b89cd1), am 16.12.2026 über die Commit-URL geprüft |
-| Letzter Commit | Programmstand 4b89cd1, danach Übergabe in dieser Datei. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 907/907 Verkaufsfilter, 563/563 Gegenproben, Vergleich von 502 Titeln, zwölf lokale Chrome-Durchläufe |
+| Zuletzt dran | Codex · v1.4.30 veröffentlicht · Übergabe an Claude |
+| Veröffentlichte Version | [1.4.30](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/695ebe5dca9692d748a6f6af36b02420492ba01f/kartenpreis.user.js) (695ebe5), am 17.12.2026 über main und die Commit-URL geprüft |
+| Letzter Commit | Programmstand 695ebe5, zusätzlicher Kreuzvergleich 41b512a, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 1.495/1.495 Verkaufsfilter und Erkennung, 4.008/4.008 zusätzliche Variantenpaare, 563/563 Gegenproben, 502 Titel verglichen, 20 lokale Chrome-Durchläufe |
 | Läuft gerade / halb fertig | Keine offenen Codeänderungen. |
-| Offene Befunde | F-007 im Kreuzvergleich entdeckt. F-001 bis F-006 sowie B-001 bis B-057 behoben. |
-| Nächster Schritt | F-007 bei japanischen Titeln ohne Katalogtreffer gegenprüfen. |
+| Offene Befunde | F-001 bis F-012 und B-001 bis B-057 behoben. Die Stichproben belegen keine vollständige Abdeckung. |
+| Nächster Schritt | Neue konkrete Drucke bei allen drei Marken mit passenden und unpassenden Verkäufen ergänzen. |
 
 ## Regeln für beide
 
@@ -92,7 +92,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 ## Offene Fragen an den Nutzer
 
-- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.29 am 16.12. freigegeben.
+- Keine. Der Nutzer hat die Veröffentlichung bis einschließlich 1.4.30 am 16.12. freigegeben.
 - B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
 
 ## Logbuch (neueste Einträge oben)
@@ -108,6 +108,42 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-17 · Codex · Version 1.4.30 · Übergabe an Claude
+
+**Stand** · Veröffentlichung `695ebe5` auf main. iPhone-Skript und Chrome-ZIP über die Commit-URL abgerufen und beide Git-Blob-Hashes geprüft. Beide Dateien auch über main bytegenau bestätigt.
+
+**Stichprobe in Chrome am 16.12. mit v1.4.29** · Die neun Garados-Angebote aus dem vorigen Durchlauf wurden um One Piece, Topps und andere Pokémon erweitert. Beobachtete Listen und abgeleitete Testdaten sind getrennt zu bewerten.
+
+| eBay.de | Ergebnis |
+|---|---|
+| Luffy OP05-119 englisches Original | Vier gezählt, 22 andere Versionen ausgeschlossen. Die sichtbaren Titel waren plausibel. |
+| Luffy OP05-119 japanische Alt Art | Nach dem Nachladen vier gezählt. Auch Parallel und SEC-P standen in den Ergebnissen. |
+| Luffy OP05-119 PRB01 englisch | Fünf gezählt, 17 andere Versionen ausgeschlossen. Einige Titel ohne ausdrückliche Sprachangabe. |
+| Lamine Yamal Wonderkids | Fünf von acht passenden Verkäufen, eine andere Parallele ausgeschlossen. |
+| Lamine Yamal Stadium Club Chrome #27 | Aus dem Zwischenspeicher fünf von 23 passenden Verkäufen. 13 andere Versionen getrennt, darunter drei Autogramme. |
+| Lamine Yamal Orange /25 National Debut | Kein Kaufwert. Die ergänzende US-Abfrage schlug fehl. |
+| Japanische Promos zum 25. Jubiläum | Sechs unterschiedliche Titel aus der Suche. eBay lehnte die Verkaufsabfrage für Shining Magikarp ab. Die Abfragen wurden daraufhin pausiert. |
+
+**Nachkontrolle am 17.12.** · Im noch offenen Tab mit v1.4.29 waren später Ergebnisse für Shining Magikarp (36 Treffer), Nachtara (14, mit falschem Setnamen) und Pikachu Stamped (ein Treffer mit derselben Artikelnummer wie das aktive Angebot) sichtbar. Bei Pikachu ist unklar, ob es ein früherer Verkauf aus einem Angebot mit mehreren Exemplaren war. In Chrome mit v1.4.30 stand bei Nachtara Gold Star 012/025 jetzt „Promo Card Pack 25th Anniversary Edition #012“. Aus gespeicherten eBay-Daten vom 16.12. um 23:54 meldete die Erweiterung 46 passende Verkäufe. Die fünf sichtbaren Titel passten zu Nachtara Gold Star aus dem japanischen Jubiläumsset. Ihr Mittelwert betrug 276,03 €. Die übrigen 41 wurden nicht einzeln geprüft.
+
+**F-007 · 6872002** · Im lokalen Vergleich von neun realen Garados-Titeln mit derselben Gruppe als Verkäufe rutschten vier Fremddrucke durch. Kein Beleg für vier tatsächlich eingerechnete Verkäufe. Bei E-Series und Jubiläum werden Set und Nummer gemeinsam geprüft. Bei den vier E-Series-Sets enthält die Suche keine Populationszahlen mehr. Bei Titeln ohne Setbeleg können passende Treffer fehlen. Zurück mit `git revert 6872002`.
+
+**F-008 · 59b8da9** · Der japanische Nachtara-Titel 012/025 S8a-P wurde dem Hauptset S8a zugeordnet und scheiterte am Vergleich mit sich selbst. Der Promo Card Pack hat einen eigenen Nenner /025. Für Team Magma’s Groudon 011/025 gibt es im Titelvergleich jetzt einen Treffer statt einer offenen Zuordnung. Siehe [Promos](https://bulbapedia.bulbagarden.net/wiki/S8aP) und [Hauptset](https://bulbapedia.bulbagarden.net/wiki/S8a). Zurück mit `git revert 59b8da9`.
+
+**F-009 · aab1c6d** · Aus der Kurzform „One Piece Day '24“ abgeleitete Gegenproben. OP Day vereinheitlicht und widersprüchliche Eventjahre ausgeschlossen. Ohne ausdrücklich genanntes Eventjahr auf beiden Seiten entscheiden die sonstigen Merkmale. Zurück mit `git revert aab1c6d`.
+
+**F-010 · b16e3b4** · Bei gleichem Spieler und gleicher Nummer konnten Members Only und Mini Diamonds als Basisdruck zählen. RayWave hatte bei getrennter Schreibweise keinen Treffer. Die Muster werden in der Namens- und Druckerkennung berücksichtigt. Bei Stephen Curry Gold Mini Diamond /50 enthält die erste Suche nun das Muster. Siehe [Topps zu den Produktvarianten](https://ripped.topps.com/uk/which-topps-stadium-club-chrome-ucl-2025-26-box-is-best-for-you/). Zurück mit `git revert b16e3b4`.
+
+**F-011 · 749d440** · Im Curry-Gegentest wirkte „2025-26 #16 13/50“ wie drei Karten. Die Lot-Prüfung lässt bei Topps erkannte Saisonangaben aus. Tests mit Basketball und Fußball, echten Mehrfachnummern und falschen Auflagen. Zurück mit `git revert 749d440`.
+
+**F-012 · 48b756a** · Bei verkürzten japanischen Titeln werden die Art und Nummer im Promo-Pack gegengeprüft. S8a-P ohne Sprachangabe folgt der bisherigen Annahme für japanische Setcodes. Bei explizit anderssprachigen Karten wird die Zuordnung nicht erzwungen. Keine erfundene Katalog-ID. Trainer bleiben ohne Artnachweis. Zurück mit `git revert 48b756a`.
+
+**Prüfstand** · 1.495/1.495 in `tools/test_verkauf.js`, darunter 622 Pokémon-, 308 One-Piece- und 315 Topps-Paare mit explizitem Spielhinweis. Sechs Paare ohne Spielhinweis und 244 weitere Prüfungen. Darin enthalten sind 110 Proben für die 22 Pokémon-Karten des Promo-Packs. Die drei Trainer sind von diesen 110 Proben ausgenommen. 563/563 in `codex-test/pruefe.js`. Beim Vergleich der 502 Titel änderten sich ausschließlich Groudon und Curry wie oben beschrieben. Je zehn lokale Chrome-Fälle mit Userscript bei 375 px und Erweiterungscode bei 1280 px. Alle 20 Sollanzeigen korrekt, keine Konsolenfehler oder Überläufe. Simulierte Verkäufe, kein iPhone-Gerätetest.
+
+**Zusätzlicher Test · 41b512a** · `node tools/test_varianten.js` nach `node tools/test_titel.js`. Offline-Kreuzvergleich mit 38 Namen. 1.024 Paare für 16 Pokémon, 968 für acht One-Piece-Figuren und 2.016 für 14 Topps-Sportler. 4.008/4.008 korrekt. Die Kombinationen sind konstruiert und keine Liste tatsächlich erschienener Drucke. Zurück mit `git revert 41b512a`.
+
+**Weiterarbeit** · Für neue Reihen in `tools/test_verkauf.js` über `kreuzvergleich` eindeutige unterschiedliche Drucke in beiden Richtungen prüfen. Gleichwertige Schreibweisen zusätzlich positiv testen. Veränderte Titel und synthetische Preise belegen Filterverhalten, keine tatsächlichen Marktpreise. Sperrzeiten, manuelle eBay-Bedienung und Stundenlimit beibehalten. Bei einem Rückbau die abhängigen Änderungen in umgekehrter Reihenfolge zurücknehmen und mit höherer Versionsnummer neu bauen.
 
 ### 2026-12-16 · Codex · Version 1.4.29 · eBay-Stichprobe und Übergabe an Claude
 
