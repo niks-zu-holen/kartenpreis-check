@@ -303,6 +303,14 @@
   // F-014 (eBay, 17.12.): Der Produktname nennt weder Spieler noch Kartensprache.
   const SAMURAI_JAPAN = /\b(?:team[-\s]+)?samurai[-\s]+(?:japan|jp|jpn)\b(?:[-\s]+coll(?:ection)?\b)?/i;
   // F-027 (Archiv, 17.12.): „Auto PSA-ND SV Elversberg PSA 10“. Der erste Code verdeckte die Note.
+  // F-033 (Chrome, 17.12.): Zweiter vollständiger Spielername bei „Ohtani & Sandy Koufax“.
+  const secondPlayer = n => /\b[a-z]{2,}\s*&\s*[a-z]{2,}\s+[a-z]{2,}\b/.test(n) &&
+    n.split('&').some((part, i) => {
+      if (!i) return false;
+      const names = part.trim().split(/\s+/).slice(0, 2);
+      return names.length === 2 && names.every(w => /^[a-z]{2,}$/.test(w) && !TOPPS_VOCAB.has(w) &&
+        !NO_NAME.has(w) && !TEAM.has(w) && !GRADERS[w] && !TEXTURES.includes(w));
+    });
   const TOPPS_AUTO = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/;
   const autoGradeCode = (a, b) => GRADERS[a] && !GRADERS[b] && !GRADE_FILL.has(b) &&
     !/^(?:dna|auth|cert|qual|pop|oc|st|pd|mk|mc|ex|nm|vg|gd|sg|fr|pr)$/.test(b) && !TOPPS_VOCAB.has(b);
@@ -1288,7 +1296,7 @@
     }
     if (p.game === 'topps') {
       const t = toppsParts(p);
-      if (!t.player) return [];
+      if (!t.player || secondPlayer(p.n)) return [];
       // Jahr und Liga nicht in die Suche (Schreibweisen „2020/21“, „20-21“, „UCL“, „Champions League“ …): prüft der Filter
       const ser = t.serial ? `/${t.serial}` : '';
       const par = [...t.colors, t.refractor && 'refractor', ...t.textures];
@@ -1804,6 +1812,7 @@
         if (qn.size && ![...qn].some(x => ownNums.has(x))) return false;
       }
       if (tp) { // Topps (Nutzer 15.12.): nur dieselbe Karte – Spieler, Produkt, Nummer, Jahrgang, Liga, Parallele, Seriennummer
+        if (secondPlayer(q.n) || secondPlayer(p.n)) return false;
         const qw = q.n.replace(/[^a-z ]/g, ' ').split(' ').filter(Boolean);
         const sur = (tp.surname || '').replace(/[^a-z]/g, '');
         let at = qw.indexOf(sur);

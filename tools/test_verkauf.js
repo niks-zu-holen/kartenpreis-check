@@ -18,6 +18,16 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-033 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Doppelkarten aus Einzelvergleichen herausfiltern
+  ['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers','topps',[
+    ['2025 Topps Chrome Platinum Shohei Ohtani & Sandy Koufax Refractor',false],
+    ['Shohei Ohtani [Refractor] #91CB-1 2026 Topps Chrome 1991',false],
+    ['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers',true],
+  ]],
+  ['Topps Chrome Lionel Messi #7 Refractor','topps',[
+    ['Topps Chrome Lionel Messi & Cristiano Ronaldo #7 Refractor',false],
+    ['Topps Chrome Lionel Messi #7 Refractor',true],
+  ]],
   // F-032 (eBay-Titel und Gegenproben, 17.12.2026) Wrecking Crew und Teamnamen im Topps-Spielernamen erkennen
   ['2026 Topps Chrome Shohei Ohtani Wrecking Crew Refractor #WC-2 Dodgers','topps',[
     ['2026 Topps Chrome Shohei Ohtani Refractor #WC-2',true],['2026 Topps Chrome Shohei Ohtani Refractor #WC-1',false],['2026 Topps Chrome Baseball Shohei Ohtani Refractor #1 Dodgers',false],
@@ -1752,6 +1762,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-033 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Doppelkarten aus Einzelvergleichen herausfiltern
+{
+  for(const name of ['Shohei Ohtani & Sandy Koufax','Lionel Messi & Cristiano Ronaldo']) {
+    const r=E.analyze('Topps Chrome '+name+' Refractor',{});
+    if(!r.queries?.length)ok++;else{bad++;console.log('FALSCH F-033',name,r.queries);}
+  }
+}
 // F-032 (eBay-Titel und Gegenproben, 17.12.2026) Wrecking Crew und Teamnamen im Topps-Spielernamen erkennen
 {
   for(const name of ['Shohei Ohtani Wrecking Crew','Wrecking-Crew Aaron Judge','Shohei Ohtani Dodgers','Los Angeles Dodgers Shohei Ohtani']) {
