@@ -1724,7 +1724,10 @@
         if (!anyVariant && !sameSet(opDecks(p), opDecks(q))) return false;
         // Jahr im Etikett (Chrome-Test 14.12.: 2022er Winner-Promo bekam 2024er Storage-Box-Drucke, 2024er SP bekam 2026er Neudrucke)
         const qy = yearsOf(q.n);
-        if (opYears.length === 1 && qy.length && !qy.some(y => Math.abs(y - opYears[0]) <= 1)) return false;
+        // F-041 (Chrome, 17.12.): „2025 … SR OP06-118 EN“ war laut PSA-Label PRB02, nicht der englische Druck von 2024.
+        // Der Jahresversatz für unterschiedliche Sprachregionen gilt nicht für Slabs mit derselben ausdrücklich genannten Sprache.
+        const tolerance = g && q.grading && p.lang && !p.langFromSet && p.lang === q.lang ? 0 : 1;
+        if (opYears.length === 1 && qy.length && !qy.some(y => Math.abs(y - opYears[0]) <= tolerance)) return false;
         // Codex-Test B-054 (16.12.): Ein Promo-Code kann mehrere Event-Drucke haben.
         if (/^P-/.test(p.opCode || '') && !anyVariant) {
           const key = n => n.replace(/\bcs\b/g, 'championship');

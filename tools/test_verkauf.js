@@ -18,6 +18,20 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-041 (eBay, 17.12.2026) Bei gleichsprachigen One-Piece-Slabs abweichende Druckjahre ausschließen
+  ['RORONOA ZORO ONE PIECE OP06-WINGS OF THE CAPTAIN EN 2024 118 PSA 10','onepiece',[
+    ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN',false],
+    ['RORONOA ZORO ONE PIECE OP06-118 WINGS OF THE CAPTAIN 2024 ENGLISH PSA 10',true],
+    ['Roronoa Zoro OP06-118 SEC One Piece Wings of the Captain - PSA 10 Gem Mint',true],
+  ]],
+  ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN','onepiece',[
+    ['RORONOA ZORO ONE PIECE OP06-WINGS OF THE CAPTAIN EN 2024 118 PSA 10',false],
+  ]],
+  ['2024 One Piece Nami OP01-016 Japanese PSA 10','onepiece',[
+    ['2025 Nami OP01-016 Japanese PSA 10',false],
+    ['2024 Nami OP01-016 Japanese PSA 10',true],
+    ['Nami OP01-016 Japanese PSA 10',true],
+  ]],
   // F-040 (eBay, 17.12.2026) PRB-Nummer auch bei The Best mit Bandangabe verlangen
   ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN Premium Booster -The Best- Vol. 2','onepiece',[
     ['2024 One Piece The Best Roronoa Zoro Secret Rare #OP06-118 PSA 10 GEM MINT',false],
