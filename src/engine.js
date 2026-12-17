@@ -328,7 +328,10 @@
       : game === 'topps' && TOPPS_AUTO.test(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
         (code, a, b) => autoGradeCode(norm(a), norm(b)) ? ' ' : code)) : n;
     const grading = parseGrading(gradeText === n ? w : words(gradeText), gradeText);
-    const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ') : n;
+    // F-035 (Chrome, 17.12.): Das Graderetikett „OP09 KO“ und die eBay-Merkmale nennen Koreanisch.
+    // KO allein kann auch ein Spieleffekt sein. Nur direkt nach dem Set- oder Kartencode lesen.
+    const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ')
+      : game === 'onepiece' ? n.replace(/\b((?:op|prb|st|eb)[- ]?\d{2}(?:-\d{3})?)\s+ko\b(?![- ](?:effect|effects|effekt|effekte)\b)/g, '$1 korean') : n;
     const p = {
       title, n, w, game, langConflict: languageConflict(String(title), langText),
       lang: detectLang(langText) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben

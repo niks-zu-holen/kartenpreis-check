@@ -18,6 +18,15 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-035 (eBay-Titel und Gegenproben, 17.12.2026) Koreanisches KO nach One-Piece-Setcodes als Sprachangabe auswerten
+  ['One Piece Boa Hancock OP07-051 SP OP09 KO PSA 10','onepiece',[
+    ['Boa Hancock OP07-051 SP Korean PSA 10',true],
+    ['Boa Hancock OP07-051 SP English PSA 10',false],
+    ['Boa Hancock OP07-051 SP PSA 10',false],
+  ]],
+  ['One Piece Boa Hancock OP07-051 SP English PSA 10','onepiece',[
+    ['One Piece Boa Hancock OP07-051 SP OP09 KO PSA 10',false],
+  ]],
   // F-034 (eBay-Titel und Gegenproben, 17.12.2026) Bei Topps 50/50 Serie, Ereignis, Nummer und Auflage getrennt lesen
   ['2024 Topps Chrome 50/50 Shohei Ohtani HR #30 Refractor LA Dodgers','topps',[
     ['2024 Topps Chrome Shohei Ohtani #30 Refractor /50',false],
@@ -1775,6 +1784,13 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-035 (eBay-Titel und Gegenproben, 17.12.2026) Koreanisches KO nach One-Piece-Setcodes als Sprachangabe auswerten
+{
+  for(const [title,lang] of [['One Piece OP09 KO #051 Boa Hancock PSA 10','ko'],['Nami OP01-016 KO PSA 10','ko'],['One Piece EB-05 KO Nami','ko'],['Topps Chrome KO Ohtani',null],['One Piece Nami KO Effects',null]]) {
+    const p=E.parse(title);
+    if(p.lang===lang)ok++;else{bad++;console.log('FALSCH F-035',title,p.lang);}
+  }
+}
 // F-034 (eBay-Titel und Gegenproben, 17.12.2026) Bei Topps 50/50 Serie, Ereignis, Nummer und Auflage getrennt lesen
 {
   for(const [text,num,serial] of [['Topps Chrome 50/50 Shohei Ohtani HR #30',null,null],['Topps Chrome 50/50 Shohei Ohtani #43 HR #27 /99','43','99'],['Topps Chrome Aaron Judge Gold 50/50 #7','7','50'],['Topps Chrome Shohei Ohtani Gold 50/50 #7','7','50']]) {
