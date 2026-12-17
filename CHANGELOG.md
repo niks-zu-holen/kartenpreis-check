@@ -3,6 +3,10 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.39 (17.12.2026) · Unbewertete Karten in der Suche
+
+- Steht auf der geöffneten Artikelseite ausdrücklich „Nicht bewertet“, übernimmt die eBay-Liste den RAW-Zustand samt bekannter Erhaltung für diesen Artikel. Eine Grading-Note allein im Titel konnte zuvor trotz gegenteiliger Angaben wieder erscheinen.
+
 ## 1.4.38 (17.12.2026) · Variante am Kartenfoto auswählen
 
 - Bei mehreren möglichen One-Piece-Motiven auf eBay und offener Auflage bestimmter japanischer Pokémon-Slabs erscheint die Auswahl im Etikett. Bis zur Wahl bleibt der Kaufwert aus. „Ändern“ setzt die Wahl zurück.

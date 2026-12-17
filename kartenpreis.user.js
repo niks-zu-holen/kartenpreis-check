@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.38
+// @version      1.4.39
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.38 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.39 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -2287,7 +2287,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.38';
+  const VERSION = 'v1.4.39';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -3367,7 +3367,11 @@
   // F-043 (Chrome, 17.12.): Der Titel nennt kein Grading, der Artikelzustand aber BGS 9,5.
   // Nur beim selben Artikel mit unverändertem Titel übernehmen. Keine eBay-Abfrage für die Liste.
   function itemGrade(L, rec) {
-    return rec && Date.now() - rec.t < SOLD_TTL && rec.title === E.norm(L.title) ? rec.grade || null : null;
+    if (!rec || Date.now() - rec.t >= SOLD_TTL || rec.title !== E.norm(L.title)) return null;
+    // F-047 (Chrome, 17.12.): Bei Mew stand PSA 10 im Titel und „Nicht bewertet“
+    // im Zustand. Auch die explizite RAW-Angabe ist eine Information.
+    if (rec.grade) return { grading: rec.grade };
+    return rec.ungraded === true ? { ungraded: true, cond: rec.cond || null } : null;
   }
   // F-046 (Nutzer, 17.12.): Das Foto entscheidet. Nur die angezeigten Möglichkeiten
   // zulassen. Ein anderer Titel, eine andere Sprache oder andere Produkt-IDs heben die Wahl auf.
@@ -3479,7 +3483,7 @@
     const impVal = imp && !imp.range ? imp.value : 0;
     const pre = E.parse(L.title, L.hint);
     const ctx = { hint: L.hint, override: L.override };
-    if (L.itemGrade) ctx.override = { ...L.override, grading: L.itemGrade };
+    if (L.itemGrade) ctx.override = { ...L.override, ...L.itemGrade };
     if (pre.game === 'pokemon' || (!pre.game && L.hint && L.hint.game === 'pokemon')) ctx.pokemonDb = await pokemonDb();
     if (pre.game === 'onepiece') ctx.opDb = await opDb();
     let comparisonTitle = L.title;
@@ -4396,7 +4400,9 @@
     const sp = specificsHints(readSpecifics());
     if (idM && (shipStore || importText || sp.override.grading || sp.override.ungraded)) {
       const grade = sp.override.grading || null;
-      const rec = { t: Date.now(), ship: shipStore, imp: importText, grade, title: grade ? E.norm(title) : null };
+      const ungraded = !grade && sp.override.ungraded === true;
+      const rec = { t: Date.now(), ship: shipStore, imp: importText, grade, ungraded,
+        cond: ungraded ? sp.override.cond || null : null, title: grade || ungraded ? E.norm(title) : null };
       shared.set('ship:' + idM[1], rec).then(() => {
         if (grade || sp.override.ungraded) return shared.set('grade_changed', { t: Date.now() });
       }).catch(() => {});
