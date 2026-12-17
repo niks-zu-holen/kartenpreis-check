@@ -18,6 +18,12 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-030 (eBay-Titel und Gegenproben, 17.12.2026) Big Ticket Players als Topps-Insert vom Spielernamen trennen
+  ['Topps MLB Chrome 2026 No. BTP-3 Shohei Ohtani Big Ticket Player Refractor','topps',[
+    ['Topps Chrome 2026 Shohei Ohtani #BTP-3 Refractor',true],
+    ['Topps Chrome 2026 Shohei Ohtani #BTP-4 Refractor',false],
+    ['Topps Chrome 2026 Shohei Ohtani Refractor',false],
+  ]],
   // F-029 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Insertcodes mit führenden Ziffern vollständig vergleichen
   ['2026 Topps Chrome Shohei Ohtani 1991 Topps 75th Anniversary Refractor #91CB-1','topps',[
     ['2026 Topps Chrome Shohei Ohtani REFRACTOR #1 LA Dodgers Holo',false],['2026 Topps Chrome Shohei Ohtani 1991 Topps 75th Anniversary Refractor #91CB-2',false],['Topps Chrome 2026 Shohei Ohtani #91CB-1 Refractor',true],['2026 Topps Chrome Shohei Ohtani 1991 Topps Baseball #91CB-1 Geometric Refractor',false],
@@ -1724,6 +1730,14 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-030 (eBay-Titel und Gegenproben, 17.12.2026) Big Ticket Players als Topps-Insert vom Spielernamen trennen
+{
+  for(const name of ['Shohei Ohtani Big Ticket Player','Big Ticket Players Aaron Judge','Big-Ticket-Players Shohei Ohtani']) {
+    const p=E.parse('Topps Chrome 2026 '+name+' Refractor'), t=E.toppsParts(p);
+    if(t.inserts.has('big ticket players')&&t.player===(name.includes('Judge')?'Aaron Judge':'Shohei Ohtani')) ok++;
+    else {bad++;console.log('FALSCH F-030',t.player);}
+  }
+}
 // F-029 (eBay-Titel und Gegenproben, 17.12.2026) Topps-Insertcodes mit führenden Ziffern vollständig vergleichen
 {
   for(const [code,expected] of [['91CB-1','91cb1'],['#86BC9','86bc9'],['#91CB-01','91cb1'],['2025/26',null],['PSA-10',null],['#1','1'],['17/99',null]]) {
