@@ -1441,6 +1441,13 @@
     if (out.has('EB04')) { out.add('OP14'); out.add('OP15'); } // EB04 erschien auf Englisch in OP14/OP15
     return out;
   };
+  // F-044 (Chrome, 17.12.): Derselbe Code steht auf mehreren Drucken. Auch ohne
+  // Jahr widersprechen sich ausdrücklich genannte SR und SEC. SP bleibt separat.
+  function opRarity(n) {
+    const sec = /\b(?:secp?|secret[- ]*rare)\b/.test(n);
+    const sr = /\b(?:srp?|super[- ]*rare)\b/.test(n);
+    return sec && sr ? 'unklar' : sec ? 'SEC' : sr ? 'SR' : null;
+  }
   const OP_MAGAZINE = /\bpsa[-\s]+(?:magazin(?:e)?|exclusive?)\b/;
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
@@ -1462,6 +1469,7 @@
     const q = parse(title, { game: p.game }), out = [];
     if (p.game === 'onepiece') {
       if (opVariant(q) !== opVariant(p)) out.push(OP_VNAME[opVariant(q)]);
+      if (opRarity(q.n) && opRarity(q.n) !== opRarity(p.n)) out.push('Seltenheit ' + opRarity(q.n));
       const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
       if (a !== b) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : a ? 'PRB-Ausgabe fehlt' : 'PRB-Nachdruck');
       if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
@@ -1703,6 +1711,7 @@
     const samePrint = p.game === 'pokemon' && ((noCat && dpFilter(p)) || earlyJpFilter(p, match));
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
+    const rarity = p.game === 'onepiece' && opRarity(p.n);
     return function (title) {
       const q = parse(title, { game: p.game });
       if (physicalDefect(p.n) || physicalDefect(q.n)) return false;
@@ -1719,6 +1728,8 @@
       // zweiter Haupt-Grader im Verkaufstitel („PSA 10 CGC“, Chrome-Test 14.12.): unklar, welcher gilt
       if (g && g.firm && q.grading && (q.grading.firms || []).some(f => f !== g.firm && MAJOR.has(f)) && !(g.firms || []).some(f => f !== g.firm && MAJOR.has(f))) return false;
       if (p.game === 'onepiece') {
+        const soldRarity = opRarity(q.n);
+        if (!anyVariant && (rarity === 'unklar' || soldRarity === 'unklar' || (rarity && soldRarity && rarity !== soldRarity))) return false;
         if (!anyVariant && OP_MAGAZINE.test(p.n) !== OP_MAGAZINE.test(q.n)) return false;
         if (!anyVariant && otherHeroines(p, q)) return false;
         if (!anyVariant && !sameSet(opDecks(p), opDecks(q))) return false;

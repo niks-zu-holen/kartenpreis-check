@@ -18,6 +18,22 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-044 (Chrome, 17.12.): Der PRB02-Verkauf mit SR zählte bei SEC ohne Jahresangabe.
+  ['One Piece Roronoa Zoro OP06-118 Wings of the Captain SEC PSA 10 EN','onepiece',[
+    ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN',false],
+    ['Roronoa Zoro OP06-118 Super Rare PSA 10 EN',false],
+    ['Roronoa Zoro OP06-118 Secret Rare PSA 10 EN',true],
+    ['Roronoa Zoro OP06-118 SEC SR PSA 10 EN',false],
+    ['Roronoa Zoro OP06-118 Wings of Captain EN 2024 PSA 10',true],
+  ]],
+  ['One Piece Luffy OP05-119 SR-P PSA 10 JP','onepiece',[
+    ['Luffy OP05-119 SEC-P PSA 10 JP',false],
+    ['Luffy OP05-119 Secret Rare Parallel PSA 10 JP',false],
+    ['Luffy OP05-119 Super Rare Parallel PSA 10 JP',true],
+  ]],
+  ['One Piece Luffy OP05-119 SEC SR PSA 10 JP','onepiece',[
+    ['Luffy OP05-119 PSA 10 JP',false],
+  ]],
   // F-041 (eBay, 17.12.2026) Bei gleichsprachigen One-Piece-Slabs abweichende Druckjahre ausschließen
   ['RORONOA ZORO ONE PIECE OP06-WINGS OF THE CAPTAIN EN 2024 118 PSA 10','onepiece',[
     ['PSA 10 2025 One Piece CCG Roronoa Zoro Full Art Foil SR OP06-118 EN',false],
