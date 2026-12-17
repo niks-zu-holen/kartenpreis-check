@@ -1987,6 +1987,17 @@
     return { pct, color: pct <= -10 ? 'green' : pct <= 10 ? 'yellow' : 'red' };
   }
 
+  // F-042 (Chrome, 17.12.): Derselbe eBay-Verkauf kam aus zwei Suchen zu verschiedenen Eurokursen.
+  // Verschiedene Verkaufstage bei einem Mehrfachangebot bleiben eigenständige Verkäufe.
+  const soldId = url => /\/itm\/(?:[^/?#]+\/)?(\d{9,})(?:[/?#]|$)/.exec(url || '')?.[1];
+  function addSale(rows, item) {
+    const id = soldId(item.url);
+    const i = rows.findIndex(h => h.date === item.date && (id ? soldId(h.url) === id
+      : h.url === item.url && h.price === item.price && h.title === item.title));
+    if (i < 0) rows.push(item);
+    else if (item.offer && !rows[i].offer) rows[i] = item; // verdeckten Preis nie als bezahlt werten
+  }
+
   function analyze(title, ctx) {
     ctx = ctx || {};
     const p = parse(title, ctx.hint);
@@ -2163,6 +2174,6 @@
     parseOcr, ocrQuery,
     norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, prepareOnePiece, matchOnePiece, versionDiff, certNo, toppsParts, toppsTeam,
-    soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
+    addSale, soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,
   };
 });

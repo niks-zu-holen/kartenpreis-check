@@ -423,7 +423,7 @@
     const loose = E.soldFilter(r.p, r.pokemon, { anyLang: true }); // gleiche Karte + Note, aber andere Sprache
     const vari = E.soldFilter(r.p, r.pokemon, { anyVariant: true }); // gleiche Karte, Note und Sprache, andere Version (nur zur Info)
     const hits = [], alt = [], ver = [];
-    const add = (arr, it) => { if (!arr.some(h => h.url === it.url && h.price === it.price)) arr.push(it); };
+    const add = E.addSale; // F-042: Auch bei zwei Umrechnungskursen zählt der Verkauf einmal.
     const get = q => cacheOnly ? ebaySoldCached(q) : ebaySold(q, fresh);
     let used = null, at = null;
     const seen = res => { if (res.at) at = at ? Math.min(at, res.at) : res.at; };

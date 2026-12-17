@@ -1884,6 +1884,17 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-042 (eBay, 17.12.2026) Einen eBay-Verkauf bei abweichenden Umrechnungen nur einmal zählen
+{
+  const a={title:'One Piece Zoro',date:'14. Dez. 2026',price:19.22,url:'https://www.ebay.de/itm/123456789012'};
+  for(const [b,same] of [[{...a,price:19.05},true],[{...a,price:19.05,url:'https://www.ebay.com/itm/Card/123456789012?x=1'},true],
+    [{...a,url:'https://www.ebay.de/itm/123456789013'},false],[{...a,url:null},false],[{...a,date:'13. Dez. 2026'},false]]) {
+    const rows=[]; E.addSale?.(rows,a);E.addSale?.(rows,b);
+    if(rows.length===(same?1:2))ok++;else{bad++;console.log('FALSCH F-042',rows.length);}
+  }
+  const rows=[]; E.addSale?.(rows,a);E.addSale?.(rows,{...a,offer:true});
+  if(rows.length===1 && rows[0].offer && !a.offer) ok++;else{bad++;console.log('FALSCH F-042 Preisvorschlag');}
+}
 // F-040 (eBay, 17.12.2026) PRB-Nummer auch bei The Best mit Bandangabe verlangen
 {
   for(const [name,no] of [['The Best Vol. 1',1],['Premium Booster Vol. 2',2],['The Best Volume 3',3],['The Best',0]]) {
