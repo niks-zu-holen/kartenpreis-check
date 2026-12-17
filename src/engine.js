@@ -220,9 +220,11 @@
       return { firm: real.firm, grade: parseFloat(m[1] || m[2]), unsure: false, firms: [...new Set(occ.filter(o => !o.neg).map(o => o.firm))], ...tierFlags(n) };
     }
     const distinct = [...new Set(cand.map(c => c.g))];
+    // F-021 (Archiv, 17.12.): „AOG no PSA 10 BGS CGC 9.5“ belegt keine AOG 10.
+    if (!cand[0].direct && distinct.length > 1) return { firm: real.firm, grade: null, unsure: true };
     return {
       firm: real.firm, grade: cand[0].g,
-      unsure: !cand[0].direct && distinct.length > 1,
+      unsure: false,
       firms: [...new Set(occ.filter(o => !o.neg).map(o => o.firm))],
       ...tierFlags(n),
     };

@@ -1634,6 +1634,16 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-021 (eBay-Titel und Gegenproben, 17.12.2026) Bei widersprüchlichen Slab-Noten erst die Artikelmerkmale abwarten
+{
+  for(const name of ['Kobalium ex 103/086 Full Art Wachsendes Chaos','One Piece Nami OP01-016','Topps Chrome Lionel Messi #7']) {
+    const title = name+' AOG no PSA 10 BGS CGC 9.5';
+    const ctx = {pokemonDb: db, opDb};
+    const unclear = E.analyze(title,ctx), clear = E.analyze(title,{...ctx,override:{grading:{firm:'AOG',grade:9.5}}});
+    if (unclear.kind==='graded' && !unclear.queries && !unclear.p.grading.grade && clear.queries?.length && clear.p.grading.grade===9.5) ok++;
+    else {bad++;console.log('FALSCH F-021',name);}
+  }
+}
 // F-020 (eBay-Titel und Gegenproben, 17.12.2026) Ballmuster mit eigenen Verkäufen statt allgemeinem Reverse-Preis bewerten
 {
   const ctx = {pokemonDb: db}, cm = {trend: 1, 'trend-holo': 3};
