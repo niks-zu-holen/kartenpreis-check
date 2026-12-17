@@ -298,7 +298,9 @@
     const w = words(title);
     const game = detectGame(raw, hint && hint.game);
     // Codex-Test B-033 (16.12.): „Super-Alt-Art“, „Treasure-Cup“ und „Pre Release“.
-    const n = game === 'onepiece' ? raw.replace(/\b(pre)[- ]+release\b/g, 'prerelease')
+    // F-022: „3rd ANV“ im Etikett ist wie „3rd Ann.“ ein Jubiläum.
+    const n = game === 'onepiece' ? raw.replace(/\b(\d+\s*(?:st|nd|rd|th))[-\s]*anv\b/g, '$1 anniversary')
+      .replace(/\b(pre)[- ]+release\b/g, 'prerelease')
       .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
     const grading = parseGrading(w, n);
     const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ') : n;
@@ -1382,7 +1384,8 @@
       const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
       if ((a == null) !== (b == null) || (a && b && a !== b)) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : 'PRB-Nachdruck');
       if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
-      if (OP_ANNIV.test(q.n) && !OP_ANNIV.test(p.n)) out.push('Jubiläum');
+      if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) ||
+          (annivNo(p.n) && annivNo(q.n) && annivNo(p.n) !== annivNo(q.n))) out.push('Jubiläum');
       { const qv = q.variant || {}, pv = p.variant || {}; if (!!qv.silver !== !!pv.silver) out.push(pv.silver ? 'ohne „Silver“' : 'Silver'); if (!!qv.gold !== !!pv.gold) out.push(pv.gold ? 'ohne „Gold“' : 'Gold'); }
       const qk = prizeKinds(q.n);
       if (qk.length && !prizeKinds(p.n).some(k => qk.includes(k))) out.push(qk[0]);

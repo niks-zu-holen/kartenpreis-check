@@ -18,6 +18,18 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-022 (eBay-Titel und Gegenproben, 17.12.2026) One-Piece-Jubiläen auch mit ANV und ANN nach Jahrgang trennen
+  ['One Piece Card Game Sabo OP10-049 Promo Foil EN PSA 10 3rd ANV 2025','onepiece',[
+    ['Sabo OP10-049 EN PSA 10',false],
+    ['Sabo OP10-049 EN PSA 10 3rd Anniversary',true],
+    ['Sabo OP10-049 EN PSA 10 3rd Ann',true],
+    ['Sabo OP10-049 EN PSA 10 2nd ANV',false],
+    ['Sabo OP10-049 EN PSA 10 4th Ann.',false],
+  ]],
+  ['One Piece Nami OP01-016 2nd Anniversary PSA 10','onepiece',[
+    ['Nami OP01-016 2nd ANV PSA 10',true],
+    ['Nami OP01-016 3rd ANV PSA 10',false],
+  ]],
   // F-020 (eBay-Titel und Gegenproben, 17.12.2026) Ballmuster mit eigenen Verkäufen statt allgemeinem Reverse-Preis bewerten
   ['Pikachu 025/165 SV2a Monster Ball Mirror Japanese PSA 10', 'pokemon', [
     ['Pikachu 025/165 SV2a Poke Ball JP PSA 10',true],
@@ -1634,6 +1646,12 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-022 (eBay-Titel und Gegenproben, 17.12.2026) One-Piece-Jubiläen auch mit ANV und ANN nach Jahrgang trennen
+{
+  const a=E.parse('One Piece Sabo OP10-049 3rd ANV');
+  if (a.variant.anniv && E.versionDiff(E.parse('One Piece Sabo OP10-049 2nd ANV'), a.title).includes('Jubiläum')) ok++;
+  else {bad++;console.log('FALSCH F-022');}
+}
 // F-021 (eBay-Titel und Gegenproben, 17.12.2026) Bei widersprüchlichen Slab-Noten erst die Artikelmerkmale abwarten
 {
   for(const name of ['Kobalium ex 103/086 Full Art Wachsendes Chaos','One Piece Nami OP01-016','Topps Chrome Lionel Messi #7']) {
