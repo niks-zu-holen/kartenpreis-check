@@ -3,6 +3,12 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.38 (17.12.2026) · Variante am Kartenfoto auswählen
+
+- Bei mehreren möglichen One-Piece-Motiven auf eBay und offener Auflage bestimmter japanischer Pokémon-Slabs erscheint die Auswahl im Etikett. Bis zur Wahl bleibt der Kaufwert aus. „Ändern“ setzt die Wahl zurück.
+- Bei Topps lassen sich fehlende Produktlinie, Jahrgang, Kartennummer oder eine unbestimmte Parallele anhand verschiedener belegter eBay-Verkäufe eingrenzen. Zwei einzelne Kalenderjahre gelten bei fehlendem Jahrgang als getrennte Optionen.
+- SR und SEC widersprechen sich auch ohne Druckjahr. Der Suchtab gleicht bestätigte Noten auch dann lokal ab, wenn beim Öffnen eines Artikels der Fokus unverändert bleibt.
+
 ## 1.4.37 (17.12.2026) · One Piece und eBay-Verkäufe
 
 - „The Best“ ohne Ausgabenummer reicht bei einem ausdrücklich bezeichneten PRB-Band nicht aus. Bei gleichsprachigen One-Piece-Slabs müssen angegebene Druckjahre übereinstimmen.
