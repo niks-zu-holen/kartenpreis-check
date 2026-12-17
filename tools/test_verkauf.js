@@ -18,6 +18,17 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-024 (eBay-Titel und Gegenproben, 17.12.2026) Nucleus und Fireworks sowie weitere Topps-Inserts getrennt vergleichen
+  ['2023 Topps Cosmic Chrome Victor Wembanyama #151 Nucleus Refractor RC PSA 10','topps',[
+    ['Topps Cosmic Chrome Victor Wembanyama #151 Refractor PSA 10',false],
+    ['Topps Cosmic Chrome Victor Wembanyama #151 Nucleus Refractor PSA 10',true],
+  ]],
+  ['Topps Merlin Erling Haaland Gamers Orange Fireworks /25 PSA 9','topps',[
+    ['Topps Merlin Erling Haaland Orange /25 PSA 9',false],
+    ['Topps Merlin Erling Haaland Gamers Orange /25 PSA 9',false],
+    ['Erling Haaland Topps Merlin Gamers Orange Fireworks 17/25 PSA 9',true],
+  ]],
+  ...kreuzvergleich('topps', ['Base','Radiating Rookies','Helix','Gamers','Ageless Alchemy','Renaissance'].map(x=>'Topps Chrome Mikey Moore '+x+' PSA 10')),
   // F-023 (eBay-Titel und Gegenproben, 17.12.2026) PSA-Magazinpromos von regulären One-Piece-Drucken unterscheiden
   ['One Piece Shanks OP09-001 Leader PSA Exclusive Card EN', 'onepiece', [
     ['One Piece Shanks OP09-001 Leader EN', false],
