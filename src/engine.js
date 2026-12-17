@@ -286,6 +286,8 @@
     return null;
   }
 
+  // F-014 (eBay, 17.12.): Der Produktname nennt weder Spieler noch Kartensprache.
+  const SAMURAI_JAPAN = /\b(?:team[-\s]+)?samurai[-\s]+(?:japan|jp|jpn)\b(?:[-\s]+coll(?:ection)?\b)?/i;
   function parse(title, hint) {
     const raw = norm(title);
     const w = words(title);
@@ -294,9 +296,10 @@
     const n = game === 'onepiece' ? raw.replace(/\b(pre)[- ]+release\b/g, 'prerelease')
       .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
     const grading = parseGrading(w, n);
+    const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ') : n;
     const p = {
-      title, n, w, game, langConflict: languageConflict(String(title), n),
-      lang: detectLang(n) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
+      title, n, w, game, langConflict: languageConflict(String(title), langText),
+      lang: detectLang(langText) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
       sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
       fake: FAKE_RE.test(n),
@@ -1066,7 +1069,10 @@
   // Kartennummer „#54“, „#BCP-50“, „No. 54“ (nicht „#12/50“ = Seriennummer)
   function toppsNumber(n) {
     const m = /(?:#|\bno\.?\s?|\bnr\.?\s?)\s?([a-z]{0,6}-?\d{1,4}[a-z]?|[a-z]{2,6}-[a-z]{1,6})(?![a-z0-9]|\s?\/)/.exec(noSeason(n));
-    return m ? m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1') : null;
+    if (m) return m[1].replace(/-/g, '').replace(/^([a-z]*)0+(?=\d)/, '$1');
+    // F-014: WK-8 und WK-9 tragen dasselbe Kürzel. PSA-10 und UCL-23 sind keine Insert-Nummern.
+    const code = /\b([a-z]{2,4})-0*(\d{1,3})\b(?!\s*\/)/.exec(n);
+    return code && !GRADERS[code[1]] && !TOPPS_VOCAB.has(code[1]) && !TEAM.has(code[1]) ? code[1] + code[2] : null;
   }
   // Produktlinien schließen sich gegenseitig aus (iPhone 15.12.: bei Stadium Club Chrome zählten Topps Now und Joga Bonito)
   // Codex-Test B-025 (16.12.): Match-Attax ist eine eigene Serie.
@@ -1078,6 +1084,7 @@
     ['lost rookies', /\blost\s*rookies\b/], ['simplicidad', /\bsimplicidad\b/], ['gilt', /\bgilt\b/], ['transcendent', /\btranscendent\b/],
     ['luminaries', /\bluminaries\b/], ['lineage', /\blineage\b/], ['reverence', /\breverence\b/], ['allen & ginter', /\ballen\s*(?:&|and)?\s*ginter\b/],
     // F-013 (eBay, 17.12.): Eigene Produktlinien vor dem Oberbegriff Chrome erkennen.
+    ['chrome samurai japan', SAMURAI_JAPAN],
     ['platinum anniversary', /\bplatinum[-\s]*anniv(?:ersary)?\b/],
     ['gypsy queen chrome', n => /\bgypsy[-\s]*queen\b/.test(n) && /\bchrome\b/.test(n)],
     ['gypsy queen', /\bgypsy[-\s]*queen\b/],
@@ -1085,7 +1092,8 @@
   const TOPPS_LEAGUES = [['euro', /\b(euro|em)\s*20\d{2}\b|\buefa\s*euro\b/], ['bundesliga', /\bbundesliga\b|\bbuli\b/], // „BULI“ (Chrome-Test 14.12.)
     ['uefa', /\b(ucc|ucl|uel|uecl|cl|uefa|champions\s*league|club\s*competitions?|europa\s*league)\b/], ['premier league', /\bpremier\s*league\b|\bepl\b/],
     ['mls', /\bmls\b/], ['laliga', /\bla\s*liga\b/], ['serie a', /\bserie\s*a\b/], ['world cup', /\bworld\s*cup\b|\bwm\s*20\d{2}\b/]];
-  const TOPPS_INSERTS = [['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
+  const TOPPS_INSERTS = [['neon nights', /\bneon[-\s]+nights?\b/], ['sensational samurai', /\bsensational[-\s]+samurai\b/],
+    ['wonderkids', /\bwonder\s*kids\b/], ['youthquake', /\byouthquake\b/], ['cup hunters', /\bcup\s*hunters?\b/],
     ['say cheese', /\bsay\s*cheese\b/], ['ucl feeling', /\bucl\s*feeling\b/], ['beast mode', /\bbeast\s*mode\b/], ['goalazo', /\bgoalazo\b/],
     ['members only', /\bmembers[-\s]*only\b/], ['moon ballers', /\bmoon\s*ballers?\b/], ['die cut', /\bdie-?\s?cut\b|\bdiecut\b/],
     ['future stars', /\bfuture\s*stars?\b/], ['national debut', /\bnational\s*debut\b/], ['shadow etch', /\bshadow\s*etch\b/],
@@ -1128,7 +1136,8 @@
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
     // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
-    const nameTitle = String(p.title).replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
+    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ')
+      .replace(/\b(?:neon[-\s]+nights?|sensational[-\s]+samurai)\b/gi, ' ').replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
       .replace(/\b(?:mini[-\s]*diamonds?|ray[-\s]*wave|members[-\s]*only)\b/gi, ' ');
     for (let raw of nameTitle.split(/[^A-Za-zÀ-ÿ'’.-]+/)) {
       if (raw === '-' && player.length === 1) continue; // Getrennte Nachname - Vorname-Schreibweise
@@ -1740,9 +1749,10 @@
         if (tp.product === 'now' && oNum && !sNum) return false;
         // Insert-Reihe muss gleich sein (außer bei gleicher Kartennummer: „Future Stars #27“ = „#27“)
         const sameNum = !!(oNum && sNum && oNum === sNum);
-        if (!sameNum && !sameSet(tp.inserts, qt.inserts)) return false;
+        if (tp.code && !sNum && !tp.inserts.size) return false;
+        if ((!sameNum || (tp.inserts.size && qt.inserts.size)) && !sameSet(tp.inserts, qt.inserts)) return false;
         if (!sameNum && qt.code && qt.code !== tp.code) return false;
-        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
+        if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:chrome samurai japan|platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
         if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;

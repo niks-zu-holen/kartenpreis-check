@@ -689,3 +689,5 @@
 # F-013 (eBay, 17.12.2026) Platinum Anniversary und Gypsy Queen von regulärem Topps Chrome trennen
 49,90 | 2022 Topps Chrome Refractor Shohei Ohtani PSA 10 GEM Mint MVP Los Angeles Angels
 49,90 | 2022 Topps Gypsy Queen Chrome Shohei Ohtani #39 PSA10 Angels
+# F-014 (eBay, 17.12.2026) Topps-Inserts mit vollständigem Code prüfen und Seriennamen vom Spieler trennen
+49,90 | 2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10

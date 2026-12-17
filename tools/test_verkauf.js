@@ -18,6 +18,21 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-014 (eBay, 17.12.2026) Topps-Inserts mit vollständigem Code prüfen und Seriennamen vom Spieler trennen
+  ['2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10', 'topps', [
+    ['SHOHEI OHTANI 2026TOPPS CHROME TEAM SAMURAI JP-COLL SENSATIONAL SAMURAI PSA 10', false],
+    ['Topps Chrome Samurai Japan Shohei Ohtani Sensational Samurai #SS-1 PSA 10', false],
+    ['Topps Chrome Samurai Japan Shohei Ohtani Neon Nights NN-1 PSA 10', false],
+    ['Topps Chrome Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10', true],
+    ['Shohei Ohtani Topps Chrome Samurai Japan #NN-4 PSA 10', true],
+    ['Shohei Ohtani Topps Chrome Samurai Japan PSA 10', false],
+    ['Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 9', false],
+  ]],
+  ['Topps Chrome Jude Bellingham WK-8 PSA 10','topps', [
+    ['Topps Chrome Jude Bellingham #WK-08 PSA 10', true],
+    ['Topps Chrome Jude Bellingham WK-9 PSA 10', false],
+    ['Topps Chrome Jude Bellingham PSA 10', false],
+  ]],
   // F-013 (eBay, 17.12.2026) Platinum Anniversary und Gypsy Queen von regulärem Topps Chrome trennen
   ...kreuzvergleich('topps', [
     '2022 Topps Chrome Refractor Shohei Ohtani PSA 10 GEM Mint MVP Los Angeles Angels',
@@ -1560,6 +1575,12 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-014 (eBay, 17.12.2026) Topps-Inserts mit vollständigem Code prüfen und Seriennamen vom Spieler trennen
+{
+  const r = E.analyze('2026 Topps Chrome Team Samurai Japan Shohei Ohtani Neon Nights NN-4 PSA 10 EN', {});
+  if (!r.p.langConflict && r.p.lang === 'en' && r.queries?.[0].startsWith('Shohei Ohtani topps chrome samurai japan neon nights')) ok++;
+  else { bad++; console.log('FALSCH F-014', r.queries); }
+}
 for (const [titel, spiel, verkaeufe] of MEHRHEIT) {
   const r = E.analyze(titel, { hint: { game: spiel }, pokemonDb: db });
   const res = E.consensus(r.p, r.pokemon, verkaeufe.map(v => v[0]));
