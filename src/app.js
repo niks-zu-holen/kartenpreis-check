@@ -235,12 +235,16 @@
     // eine Abfrage, gedrosselt (Stundenlimit, Abstand EBAY_GAP); jede zählt zum Stundenlimit, auch die Wiederholung
     const once = async () => {
       const st = await ebayState();
-      let now = Date.now();
+      const now = Date.now();
       if (st.pausedUntil > now) throw new NoCache('pause:' + st.pausedUntil);
       st.times = st.times.filter(t => now - t < H);
       if (st.times.length >= EBAY_PER_HOUR) throw new NoCache('limit:' + (st.times[0] + H));
       const wait = st.times.length ? st.times[st.times.length - 1] + EBAY_GAP - now : 0;
-      if (wait > 0) await new Promise(res => setTimeout(res, wait));
+      if (wait > 0) {
+        await new Promise(res => setTimeout(res, wait));
+        // F-026 (17.12.): Ein anderer Tab kann währenddessen pausiert oder das Limit erreicht haben.
+        return once();
+      }
       st.times.push(Date.now());
       await shared.set('ebay_state', st);
       let r;
@@ -1354,7 +1358,7 @@
             return showHolen(await offsiteOff() || { note: `Die direkte eBay-Abfrage ging gerade nicht (${e.message || e}).` }, open);
           }
           if (e instanceof NoCache && /login/.test(e.message)) return ui.set('wait', `${label} · bei eBay einloggen`,
-            [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in Safari bei eBay anmelden und die Seite neu laden.'), soldLink, footer()], load);
+            [h('div', null, 'eBay zeigt verkaufte Artikel nur eingeloggt an. Bitte in diesem Browser bei eBay anmelden und die Seite neu laden.'), soldLink, footer()], load);
           if (e instanceof NoCache && /nur auf ebay/.test(e.message)) { ui.set('wait', `${label} · eBay-Werte nur auf eBay`, [soldLink, footer()]); return ui.open(); }
           const until = e instanceof NoCache && /^(pause|limit):(\d+)/.exec(e.message);
           if (until) {
@@ -1366,7 +1370,7 @@
             ui.set('wait', `${label} · eBay-Abfragen pausiert bis ${clock(+until[2])}`, until[1] === 'pause' ? [
               h('div', null, `eBay hat eine Abfrage abgewiesen. Damit daraus keine längere Sperre wird, fragt das Skript eBay bis ${clock(+until[2])} nicht mehr ab${n > 1 ? ` (${n}. Abweisung in 24 h)` : ''}. Cardmarket-Werte für RAW-Karten laufen normal weiter.`),
               h('div', { class: 'kpc-note' }, why), lift,
-              h('div', { class: 'kpc-note' }, `Nur aufheben, wenn eBay in Safari normal funktioniert. Weist eBay wieder ab, pausiert das Skript ${next >= 60 ? next / 60 + ' Stunde' + (next > 60 ? 'n' : '') : next + ' Minuten'}.`),
+              h('div', { class: 'kpc-note' }, `Nur aufheben, wenn eBay in diesem Browser normal funktioniert. Weist eBay wieder ab, pausiert das Skript ${next >= 60 ? next / 60 + ' Stunde' + (next > 60 ? 'n' : '') : next + ' Minuten'}.`),
               footer()] : [
               h('div', null, `Stundenlimit für eBay-Abfragen erreicht (${EBAY_PER_HOUR} pro Stunde), damit eBay nicht sperrt. Bereits geladene Werte bleiben 5 Tage gespeichert.`),
               h('div', { class: 'kpc-note' }, `Vorgemerkt: Diese Karte lädt automatisch um ${clock(+until[2] + 3000)}, sobald wieder eine Abfrage frei ist (die Seite muss dafür offen bleiben).`),

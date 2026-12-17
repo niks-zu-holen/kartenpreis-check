@@ -13,6 +13,27 @@
     `<li class="su-item-card"><div class="su-item-card__title"><span role="heading">${t}</span></div><div class="su-item-card__price-container"><span class="su-item-card__price">${p}</span></div></li>`);
   // simuliertes eBay: Abfrage 1–2 normal, ab Abfrage 3 Sperrseite (403); mit ?einmal nur Abfrage 3 (kurze Störung)
   window.KPC_CALLS = [];
+  // F-026 (17.12.): Während der Drosselung setzt ein anderer Tab die Pause oder erreicht das Limit.
+  // Nur im lokalen Userscript-Test. Erstes Etikett antippen, KPC_CALLS muss leer bleiben.
+  const tab = new URLSearchParams(location.search).get('zweittab');
+  if (tab === 'pause' || tab === 'limit') {
+    let state, start;
+    window.GM = {
+      getValue(key) {
+        if (key !== 'kpc:ebay_state') return;
+        if (!state) {
+          start = Date.now();
+          state = { times: [start - 6000], pausedUntil: 0 };
+          setTimeout(() => {
+            if (tab === 'pause') Object.assign(state, { pausedUntil: start + 3600000, site: 'eBay' });
+            else state.times = Array.from({length: 100}, (_, i) => start - 6000 - (99 - i) * 8000);
+          }, 300);
+        }
+        return JSON.stringify(state);
+      },
+      setValue(key, value) { if (key === 'kpc:ebay_state') state = JSON.parse(value); },
+    };
+  }
   const einmal = location.search.includes('einmal');
   window.KPC_TEST_FETCH = async url => {
     const n = KPC_CALLS.push({ t: Date.now(), url: decodeURIComponent(url.split('_nkw=')[1].split('&')[0]) });
