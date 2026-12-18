@@ -13,6 +13,8 @@ Für **Pokémon**, **One Piece** und **Topps**, ungegradet (RAW) und als Slab. K
 
 Bei One-Piece-Slabs müssen Angebot und Verkauf ausdrücklich dieselbe Sprache nennen. Eine eindeutige Angabe in den Artikelmerkmalen kann die fehlende Sprache des Angebots ergänzen. Bei widersprüchlichen Angaben entfällt der Wert. Für RAW bleibt die bisherige Englisch-Annahme bestehen.
 
+Bei ungegradeten One-Piece-Promos mit mehreren möglichen Drucken erscheint eine Preisspanne. Bei Pokémon kann die Kartennummer aus den Artikelmerkmalen kommen. Bleiben mehrere Nummern möglich, reicht eine Mehrheit der Verkäufe für einen Kaufwert nicht aus. Bei Topps Formel 1 trennt der Check Fahrer, Team, Motiv, Kartennummer und Jahrgang. Stimmen Titel und Bild nicht überein, prüfe den Druck am Foto.
+
 Bei Pokémon mit Signaturhinweis im Titel entfällt der Kaufwert. Bei allen drei Marken bleiben signierte Verkäufe aus dem Vergleich für reguläre Karten heraus.
 
 Unter jedem erkannten Angebot steht ein Etikett, z. B. für eine PSA-10-Auktion:

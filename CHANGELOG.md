@@ -3,6 +3,14 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.53 (18.12.2026) · Kartennummern, Slabs und Sonderdrucke
+
+- Pokémon berücksichtigt auch fremdsprachige Felder wie „Kaartnummer“. Ohne belegte Nummer gibt es bei Verkäufen verschiedener Nummern keinen Kaufwert. Bei widersprüchlichen Ballmustern nennt die Warnung jetzt den Grund.
+- One Piece trennt College Basketball und US Voyage von regulären Drucken. Bei ungegradeten Promos mit mehreren möglichen Drucken zeigt der Check nur die Spanne aller Drucke.
+- Bei „PSA AGS 9.5“ gehört die Note zu AGS. Angebote wie „PSA 10 / 9“ werden aus dem Einzelvergleich ausgeschlossen.
+- Topps unterscheidet bei Formel 1 Fahrer, Team, Jahrgang, Motiv und Nummer. „Inside Trax IT1“ ist eine eigene Nummer. Auch „#IT-1“ zählt als Nummer und lässt die Sprache offen. Logofractor ist ein eigenes Muster.
+- Die Versionen 1.4.50 bis 1.4.52 waren lokale Prüfstände.
+
 ## 1.4.49 (18.12.2026) · Sprache bei One-Piece-Slabs und Druckvarianten
 
 - Für One-Piece-Slabs müssen Angebot und Verkauf eine eindeutige, übereinstimmende Sprache haben. Beim Angebot können die Artikelmerkmale eine fehlende Angabe ergänzen. Bei Widersprüchen entfällt der Kaufwert. Alte Verkäufe werden beim Lesen neu gefiltert.
