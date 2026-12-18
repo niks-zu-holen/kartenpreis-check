@@ -1016,6 +1016,8 @@
 
   const OP_JP_LATE = { OP01: 5484, OP02: 5483, OP03: 5482, OP04: 5485 };
   function matchOnePiece(p, op) {
+    // F-069 (eBay, 18.12.) Die Katalogpreise belegen keine bestimmte Textfassung.
+    if (!p.grading && opTextPrint(p.n)) return { ok: false, reason: 'Textfassung unklar im Preiskatalog · kein Kaufwert' };
     if (!p.opCode) return { ok: false, reason: 'kein Kartencode (z. B. OP05-119) im Titel' };
     // Codex-Test B-019 (16.12.): Die EN-Annahme gilt nur bei fehlender Sprachangabe.
     if (p.lang && !['ja', 'en'].includes(p.lang)) return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
@@ -1639,11 +1641,19 @@
       !(re === OP_VOYAGE && OP_BASKETBALL.test(p) && OP_BASKETBALL.test(q)));
   }
   // Wie unterscheidet sich ein Verkauf (gleiche Karte) vom Angebot? Kurzer Name für „nicht gezählt“ im Etikett (D, Nutzer 15.12.)
+  // F-069 (eBay, 18.12.) „Pre-Errata“ enthält selbst „Errata“. Jeden Hinweis nur einmal auswerten.
+  function opTextPrint(n) {
+    const prints = new Set();
+    for (const [, prefix] of n.matchAll(/\b(?:(pre|post|non|no|before|after)[-\s]*)?errat(?:a|um)\b/g))
+      prints.add(/^(pre|non|no|before)$/.test(prefix) ? 'Pre-Errata' : 'Errata');
+    return prints.size > 1 ? 'unklar' : [...prints][0] || null;
+  }
   const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'ohne Versionsangabe im Titel' };
   function versionDiff(p, title) {
     const q = parse(title, { game: p.game }), out = [];
     if (p.game === 'onepiece') {
       if (opVariant(q) !== opVariant(p)) out.push(OP_VNAME[opVariant(q)]);
+      if (opTextPrint(p.n) !== opTextPrint(q.n)) out.push(opTextPrint(q.n) || 'Textfassung fehlt');
       if (opRarity(q.n) && opRarity(q.n) !== opRarity(p.n)) out.push('Seltenheit ' + opRarity(q.n));
       const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
       if (a !== b) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : a ? 'PRB-Ausgabe fehlt' : 'PRB-Nachdruck');
@@ -1894,6 +1904,7 @@
     const ownJp = p.game === 'pokemon' ? jpCodes(p.n) : new Set();
     const opYears = p.game === 'onepiece' ? yearsOf(p.n) : [];
     const rarity = p.game === 'onepiece' && opRarity(p.n);
+    const textPrint = p.game === 'onepiece' && opTextPrint(p.n);
     return function (title) {
       const q = parse(title, { game: p.game });
       if (physicalDefect(p.n) || physicalDefect(q.n)) return false;
@@ -1915,6 +1926,8 @@
       if (g && g.firm && q.grading && (q.grading.firms || []).some(f => f !== g.firm && MAJOR.has(f)) && !(g.firms || []).some(f => f !== g.firm && MAJOR.has(f))) return false;
       if (p.game === 'onepiece') {
         const soldRarity = opRarity(q.n);
+        const soldPrint = opTextPrint(q.n);
+        if (textPrint === 'unklar' || soldPrint === 'unklar' || (!anyVariant && textPrint !== soldPrint)) return false;
         if (!anyVariant && (rarity === 'unklar' || soldRarity === 'unklar' || (rarity && soldRarity && rarity !== soldRarity))) return false;
         if (!anyVariant && OP_MAGAZINE.test(p.n) !== OP_MAGAZINE.test(q.n)) return false;
         if (!anyVariant && otherHeroines(p, q)) return false;
@@ -2270,6 +2283,7 @@
     if (p.editionConflict) { r.kind = 'editionConflict'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }
     if (opSlab(p) && !p.lang) { r.kind = 'languageMissing'; return r; }
+    if (p.game === 'onepiece' && opTextPrint(p.n) === 'unklar') { r.kind = 'editionConflict'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) {
       p.species = speciesOf(title, ctx.pokemonDb);
@@ -2321,6 +2335,9 @@
     if (p.game === 'onepiece' && ctx.opDb) {
       const num = p.opCode ? p.opCode.split('-')[1] : null;
       r.onepiece = matchOnePiece(p, ctx.opDb);
+      // Bei Slabs die Motivwahl erhalten, aber keinen RAW-Ersatzpreis ohne Druckbeleg.
+      if (p.grading && opTextPrint(p.n) && r.onepiece.ok)
+        r.onepiece = { ...r.onepiece, ok: false, chosen: null, rangeOnly: null };
       if (r.onepiece.dropCode) { p.opCode = null; p.opNum = num; }
       // Codex-Test B-031 (16.12.): Das Namensverzeichnis nur referenzieren, nicht mit dem Angebot speichern.
       if (p.opCode && ctx.opDb.names) {

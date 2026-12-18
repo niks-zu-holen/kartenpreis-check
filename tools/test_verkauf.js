@@ -28,6 +28,15 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-069 (eBay, 18.12.) Nami Pre-Errata zählte einen Errata-Verkauf zu 996,30 €.
+  ...['Nami OP01-016', 'Trafalgar Law OP01-047', 'Shanks OP01-120'].flatMap(name =>
+    ['', ' PSA 10'].flatMap(g => {
+      const t = 'One Piece '+name+' Alt Art EN'+g;
+      return [[t+' Alpha Pre-Errata','onepiece',[[t+' PRE ERRATA',true],[t+' PreErrata',true],
+        [t+' Post-Errata',false],[t+' Errata',false],[t,false],[t+' Pre Errata / Errata',false]]],
+        [t+' Errata','onepiece',[[t+' Post Errata',true],[t+' Errata',true],[t+' Pre-Errata',false],[t,false]]],
+        [t,'onepiece',[[t,true],[t+' Pre-Errata',false],[t+' Errata',false]]]];
+    })),
   // F-068 (lokaler Browser, 18.12.) IT-1 ist eine Nummer. Ein separates IT ist eine Sprache.
   ['2024 Topps Chrome F1 George Russell Inside Trax IT1 English PSA 10','topps',[
     ['Topps Chrome 2024 George Russell Inside Trax #IT-1 PSA 10',true],
@@ -1670,7 +1679,9 @@ const FAELLE = [
     ['Portgas.D.Ace (119) (Red Super Alternate Art) OP13-119 PSA 10', false],
   ]],
   ['2025 One Piece Portgas D Ace Wanted Poster OP13-119 PSA 10', 'onepiece', [
-    ['2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', true],
+    // F-069: Wanted allein belegt die zusätzliche Textausgabe nicht.
+    ['2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', false],
+    ['2025 One Piece Portgas D Ace Wanted Alt Art #OP13-119 PSA 10', true],
     ['One Piece CCG OP13 Portgas.D.Ace Wanted Alt Art OP13-119 PSA 10', true],
     ['PORTGAS D ACE ONE PIECE ALTERNATE ART EN OP13-119 2025 PSA 10', false],
     ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 10', false],
@@ -2193,6 +2204,16 @@ for (const [t,lang,conflict] of [['#IT-1',null,false],['Inside Trax IT-1 EN','en
   if ((p.lang || null) === (lang || null) && p.langConflict === conflict) ok++;
   else {bad++; console.log('FALSCH F-068',t,p.lang,p.langConflict);}
 }
+for (const suffix of ['Pre Errata','Post-Errata','Errata','Pre-Errata / Errata']) {
+  const r = E.analyze('One Piece Nami OP01-016 English Alt Art '+suffix,{opDb});
+  if (!r.onepiece?.chosen && !E.opChoices(r).length && !r.queries?.length) ok++;
+  else {bad++; console.log('FALSCH F-069 RAW',suffix);}
+}
+{
+  const r = E.analyze('One Piece Nami OP01-016 EN Pre Errata PSA 9',{opDb});
+  if (E.opChoices(r).length >= 2 && !r.onepiece?.chosen && r.queries?.length) ok++;
+  else {bad++; console.log('FALSCH F-069 Motivwahl');}
+}
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
 else {bad++; console.log('FALSCH F-057',chicago.queries);}
@@ -2617,7 +2638,7 @@ for (const [angebot, verkauf, soll] of [
   // B-037 (16.12.2026) Abweichendes Topps-Merkmal als Grund benennen
   ...[['Auto','Autogramm'], ['Patch','Patch/Relic'], ['Image Variation','Variation'], ['Gold','andere Parallele/Auflage']]
     .map(([text, grund]) => ['Topps Chrome Jude Bellingham #22 PSA 10', 'Topps Chrome Jude Bellingham #22 PSA 10 ' + text, grund]),
-  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10 EN', 'Wanted Poster'],
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10 EN', 'Wanted Poster, Errata'],
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', 'Alt Art'],
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 9', null], // andere Note: kein Versionsfall
   ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'Monkey D Luffy OP13-118 PSA 10', null], // andere Karte
