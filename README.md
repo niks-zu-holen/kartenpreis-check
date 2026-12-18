@@ -11,6 +11,8 @@ Für **Pokémon**, **One Piece** und **Topps**, ungegradet (RAW) und als Slab. K
 
 ## Was es zeigt
 
+Bei 19 SVP-Promos mit möglichem Pokémon-Center-Stempel fragt der Check bei fehlender Angabe nach dem Aufdruck. Bei One Piece werden Pre-Errata und Errata getrennt. Die Auswahl nur nach Prüfung des Kartenfotos oder des Slab-Etiketts bestätigen.
+
 Bei One-Piece-Slabs müssen Angebot und Verkauf ausdrücklich dieselbe Sprache nennen. Eine eindeutige Angabe in den Artikelmerkmalen kann die fehlende Sprache des Angebots ergänzen. Bei widersprüchlichen Angaben entfällt der Wert. Für RAW bleibt die bisherige Englisch-Annahme bestehen.
 
 Bei ungegradeten One-Piece-Promos mit mehreren möglichen Drucken erscheint eine Preisspanne. Bei Pokémon kann die Kartennummer aus den Artikelmerkmalen kommen. Bleiben mehrere Nummern möglich, reicht eine Mehrheit der Verkäufe für einen Kaufwert nicht aus. Bei Topps Formel 1 trennt der Check Fahrer, Team, Motiv, Kartennummer und Jahrgang. Stimmen Titel und Bild nicht überein, prüfe den Druck am Foto.

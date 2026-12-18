@@ -3,6 +3,14 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.55 (18.12.2026) · Härtetest für gleich aussehende Drucke
+
+- One Piece trennt Pre-Errata, Errata und Verkäufe ohne Angabe zur Textfassung. Bei einer ausdrücklich genannten Textfassung entfällt der allgemeine Cardmarket-Preis.
+- Bei 19 SVP-Promos fragt die Fotoauswahl nach dem Pokémon-Center-Stempel, wenn er bei englischer oder fehlender Sprachangabe offenbleibt. Ein unklarer Vergleichsverkauf belegt keinen der beiden Drucke.
+- ETB kann die Herkunft einer nummerierten, gestempelten Promo bezeichnen. Versiegelte Boxen bleiben ausgeschlossen. „Iron Bundle“ wird als Pokémon-Name erkannt.
+- Topps erkennt mehrere Drucke wie „/99 Green + /150 Blue + Base“ als Sammelangebot.
+- 1.4.54 war ein lokaler Prüfstand. Der neue Härtetest umfasst 3.956 künstliche Vergleiche und Sicherheitsprüfungen.
+
 ## 1.4.53 (18.12.2026) · Kartennummern, Slabs und Sonderdrucke
 
 - Pokémon berücksichtigt auch fremdsprachige Felder wie „Kaartnummer“. Ohne belegte Nummer gibt es bei Verkäufen verschiedener Nummern keinen Kaufwert. Bei widersprüchlichen Ballmustern nennt die Warnung jetzt den Grund.

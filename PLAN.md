@@ -25,6 +25,7 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 - 18.12.2026 · v1.4.44 · F-050 und F-051, fehlende Pokémon-Nummer nach Set und Kartenname am Foto auswählen. 1.4.42 und 1.4.43 nur lokal geprüft.
 - 18.12.2026 · v1.4.45 · F-052, Topps-Fußballsaisons mit Leerzeichen abgrenzen.
 
+- 18.12.2026 · v1.4.55 · F-069 bis F-073, One-Piece-Textfassungen, Topps-Mehrfachangebote, ETB-Promos, Stempelauswahl und Iron Bundle. Härtetest mit `node tools/test_haerte.js`.
 - 18.12.2026 · v1.4.53 · F-060 bis F-068, Sonderdrucke und Promos, Nummern aus Artikelmerkmalen, Slab-Noten, Formel 1 und Ballmuster. 180 verschiedene eBay-Angebote gesichtet.
 - 18.12.2026 · v1.4.49 · F-054 bis F-059, Artikelmerkmale, Fan-Karten, Pixel, National Chicago, wiederholte Grader und Sprachbelege für One-Piece-Slabs.
 - 18.12.2026 · v1.4.46 · F-053, Verkäufe mit Signaturhinweis bei allen drei Marken von regulären Karten trennen.
