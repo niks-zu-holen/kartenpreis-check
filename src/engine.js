@@ -1578,8 +1578,12 @@
   const OP_PRIZE_ANY = /\bprize\b|\bpreis\s?karte\b/; // nur „Prize Card“ / „Preiskarte“ ohne Turniernamen
   const prizeKinds = n => OP_PRIZE.filter(([re]) => re.test(n)).map(x => x[1]);
   const OP_RANK = /\btop\s?(4|8|16|32|64|128|256)\b/;
+  // F-060 (Chrome, 18.12.) Die College-Basketball-Promo kann auch US Voyage
+  // nennen. US Voyage allein belegt das Basketball-Motiv nicht.
+  const OP_BASKETBALL = /\bcollege[-\s]+basketball\b/;
+  const OP_VOYAGE = /\bu\.?s\.?[-\s]+voyage\b/;
   const OP_LOOSE = [/\bpre-?release\b/, /\bstorage\s*box\b/, /\bstandard\s*battle\b/, /\bflagship\b/, OP_RANK,
-    /\bcampaign\b/, OP_DAY]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
+    /\bcampaign\b/, OP_DAY, OP_BASKETBALL, OP_VOYAGE]; // auch „Treasure Campaign Pack“, „One Piece Day '24“ (iPhone 15.12.)
   // Codex-Test B-032 (16.12.): Auch das Angebot kann den Sonderdruck tragen.
   const rankOf = n => (OP_RANK.exec(n) || [])[1];
   function otherEvent(p, q) {
@@ -1587,7 +1591,8 @@
     if (py && qy && py !== qy) return true;
     const a = rankOf(p), b = rankOf(q);
     if (a !== b && (a && b || ![p, q].every(x => OP_PRIZE_ANY.test(x) || prizeKinds(x).length))) return true;
-    return OP_LOOSE.some(re => re.test(p) !== re.test(q) && re !== OP_RANK);
+    return OP_LOOSE.some(re => re !== OP_RANK && re.test(p) !== re.test(q) &&
+      !(re === OP_VOYAGE && OP_BASKETBALL.test(p) && OP_BASKETBALL.test(q)));
   }
   // Wie unterscheidet sich ein Verkauf (gleiche Karte) vom Angebot? Kurzer Name für „nicht gezählt“ im Etikett (D, Nutzer 15.12.)
   const OP_VNAME = { red: 'Red Manga', manga: 'Super Alt Art / Manga', wanted: 'Wanted Poster', sp: 'SP', tr: 'Treasure Rare', alt: 'Alt Art', normal: 'ohne Versionsangabe im Titel' };

@@ -28,6 +28,14 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-060 (Chrome, 18.12.) Aktionsdrucke mit derselben P-Nummer.
+  ...kreuzvergleich('onepiece',['','College Basketball US Voyage','US Voyage','Treasure Cup'].map(v =>
+    'One Piece Monkey D Luffy P-055 '+v+' Promo EN PSA 10')),
+  ['2026 One Piece Monkey D. Luffy College Basketball US Voyage Promo #P-055 PSA 10 EN','onepiece',[
+    ['One Piece Luffy P-055 Promo English PSA 10',false],
+    ['One Piece Luffy P-055 College Basketball English PSA 10',true],
+    ['One Piece Luffy P-055 College-Basketball US-Voyage English PSA 10',true],
+  ]],
   // F-059 (Chrome, 18.12.) Die Sprache des japanischen Verkaufs fehlte im Titel.
   ['PSA One Piece EN Monkey D. Luffy OP13-118 Manga Alt Art PSA 10 2025','onepiece',[
     ['2025 One Piece Monkey D. Luffy Manga Art SSP #OP13-118 PSA 10 GEM MINT',false],
@@ -2089,6 +2097,11 @@ for (const [title, expected] of [
       else {bad++; console.log('FALSCH F-059',suffix,override,opt);}
     }
   }
+}
+for (const suffix of ['', ' PSA 10']) {
+  const promo = E.analyze('One Piece Luffy P-055 College Basketball US Voyage EN'+suffix,{opDb});
+  if (!E.opChoices(promo).length && (suffix ? promo.queries?.length : !promo.onepiece?.chosen)) ok++;
+  else {bad++; console.log('FALSCH F-060',suffix);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
