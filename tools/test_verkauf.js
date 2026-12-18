@@ -2131,6 +2131,17 @@ for (const [t,f,g] of [['PSA AGS 9.5','AGS',9.5],['PSA CGC 10','CGC',10],['PSA 9
   if (grade?.firm === f && grade.grade === g) ok++;
   else {bad++; console.log('FALSCH F-063',t,grade);}
 }
+// F-064 (Chrome, 18.12.) Zwei getrennte Noten sind kein sicherer Einzel-Slab.
+for (const base of ['Topps Chrome F1 Max Verstappen Gold Wave', 'Pokémon Pikachu 025/165 English', 'One Piece Nami OP01-016 EN']) {
+  const pair = base + ' PSA 10 / 9', single = base + ' PSA 10';
+  if (E.analyze(pair,{}).kind === 'multi' && !E.soldFilter(E.parse(pair))(single) &&
+      !E.soldFilter(E.parse(single))(pair)) ok++;
+  else {bad++; console.log('FALSCH F-064',pair);}
+}
+for (const [t,multi] of [['BGS 9,5 / 9',true],['PSA 10 /99',false],['PSA 10 / 99',false],['PSA 10 /5',false],['PSA 9/10',false],['PSA 9 / 10',false]]) {
+  if (!!E.parse('Topps Chrome F1 Max Verstappen '+t).multi === multi) ok++;
+  else {bad++; console.log('FALSCH F-064',t);}
+}
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
 else {bad++; console.log('FALSCH F-057',chicago.queries);}

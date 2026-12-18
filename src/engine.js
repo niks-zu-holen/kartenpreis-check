@@ -138,6 +138,8 @@
     gradify: 'Gradify', hga: 'HGA', ksa: 'KSA', bccg: 'BCCG', bvg: 'BVG', csg: 'CSG', ars: 'ARS' };
   // Codex-Test B-003 (16.12.): ARS10 und weitere kompakte Schreibweisen wie PSA10 lesen.
   const GRADER_WORDS = Object.keys(GRADERS).join('|');
+  // F-064 (Chrome, 18.12.) „PSA 10 / 9“ auf mehreren Slabs. /5, /99 und 9/10 offenlassen.
+  const GRADE_PAIR = new RegExp(`\\b(?:${GRADER_WORDS})\\s*(10|[1-9](?:[.,]5)?)\\s*/\\s+([1-9](?:[.,]5)?)\\b(?![.,]\\d|\\s*/)`);
   const GRADER_START = new RegExp(`^(${GRADER_WORDS})\\d`);
   const MAJOR = new Set(['PSA', 'CGC', 'BGS', 'AOG', 'PGS', 'SGC']);
   const NEG = new Set(['no', 'kein', 'keine', 'nicht', 'not', 'non', 'ohne', 'statt']);
@@ -373,6 +375,10 @@
     // Codex-Test B-023 (16.12.): „#22 X-Fractor“ ist eine Karte.
     const mm = [...n.replace(/\bx[-\s]+fractor\b/g, 'xfractor').replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
     if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
+    const pair = GRADE_PAIR.exec(n);
+    if (pair && pair[1] !== pair[2]) {
+      p.multi = true; p.multiWeak = false; p.multiWhy = 'mehrere mögliche Noten ' + pair[1] + ' / ' + pair[2];
+    }
     if (game === 'onepiece') {
       const m = /\b(op|st|eb|prb)\s?-?(\d{2})\s?-\s?(\d{2,3})[a-z]?\b/.exec(n); // auch „OP08-23“ (Chrome-Test 14.12.), „ST13-003L“ (Gesamttest 15.12.)
       if (m) p.opCode = `${m[1].toUpperCase()}${m[2]}-${m[3].padStart(3, '0')}`;
@@ -1799,7 +1805,7 @@
   const opSlab = p => p.game === 'onepiece' && !!p.grading;
   function soldFilter(p, match, opts) {
     // F-055 (Chrome, 18.12.) Auch „Customer Card“ kann eine Fan-Karte bezeichnen.
-    if (p.fake) return () => false;
+    if (p.fake || (p.multi && !p.multiWeak)) return () => false;
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
     const g = p.grading;
