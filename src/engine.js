@@ -67,6 +67,7 @@
     if (ti >= 0) return 'topps'; // auch „ToppsNow“ (Chrome-Test 14.12.)
     if (/one\s*piece|\b(op|st|eb|prb)\s?-?\d{2}\s?-\s?\d{3}\b/.test(n)) return 'onepiece';
     if (/\bpokemon(kart\w*|cards?)?\b|\bpkmn\b|\bptcg\b/.test(n)) return 'pokemon';
+    if (/\bsvp(?:\s+en)?[\s/-]*\d{3}\b/.test(n)) return 'pokemon';
     if (/(?:^|[^a-z0-9])\d{1,3}\s*\/\s*(sv|s|sm|xy|bw|m)\s?-?\s?p(?![a-z0-9])/.test(n)) return 'pokemon'; // „232/SV-P“ (japanische Promo)
     if (opSplit(n)) return 'onepiece'; // „Monkey D. Luffy #109 | OP07 | PSA 9“ (Set und Nummer getrennt, 14.12.)
     if (hint) return hint;
@@ -349,7 +350,9 @@
     // F-022: „3rd ANV“ im Etikett ist wie „3rd Ann.“ ein Jubiläum.
     const n = game === 'onepiece' ? raw.replace(/\b(\d+\s*(?:st|nd|rd|th))[-\s]*anv\b/g, '$1 anniversary')
       .replace(/\b(pre)[- ]+release\b/g, 'prerelease')
-      .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
+      .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') :
+      game === 'pokemon' ? raw.replace(/\b(?:no|non|without|ohne|kein)[-\s]+(?:stamp(?:ed)?|stempel)\b/g, 'unstamped')
+        .replace(/\bsvp(?:\s+en)?[\s/-]+(?=\d{3}\b)/g, 'svp ') : raw;
     // F-023: „PSA Magazine“ kann auch auf einer BGS-Karte oder vor einem zweiten „PSA 10“ stehen.
     const gradeText = game === 'onepiece' ? n.replace(OP_MAGAZINE, ' ')
       : game === 'topps' && hasSignature(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
@@ -367,6 +370,7 @@
     // Nur für die Sprachprüfung auslassen, die Kartennummer bleibt im Original erhalten.
     const langTitle = game === 'topps' ? String(title).replace(/\b[a-z]{2,4}[-–—]\d{1,3}\b/gi, ' ') : String(title);
     const langText = game === 'topps' ? norm(langTitle).replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ')
+      : game === 'pokemon' ? raw
       : game === 'onepiece' ? n.replace(/\b((?:op|prb|st|eb)[- ]?\d{2}(?:-\d{3})?)\s+ko\b(?![- ](?:effect|effects|effekt|effekte)\b)/g, '$1 korean')
         .replace(/\b(?:from|aus|made in|versand aus)\s+(?:japan|jp|jpn)\b/g, ' ') : n;
     const p = {
@@ -964,6 +968,7 @@
   // mixed (Gesamttest 15.12.): Bei WOTC-Sets mit 1. Edition zählt Cardmarket 1. Edition und Unlimited im selben Produkt (Digdri 19/102:
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
+    if (p.centerPrint && p.centerPrint !== 'plain') return null;
     // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
     if (!cm || hasSignature(p.n) || physicalDefect(p.n || '') || eventStamp(p.n || '') || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
@@ -1555,12 +1560,23 @@
     [/\b(?:pokemon[- ]+(?:together|gemeinsam)|(?:gemeinsam|together)[- ]+(?:post|stamp|stempel|event))\b/, 'Pokémon Together', 'pokemon together'],
   ];
   const eventStamp = n => EVENT_STAMPS.find(([re]) => re.test(n));
+  // F-072 (Chrome, 18.12.) EN-Promos aus ETBs mit zweitem Druck unter derselben Nummer.
+  // Abgleich der Nummern mit https://miketendo64.com/2023/03/24/guide-pokemon-tcg-scarlet-violet-black-star-promos/
+  const CENTER_SVP = new Set([13,14,27,44,51,65,66,75,97,98,123,129,141,159,173,189,203,209,210]);
+  function centerPrint(n) {
+    const center = /\b(?:pokemon[-\s]*cent(?:er|re)|p\.?c\.?[-\s]+(?:stamp(?:ed)?|logo|etb)|center[-\s]+stamp(?:ed)?)\b/.test(n);
+    const plain = /\b(?:un[-\s]?stamped|ungestempelt\w*|regular[-\s]+etb|standard[-\s]+etb)\b/.test(n);
+    const other = /\b(?:gamestop|game[-\s]+stop|best[-\s]*buy|staff|prerelease)\b/.test(n) || eventStamp(n);
+    if (other || (plain && (center || POKE_VARIANTS[0].test(n)))) return 'conflict';
+    if (center) return 'center';
+    return plain ? 'plain' : 'missing';
+  }
   // Codex-Test B-012 (16.12.): „Pokémon Center Logo“ kennzeichnet den Sonderdruck.
   const POKE_VARIANTS = [/\bpokemon[-\s]+cent(?:er|re)[-\s]+(?:promo|logo)\b|\bstamp(ed|s)?\b|\bstempel\b|\bgestempelt\b/, /\bpre[-\s]?release\b/, /\bstaff\b/, /\bbox\s*-?topper\b|\bjumbo\b|\boversized?\b/,
     /\b(error|misprint|fehldruck|miscut|fehlschnitt|crimp\w*)\b/];
-  const differentPrint = (a, b) => {
+  const differentPrint = (a, b, skipStamp = false) => {
     const stamp = eventStamp(a);
-    return stamp !== eventStamp(b) || POKE_VARIANTS.some((re, i) => (i !== 0 || !stamp) && re.test(a) !== re.test(b));
+    return stamp !== eventStamp(b) || POKE_VARIANTS.some((re, i) => (i !== 0 || (!stamp && !skipStamp)) && re.test(a) !== re.test(b));
   };
   // Kartennummern im Titel: „011/020“ (vor dem Schrägstrich) und „#011“, ohne Noten, Jahre und Zertifikatsnummern
   const cardNums = n => {
@@ -1698,7 +1714,7 @@
       if (ballPrint(q.n) !== ballPrint(p.n)) out.push(ballPrint(q.n) || 'ohne passendes Ballmuster');
       if (!!q.reverse !== !!p.reverse) out.push(q.reverse ? 'Reverse Holo' : 'ohne „Reverse“ im Titel');
       if (SHADOWLESS_RE.test(q.n) && !SHADOWLESS_RE.test(p.n)) out.push('Shadowless');
-      if (differentPrint(p.n, q.n)) out.push('Stempel/Prerelease/Sonderdruck');
+      if ((p.centerPrint && p.centerPrint !== centerPrint(q.n)) || differentPrint(p.n, q.n, !!p.centerPrint)) out.push('Stempel/Prerelease/Sonderdruck');
     } else if (p.game === 'topps') {
       // Codex-Test B-037 (16.12.): Das tatsächlich abweichende Merkmal benennen.
       const a = toppsParts(p), b = toppsParts(q);
@@ -1864,6 +1880,7 @@
   // laut PSA-Foto japanisch. Auch bei Ersatznoten gilt keine EN-Annahme für Slabs.
   const opSlab = p => p.game === 'onepiece' && !!p.grading;
   function soldFilter(p, match, opts) {
+    if (p.centerPrint === 'missing' || p.centerPrint === 'conflict') return () => false;
     // F-055 (Chrome, 18.12.) Auch „Customer Card“ kann eine Fan-Karte bezeichnen.
     if (p.fake || (p.multi && !p.multiWeak)) return () => false;
     const anyLang = !!(opts && opts.anyLang);
@@ -2012,7 +2029,8 @@
       if (p.game === 'pokemon' && !anyVariant && (!!q.firstEd !== !!p.firstEd || !!q.reverse !== !!p.reverse || (!(p.firstEd && q.firstEd) && SHADOWLESS_RE.test(q.n) !== SHADOWLESS_RE.test(p.n)))) return false; // 1st Edition Base Set ist immer Shadowless
       // gestempelt, Prerelease, Staff, Box-Topper/Jumbo, Fehldruck: eigene Karten mit eigenem Preis (iPhone 15.12.: Bisasam 133/132
       // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
-      if (p.game === 'pokemon' && !anyVariant && differentPrint(p.n, q.n)) return false;
+      if (p.game === 'pokemon' && !anyVariant && ((p.centerPrint && p.centerPrint !== centerPrint(q.n)) ||
+          differentPrint(p.n, q.n, !!p.centerPrint))) return false;
       if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
@@ -2361,6 +2379,13 @@
       }
       p.opNames = [...new Set(p.w.flatMap(t => t.split('.')))].filter(t => ctx.opDb.names && ctx.opDb.names.has(t));
     }
+    // F-072. Die Auswahl nur bei einem identifizierten Druckpaar anbieten.
+    if (p.game === 'pokemon' && (!p.lang || p.lang === 'en') && r.pokemon?.ok &&
+        r.pokemon.set.id === 'svp' && CENTER_SVP.has(+r.pokemon.card.localId)) {
+      p.centerPrint = centerPrint(p.n);
+      if (p.centerPrint === 'conflict') { r.kind = 'stampConflict'; return r; }
+      if (p.centerPrint === 'missing') { r.kind = 'stampMissing'; return r; }
+    }
     // eBay-Verkäufe: Slabs mit bekanntem Grader, Topps, und Pokémon ohne sicheren Katalog-Treffer
     const slabOk = r.kind !== 'graded' || (p.grading.firm && p.grading.grade);
     if (slabOk && (r.kind === 'graded' || p.game === 'topps' || (p.game === 'pokemon' && r.pokemon && !r.pokemon.ok && !/keine Kartennummer/.test(r.pokemon.reason || '')
@@ -2376,7 +2401,8 @@
       return r;
     }
     const stampV = p.game === 'pokemon' && r.kind === 'raw' && !p.firstEd && !SHADOWLESS_RE.test(p.n) &&
-      (pattern ? [null, pattern, pattern === 'Meisterball' ? 'master ball' : 'poke ball'] :
+      (p.centerPrint === 'center' ? [null, 'Pokémon Center', 'pokemon center'] :
+      pattern ? [null, pattern, pattern === 'Meisterball' ? 'master ball' : 'poke ball'] :
       fourthPrint(p.n) ? [null, '4. Druck', '4th print'] :
       eventStamp(p.n) || [[POKE_VARIANTS[0], 'Stamp', 'stamp'], [POKE_VARIANTS[1], 'Prerelease', 'prerelease'], [POKE_VARIANTS[2], 'Staff', 'staff']].find(([re]) => re.test(p.n)));
     if (p.game === 'pokemon' && r.kind === 'raw' && r.pokemon && r.pokemon.ok && (p.firstEd || SHADOWLESS_RE.test(p.n) || stampV)) {

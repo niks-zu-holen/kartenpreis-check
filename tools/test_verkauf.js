@@ -28,6 +28,14 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-072 (Chrome, 18.12.) Die Karte mit und ohne Center-Stempel trägt dieselbe Nummer.
+  ...['Snorlax SVP 051','Charmander SVP044','Magneton SVP 159','Eevee SVP173'].flatMap(name =>
+    ['', ' PSA 9'].flatMap(g => {
+      const t = 'Pokemon '+name+' EN'+g;
+      return [[t+' Pokemon Center Stamped','pokemon',[[t+' Pokémon Center Logo',true],[t+' PC Stamp',true],
+        [t+' Pokemon Center Exclusive',true],[t+' No Stamp',false],[t+' Stamped',false],[t,false],[t+' GameStop Stamped',false]]],
+        [t+' Unstamped','pokemon',[[t+' Ohne Stempel',true],[t+' No Stamp',true],[t+' Pokemon Center Stamped',false],[t,false]]]];
+    })),
   // F-070 (Chrome, 18.12.) Mehrere Parallelen mit Pluszeichen im selben Angebot.
   ...['Jamal Musiala','Lewis Hamilton','Aaron Judge'].map(name => {
     const t='2020-21 Topps Chrome '+name+' #81 Green /99';
@@ -1427,7 +1435,7 @@ const FAELLE = [
     ["Pokémon Snorlax SVP 051 PSA 10 Pokemon Center Promo",false],
     ["Pokémon Snorlax SVP 051 PSA 10 Pokemon-Center-Logo",false],
     ["Pokémon Snorlax SVP 051 PSA 10 Stamped",false],
-    ["Snorlax SVP 051 PSA10",true],
+    ["Snorlax SVP 051 PSA10",false], // F-072 Zwei unklare Etiketten belegen keinen Druck.
   ]],
   // B-011 (16.12.2026) Mit Bindestrich wird eine 1st Edition zum normalen RAW-Preis bewertet.
   ["Charizard 4/102 PSA 9", "pokemon", [
@@ -2239,6 +2247,17 @@ for (const [t,kind] of [
   const r = E.analyze('Pokemon '+t,{});
   if (r.kind === kind) ok++;
   else {bad++; console.log('FALSCH F-071',t,r.kind);}
+}
+for (const t of ['Snorlax Svp 051 Psa 9','Pokemon Charmander SVP044','Magneton SVP 159 PSA 10','Eevee SVP 173','Pokemon Pikachu SVP EN 027 PSA 9']) {
+  const r = E.analyze(t,{pokemonDb:db});
+  if (r.kind === 'stampMissing' && !r.queries && !r.ersatzQuery && !E.soldFilter(r.p,r.pokemon)(t)) ok++;
+  else {bad++; console.log('FALSCH F-072',t,r.kind);}
+}
+for (const t of ['Pokemon Eevee 133/165 PSA 10','Pokemon Charmander SVP 044 German PSA 9',
+  'Pokemon Magneton SVP159 Pokemon Center Stamped PSA 10','Pokemon Snorlax SVP051 Unstamped PSA 9']) {
+  const r = E.analyze(t,{pokemonDb:db});
+  if (r.kind === 'graded' && r.queries?.length) ok++;
+  else {bad++; console.log('FALSCH F-072 eindeutig',t,r.kind);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;

@@ -518,7 +518,7 @@
       if (rec && rec.v && Date.now() - rec.t < SOLD_TTL) {
         const ph = [];
         // F-059. Frühere manuelle Übernahmen bei One-Piece-Slabs erneut prüfen.
-        const forced = rec.v.forced && !r.p.manualPrint && !E.opSlab(r.p);
+        const forced = rec.v.forced && !r.p.manualPrint && !r.p.centerPrint && !E.opSlab(r.p);
         for (const it of rec.v.items) if (forced || filter(it.title)) add(ph, { ...it });
         if (!forced) markOther(ph);
         p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced, none: !!rec.v.none };
@@ -735,7 +735,7 @@
     if (!r || !r.queries || !r.queries.length) return null;
     const ok = rec => rec && rec.v && Date.now() - rec.t < SOLD_TTL;
     // gespeicherte Karte muss zum Angebot passen (sonst gälte „[Mirror Holo]“ auch für die normale Karte mit derselben Suche)
-    const strict = E.opSlab(r.p);
+    const strict = E.opSlab(r.p) || !!r.p.centerPrint;
     const fits = v => (!strict && !r.p.manualPrint && (v.forced || !v.check)) || (!!v.check && E.soldFilter({ ...r.p, grading: null }, r.pokemon || null)(v.check));
     const rec = await shared.get(manKey(r.queries[0]));
     let m = ok(rec) && fits(rec.v) ? { ...rec.v, at: rec.t } : null;
@@ -1151,14 +1151,21 @@
     run(L);
   }
   async function pickOffer(L, ui, r, pokemonDb) {
-    const m = r.onepiece, edition = r.kind === 'editionMissing', number = !edition && r.p.game === 'pokemon';
-    const options = edition ? [
+    const m = r.onepiece, edition = r.kind === 'editionMissing', stamp = r.kind === 'stampMissing';
+    const number = !edition && !stamp && r.p.game === 'pokemon';
+    // F-072 (Chrome, 18.12.) Gleiches SVP-Motiv, nur auf dem Foto sichtbarer Stempel.
+    const options = stamp ? [
+      { key: 'center', text: 'Pokémon Center', tag: 'Pokemon Center Stamped', hint: 'Schriftzug auf der Karte oder „Pokémon Center“ auf dem Label' },
+      ...(/\b(?:stamp(?:ed)?|stempel|gestempelt)\b/.test(r.p.n) ? [] :
+        [{ key: 'plain', text: 'Ohne Stempel', tag: 'Unstamped', hint: 'Karte ohne zusätzlichen Aufdruck' }]),
+    ] : edition ? [
       { key: 'first', text: '1st Edition', tag: '1st Edition', hint: 'Erstauflage ausdrücklich gekennzeichnet' },
       { key: 'unlimited', text: 'Unlimited', tag: 'Unlimited', hint: 'Nur bei bestätigter Folgeauflage' },
     ] : number ? E.pokemonChoices(r, pokemonDb) : E.opChoices(r);
     if (!options.length) return null;
     const id = L.itemId, key = /^\d{9,}$/.test(id) && 'pick:' + id;
-    const scope = edition ? 'edition' : number ? ['number', options[0].setId, ...options.map(o => o.key)] : m.versions.map(v => v.id);
+    const scope = stamp ? ['stamp', r.pokemon.tcgdexId, ...options.map(o => o.key)] :
+      edition ? 'edition' : number ? ['number', options[0].setId, ...options.map(o => o.key)] : m.versions.map(v => v.id);
     const signature = JSON.stringify([E.norm(L.baseTitle || L.title), r.p.lang || 'en', scope]);
     const rec = (key && await shared.get(key).catch(() => null)) || L.localPick;
     L.pickTime = rec?.t || 0;
@@ -1177,6 +1184,11 @@
       return selected;
     }
     const label = r.p.grading ? slabLabel(r.p) + ' · ' : '';
+    if (stamp) {
+      choosePrint(L, ui, label + 'Stempel', r.pokemon.card.name + ' · SVP ' + r.pokemon.card.localId +
+        ' · Bei einem anderen oder unleserlichen Aufdruck bitte offenlassen.', options, commit);
+      return false;
+    }
     if (number) {
       choosePrint(L, ui, label + 'Kartennummer', 'Pokémon · ' + r.pokemon.setHint.sets[0] + ' · Nummer am unteren Kartenrand prüfen',
         options, commit);
@@ -1352,6 +1364,8 @@
       h('div', null, 'Bitte prüfe auf den Fotos, ob die Unterschrift gedruckt oder handschriftlich ist und von wem sie stammt. Der Preis der normalen Karte ist dafür kein sicherer Vergleich.'), footer()]);
     if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
       h('div', null, 'Bitte Auflage in Titel, Artikelmerkmalen und auf dem Kartenfoto vergleichen.'), footer()]);
+    if (r.kind === 'stampMissing' || r.kind === 'stampConflict') return ui.set('wait', 'Stempel unklar · kein Kaufwert', [
+      h('div', null, 'Bitte prüfe auf dem Foto, ob die Karte einen Pokémon-Center-Aufdruck oder einen anderen Stempel trägt.'), footer()]);
     if (r.kind === 'editionMissing') return ui.set('wait', 'Auflage offen · kein Kaufwert', [
       h('div', null, 'Bitte auf der Artikelseite die Auflage und das Grading-Etikett prüfen.'), footer()]);
     if (r.kind === 'ambiguousPlayer') return ui.set('wait', 'Spielername unklar · kein Kaufwert', [
