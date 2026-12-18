@@ -2337,7 +2337,7 @@
     const pattern = p.game === 'pokemon' && !p.ballTrainer && ballPrint(p.n);
     if (pattern === 'unklar') {
       r.queries = null;
-      r.pokemon = { ok: false, conflict: true, reason: 'Widersprüchliche Ballmuster im Titel' };
+      r.pokemon = { ok: false, conflict: true, ballConflict: true, reason: 'Widersprüchliche Ballmuster im Titel' };
       return r;
     }
     const stampV = p.game === 'pokemon' && r.kind === 'raw' && !p.firstEd && !SHADOWLESS_RE.test(p.n) &&

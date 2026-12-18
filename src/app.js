@@ -1337,6 +1337,9 @@
 
     // Codex-Test B-052 (16.12.): Bei widersprüchlicher Sprache keinen Preis empfehlen.
     // Codex-Test B-056 (16.12., Nutzerentscheidung): Bei mehrdeutigem Namen keinen Kaufwert anzeigen.
+    // F-067 (Chrome, 18.12.) Nummer und Set können bei zwei Ballmustern stimmen.
+    if (r.pokemon?.ballConflict) return ui.set('wait', 'Ballmuster unklar · kein Kaufwert', [
+      h('div', null, 'Der Titel nennt Pokéball und Meisterball. Prüfe auf dem Foto, ob die Bälle ein M tragen, und welche Karte angeboten wird.'), footer()]);
     // Codex-Test B-014 (16.12.): Set oder Nenner widerspricht der vorgeschlagenen Karte.
     if (r.pokemon && r.pokemon.conflict) return ui.set('wait', 'Set oder Kartennummer widersprüchlich', [
       h('div', null, 'Bitte Setkürzel und Nummer auf der Karte prüfen. Kein sicherer Kaufwert.'), footer()]);
