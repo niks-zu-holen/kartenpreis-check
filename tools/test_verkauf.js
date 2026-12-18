@@ -2171,6 +2171,17 @@ for (const [t,player,num] of [
   if (x.player.toLowerCase() === player.toLowerCase() && (x.number || x.soft) === num) ok++;
   else {bad++; console.log('FALSCH F-065',t,x.player,x.number || x.soft);}
 }
+// F-066 (Chrome, 18.12.) Die Reihenfolge der Preise identifiziert keinen Promo-Druck.
+for (const t of ['P-017 Promo Alt Art Japanese','OP07-047 Promo Alt Art EN','P-038 Promo EN','OP07-047 Promotional English']) {
+  const r = E.analyze('One Piece Trafalgar Law '+t,{opDb});
+  if (r.onepiece?.rangeOnly && !r.onepiece.chosen && !E.opChoices(r).length) ok++;
+  else {bad++; console.log('FALSCH F-066',t,r.onepiece?.chosen?.label);}
+}
+for (const t of ['OP01-047 Romance Dawn Alt Art EN','OP07-047 Alt Art EN']) {
+  const r = E.analyze('One Piece Trafalgar Law '+t,{opDb});
+  if (r.onepiece?.chosen?.label.includes('Parallel')) ok++;
+  else {bad++; console.log('FALSCH F-066 regulär',t);}
+}
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
 else {bad++; console.log('FALSCH F-057',chicago.queries);}

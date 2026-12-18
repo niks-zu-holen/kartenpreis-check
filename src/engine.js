@@ -1101,6 +1101,13 @@
       else if (pool.length > 1) { rangeOnly = range(pool); rangeLabel = lab; }
     }
     if (foreignPrint && !chosen && !rangeOnly) return { ok: false, reason: 'Abweichendes Druckset, kein sicherer Preis für den Nachdruck' };
+    // F-066 (Chrome, 18.12.) Ein allgemeiner Promo-Hinweis belegt bei mehreren
+    // Drucken weder den günstigsten noch den zweitgünstigsten Katalogeintrag.
+    if (!p.grading && !prbTag && !chosen && !rangeOnly && /\bpromo(?:tional|karte|card)?\b/.test(p.n) &&
+        (others.length || inHome.length > 1 || pre === 'P' && all.length > 1)) {
+      rangeOnly = range(all);
+      rangeLabel = 'Promo unklar · alle Drucke';
+    }
     if (!chosen && !rangeOnly && inHome.length) {
       if (v.manga) {
         const special = inHome.slice(2);
