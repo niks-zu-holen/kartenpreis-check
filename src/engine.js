@@ -348,7 +348,8 @@
     // F-035 (Chrome, 17.12.): Das Graderetikett „OP09 KO“ und die eBay-Merkmale nennen Koreanisch.
     // KO allein kann auch ein Spieleffekt sein. Nur direkt nach dem Set- oder Kartencode lesen.
     const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ')
-      : game === 'onepiece' ? n.replace(/\b((?:op|prb|st|eb)[- ]?\d{2}(?:-\d{3})?)\s+ko\b(?![- ](?:effect|effects|effekt|effekte)\b)/g, '$1 korean') : n;
+      : game === 'onepiece' ? n.replace(/\b((?:op|prb|st|eb)[- ]?\d{2}(?:-\d{3})?)\s+ko\b(?![- ](?:effect|effects|effekt|effekte)\b)/g, '$1 korean')
+        .replace(/\b(?:from|aus|made in|versand aus)\s+(?:japan|jp|jpn)\b/g, ' ') : n;
     const p = {
       title, n, w, game, langConflict: languageConflict(String(title), langText),
       lang: detectLang(langText) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
@@ -1785,6 +1786,9 @@
     const poke = /\b(?:poke|monster)[ -]*ball\b/.test(n);
     return master && poke ? 'unklar' : master ? 'Meisterball' : poke ? 'Pokéball' : '';
   }
+  // F-059 (Nutzer, 18.12.) Beim Luffy OP13-118 war ein Verkauf ohne Sprachangabe
+  // laut PSA-Foto japanisch. Auch bei Ersatznoten gilt keine EN-Annahme für Slabs.
+  const opSlab = p => p.game === 'onepiece' && !!p.grading;
   function soldFilter(p, match, opts) {
     // F-055 (Chrome, 18.12.) Auch „Customer Card“ kann eine Fan-Karte bezeichnen.
     if (p.fake) return () => false;
@@ -1846,6 +1850,7 @@
       if (physicalDefect(p.n) || physicalDefect(q.n)) return false;
       if (p.game === 'pokemon' && (hasSignature(p.n) || (!anyVariant && hasSignature(q.n)))) return false;
       if (q.langConflict || p.langConflict) return false;
+      if (opSlab(p) && (!p.lang || p.lang !== q.lang)) return false;
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
       if (p.game === 'pokemon' && !anyVariant && fourthPrint(p.n) !== fourthPrint(q.n)) return false;
@@ -2182,7 +2187,10 @@
           (o.firstEd && /\b(?:unlimited|unlimitiert\w*)\b/.test(p.n));
         if (o.firstEd === true) p.firstEd = true;
       }
-      if (o.lang) { p.lang = o.lang; p.langConflict = false; }
+      if (opSlab(p)) {
+        if (o.langConflict || (o.lang && p.lang && o.lang !== p.lang)) p.langConflict = true;
+        if (!p.lang && o.lang) p.lang = o.lang;
+      } else if (o.lang) { p.lang = o.lang; p.langConflict = false; }
     }
     const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
     if (p.sealed) { r.kind = 'sealed'; return r; }
@@ -2195,6 +2203,7 @@
     if (p.game === 'topps' && toppsParts(p).ambiguous) { r.kind = 'ambiguousPlayer'; return r; }
     if (p.editionConflict) { r.kind = 'editionConflict'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }
+    if (opSlab(p) && !p.lang) { r.kind = 'languageMissing'; return r; }
     r.kind = p.grading ? 'graded' : 'raw';
     if (p.game === 'pokemon' && ctx.pokemonDb) {
       p.species = speciesOf(title, ctx.pokemonDb);
@@ -2341,7 +2350,7 @@
   }
 
   return {
-    parseOcr, ocrQuery,
+    parseOcr, ocrQuery, opSlab, languageConflict, detectLang,
     norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, pokemonChoices, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
     addSale, soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,

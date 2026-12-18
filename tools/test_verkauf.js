@@ -17,7 +17,28 @@ const opDb = fs.existsSync(path.join(CACHE, 'op_products.json')) && fs.existsSyn
 function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
+// F-059. Die alten Variantenpaare gingen bei fehlender Sprache von EN aus.
+// Originale ohne Nachweis müssen jetzt scheitern. Dieselben Paare mit explizitem
+// EN prüfen weiterhin Druck, Nummer und Note, unabhängig vom Sprachfilter.
+function mitSprachbeleg([a,game,vs]) {
+  if (game !== 'onepiece' || !/\b(?:psa|bgs|cgc|tag|sgc)\s*\d/i.test(a)) return [[a,game,vs]];
+  const en = s => /\b(?:en|eng|english|englisch|jp|jap|jpn|japan\w*|ko|kr|korean\w*|cn|chinese|de|deutsch|german|fr|french|it|ita|es|spanish)\b/i.test(s) ? s : s+' EN';
+  const original = vs.filter(([v]) => en(a)!==a || en(v)!==v);
+  if (!original.length) return [[a,game,vs]];
+  return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
+}
 const FAELLE = [
+  // F-059 (Chrome, 18.12.) Die Sprache des japanischen Verkaufs fehlte im Titel.
+  ['PSA One Piece EN Monkey D. Luffy OP13-118 Manga Alt Art PSA 10 2025','onepiece',[
+    ['2025 One Piece Monkey D. Luffy Manga Art SSP #OP13-118 PSA 10 GEM MINT',false],
+    ['2025 One Piece Monkey D. Luffy Manga Art SSP #OP13-118 PSA 10 GEM MINT English',true],
+    ['2025 One Piece Monkey D. Luffy Manga Art SSP #OP13-118 PSA 10 GEM MINT Japanese',false],
+    ['One Piece Luffy Manga OP13-118 PSA 10 English from Japan',true],
+  ]],
+  ['One Piece Luffy Manga OP13-118 PSA 10 Japanese','onepiece',[
+    ['One Piece Luffy Manga OP13-118 PSA 10 from Japan',false],
+    ['One Piece Luffy Manga OP13-118 PSA 10 Japanese from JP',true],
+  ]],
   // F-058 (Chrome, 18.12.) Der erste Grader steht ohne Note am Titelanfang.
   ...[['One Piece TCG EN Monkey D. Luffy OP13-118 Manga Alt Art','onepiece','PSA','10'],
       ['Pokémon Pikachu 025/165 English','pokemon','BGS','9.5'],
@@ -52,6 +73,7 @@ const FAELLE = [
     ...['Customer Card','Customer-Karte','Custom Cards','Customkarten'].map(s => [t+' '+s,false]),
     [t,true],
   ]]),
+  ...[
   // F-053 (Gegenproben zum Glurak-Slab, 18.12.) Die zweite Note kann das Autogramm bewerten.
   ...[['Pokémon Glurak ex 199/165 Deutsch BGS 8.5','pokemon'],
       ['Pokémon Pikachu 025/165 English','pokemon'],
@@ -1343,7 +1365,8 @@ const FAELLE = [
     ["2026 Charlotte Katakuri OP11-067 Alt Art PSA10 The Time of Battle",false],
     ["2026 Charlotte Katakuri OP11-067 Alt Art PSA10 OP16 EN",false],
     ["2027 Charlotte Katakuri OP11-067 Alt Art PSA10",false],
-    ["2026 Charlotte Katakuri OP11-067 Alternate Art PSA 10",true],
+    ["2026 Charlotte Katakuri OP11-067 Alternate Art PSA 10",false], // F-041: 2025 und 2026 bei gleicher Sprache trennen
+    ["2025 Charlotte Katakuri OP11-067 Alternate Art PSA 10",true],
     ["2025 Charlotte Katakuri OP11-067 AA PSA 10",true],
   ]],
   // B-012 (16.12.2026) Die Pokémon-Center-Promo ohne das Wort Stamp erhält den normalen Wert.
@@ -1597,7 +1620,7 @@ const FAELLE = [
     ['Monkey D Luffy OP01-024 PRB-02 Japanese PSA 10', false],
   ]],
   // iPhone 15.12.: Ace OP13-119 „Super Alternate Art“ bekam Wanted-Poster- und Alt-Art-Verkäufe (130–394 €)
-  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'onepiece', [
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'onepiece', [
     ['One Piece CCG OP13 Portgas.D.Ace Wanted Alt Art OP13-119 PSA 10', false],
     ['PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', false],
     ['PORTGAS D. ACE ONE PIECE CARRYING ON HIS WILL OP13-119 ALT ART FOIL PSA 10', false],
@@ -1774,7 +1797,8 @@ const FAELLE = [
   // One Piece mit getrenntem Code (14.12.): „#109 | OP07“ = OP07-109
   ['Monkey D. Luffy #109 | OP07 | Psa 9 | Englisch', null, [
     ['Monkey D. Luffy OP07-109 Leader English PSA 9', true],
-    ['One Piece Luffy OP07-109 PSA 9', true],
+    ['One Piece Luffy OP07-109 PSA 9', false],
+    ['One Piece Luffy OP07-109 English PSA 9', true],
     ['Monkey D. Luffy OP07-109 PSA 10', false],
     ['Monkey D. Luffy OP05-119 PSA 9', false],
   ]],
@@ -1952,6 +1976,7 @@ const FAELLE = [
     ['2026 One Piece Ms. All Sunday OP06-064 SP PSA 10', false],
     ['One Piece Ms. All Sunday OP14-084 SP PSA 10', false],
   ]],
+  ].flatMap(mitSprachbeleg),
 ];
 
 // Ersatzwert (14.12.): ohne Verkäufe mit dieser Note zählen Verkäufe derselben Karte vom selben Grader mit anderer Note
@@ -2046,6 +2071,24 @@ for (const [title, expected] of [
   const g = E.analyze(title,{opDb,pokemonDb:db}).p.grading;
   if ((g?.grade ?? null) === expected && (!expected || g.firm === 'PSA')) ok++;
   else {bad++; console.log('FALSCH F-058', title, g);}
+}
+// F-059. Auch gespeicherte Vergleiche, Hinweise und Ersatznoten brauchen eine klare Sprache.
+{
+  const t = 'One Piece Zoro OP06-118 Manga PSA 10';
+  for (const [suffix,override,kind] of [
+    ['',{},'languageMissing'],[' EN JP',{lang:'en'},'languageConflict'],[' JP',{lang:'en'},'languageConflict'],
+    [' EN',{langConflict:true},'languageConflict'],['',{lang:'en'},'graded'],[' EN',{},'graded'],
+  ]) {
+    const r = E.analyze(t+suffix,{opDb,override});
+    const clear = kind === 'graded';
+    const pass = r.kind === kind && (clear ? r.queries?.length : !r.queries && !E.opChoices(r).length);
+    if (pass) ok++; else {bad++; console.log('FALSCH F-059',suffix,override,r.kind);}
+    for (const opt of [{},{anyGrade:true},{anyLang:true},{anyVariant:true}]) {
+      const f = E.soldFilter(r.p,null,opt);
+      if (!!f(t+' English') === clear && !f(t) && !f(t+' JP') && !f(t+' EN JP')) ok++;
+      else {bad++; console.log('FALSCH F-059',suffix,override,opt);}
+    }
+  }
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
@@ -2163,7 +2206,7 @@ for (const s of ['Pokémon Glurak ex 199/165 Deutsch BGS 8.5 Auto 10','Pokémon 
 }
 // F-028 (eBay-Titel und Gegenproben, 17.12.2026) Bei möglicher Note und zweiter Notenangabe den RAW-Vergleich aussetzen
 {
-  for(const name of ['Pokemon Pikachu 025/165','One Piece Nami OP01-016','Topps Chrome Lionel Messi #7']) {
+  for(const name of ['Pokemon Pikachu 025/165','One Piece Nami OP01-016 EN','Topps Chrome Lionel Messi #7']) {
     const title=name+' PSA 10 Kandidat BGS 9.5',ctx={pokemonDb: db, opDb},r=E.analyze(title,ctx);
     if(r.kind==='graded' && !r.queries && r.p.grading.unsure && !r.p.grading.grade &&
       E.analyze(name+' PSA 10 Kandidat',ctx).kind==='raw' &&
@@ -2202,7 +2245,7 @@ for (const s of ['Pokémon Glurak ex 199/165 Deutsch BGS 8.5 Auto 10','Pokémon 
 }
 // F-021 (eBay-Titel und Gegenproben, 17.12.2026) Bei widersprüchlichen Slab-Noten erst die Artikelmerkmale abwarten
 {
-  for(const name of ['Kobalium ex 103/086 Full Art Wachsendes Chaos','One Piece Nami OP01-016','Topps Chrome Lionel Messi #7']) {
+  for(const name of ['Kobalium ex 103/086 Full Art Wachsendes Chaos','One Piece Nami OP01-016 EN','Topps Chrome Lionel Messi #7']) {
     const title = name+' AOG no PSA 10 BGS CGC 9.5';
     const ctx = {pokemonDb: db, opDb};
     const unclear = E.analyze(title,ctx), clear = E.analyze(title,{...ctx,override:{grading:{firm:'AOG',grade:9.5}}});
@@ -2252,7 +2295,7 @@ for (const s of ['Pokémon Glurak ex 199/165 Deutsch BGS 8.5 Auto 10','Pokémon 
   const item = E.analyze(title, {...ctx, override:{grading:{firm:'PGS',grade:9}}});
   const checks = [item.p.grading?.firm === 'PGS' && item.queries?.length,
     E.analyze(title,{...ctx,override:{ungraded:true}}).kind === 'raw',
-    ...[[title,9],['One Piece Nami OP01-016 Grade: 9,5',9.5],['Topps Chrome Lionel Messi #7 Grade 10',10]].map(([t,g])=>{
+    ...[[title,9],['One Piece Nami OP01-016 EN Grade: 9,5',9.5],['Topps Chrome Lionel Messi #7 Grade 10',10]].map(([t,g])=>{
       const r=E.analyze(t,ctx);
       return r.kind === 'graded' && !r.p.grading.firm && r.p.grading.grade === g && !r.queries && !r.rawSpecial;
     }),
@@ -2471,10 +2514,10 @@ for (const [angebot, verkauf, soll] of [
   // B-037 (16.12.2026) Abweichendes Topps-Merkmal als Grund benennen
   ...[['Auto','Autogramm'], ['Patch','Patch/Relic'], ['Image Variation','Variation'], ['Gold','andere Parallele/Auflage']]
     .map(([text, grund]) => ['Topps Chrome Jude Bellingham #22 PSA 10', 'Topps Chrome Jude Bellingham #22 PSA 10 ' + text, grund]),
-  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10', 'Wanted Poster'],
-  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', 'Alt Art'],
-  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 9', null], // andere Note: kein Versionsfall
-  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10', 'Monkey D Luffy OP13-118 PSA 10', null], // andere Karte
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', '2025 One Piece Portgas D Ace Wanted Alt Art Errata #OP13-119 PSA 10 EN', 'Wanted Poster'],
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'PSA 10 One Piece Card Game EN Portgas D. Ace Alt Art OP13 #119 2025', 'Alt Art'],
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'Portgas.D.Ace (119) (Super Alternate Art) OP13-119 PSA 9', null], // andere Note: kein Versionsfall
+  ['Portgas.D.Ace (119) (Super Alternate Art) OP13-119 Carrying on HisWillFoil PSA10 EN', 'Monkey D Luffy OP13-118 PSA 10', null], // andere Karte
   ['Romance Dawn OP01-024 PSA 10 Gem Mint Japanese', 'PSA 10 Monkey D Luffy OP01-024 One Piece Card The Best Japanese PRB01', 'PRB-01-Nachdruck'],
   ['Glurak 4/102 Base Set Holo PSA 9', '1999 Pokemon Base Set 1st Edition Holo Charizard #4 PSA 9', '1. Edition'],
 ]) {

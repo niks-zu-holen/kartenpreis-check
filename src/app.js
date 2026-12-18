@@ -512,9 +512,11 @@
       const rec = await shared.get(p130Key(r.queries[0])).catch(() => null);
       if (rec && rec.v && Date.now() - rec.t < SOLD_TTL) {
         const ph = [];
-        for (const it of rec.v.items) if ((rec.v.forced && !r.p.manualPrint) || filter(it.title)) add(ph, { ...it });
-        if (!rec.v.forced) markOther(ph);
-        p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced: rec.v.forced, none: !!rec.v.none };
+        // F-059. Frühere manuelle Übernahmen bei One-Piece-Slabs erneut prüfen.
+        const forced = rec.v.forced && !r.p.manualPrint && !E.opSlab(r.p);
+        for (const it of rec.v.items) if (forced || filter(it.title)) add(ph, { ...it });
+        if (!forced) markOther(ph);
+        p130 = { ...stats(ph), at: rec.t, fx: rec.v.fx, usd: rec.v.usd, words: rec.v.words, read: rec.v.read, forced, none: !!rec.v.none };
       }
     }
     // Verkäufe anderer Versionen derselben Karte (D, Nutzer 15.12.: „5 Verkäufe anderer Versionen nicht gezählt“): Anzahl je
@@ -728,7 +730,8 @@
     if (!r || !r.queries || !r.queries.length) return null;
     const ok = rec => rec && rec.v && Date.now() - rec.t < SOLD_TTL;
     // gespeicherte Karte muss zum Angebot passen (sonst gälte „[Mirror Holo]“ auch für die normale Karte mit derselben Suche)
-    const fits = v => (!r.p.manualPrint && (v.forced || !v.check)) || (!!v.check && E.soldFilter({ ...r.p, grading: null }, r.pokemon || null)(v.check));
+    const strict = E.opSlab(r.p);
+    const fits = v => (!strict && !r.p.manualPrint && (v.forced || !v.check)) || (!!v.check && E.soldFilter({ ...r.p, grading: null }, r.pokemon || null)(v.check));
     const rec = await shared.get(manKey(r.queries[0]));
     let m = ok(rec) && fits(rec.v) ? { ...rec.v, at: rec.t } : null;
     if (!m) { // Kartenseite schon für eine andere Note übernommen: alle Noten dieser Karte sind gespeichert
@@ -745,6 +748,10 @@
     }
     // Einzelverkäufe dort (Nutzer 15.12.: „die letzten 3 bis 5 Verkäufe mit Datum“): gleiche Prüfung wie eBay.de-Verkäufe,
     // Wert = Durchschnitt der neuesten passenden (ohne Ausreißer); passt keiner, gibt es keinen Vergleichswert
+    if (m && strict) {
+      if (!m.none && (!m.sales?.length || !m.rate)) return null;
+      m.forced = false;
+    }
     if (m && !m.none && m.sales && m.sales.length && m.rate) {
       const filter = m.forced ? () => true : E.soldFilter(r.p, r.pokemon);
       const items = m.sales.map(x => ({ title: x.t, price: Math.round(x.usd / m.rate * 100) / 100, date: isoDe(x.d), url: x.u || null, orig: usdT(x.usd) }));
@@ -893,6 +900,12 @@
         });
       } catch (e) { /* ohne Verlauf */ }
       const nSales = (sales[want.col] || []).length;
+      if (E.opSlab(r.p)) {
+        const saleFits = E.soldFilter(r.p, r.pokemon);
+        if (!fits(check) || !(sales[want.col] || []).some(x => saleFits(x.t))) {
+          return say(head, 'Kein belegter Einzelverkauf mit passender Karte, Note und Sprache. Bitte eine andere Ausgabe prüfen.', backBtn);
+        }
+      }
       // ganze Karte merken (alle Noten): andere Noten derselben Karte brauchen keinen neuen Abruf
       const fx0 = await fxRates().catch(() => null);
       const saveCard = forced => shared.set(cardKeyOf(job.q), { t: Date.now(), v: { src: PRICE_SITE, url: location.origin + location.pathname, product, check, forced: !!forced,
@@ -1069,6 +1082,10 @@
       lastSig = sig;
       const items = toItems(c), n = items.filter(it => fits(it.title)).length;
       if (n) return save(items, n, false);
+      if (E.opSlab(r.p)) {
+        say(head, 'Kein Verkauf mit passender Karte, Note und eindeutiger Sprache. Bitte die Suche anpassen.', noneBtn(items.length), ' ', backBtn);
+        continue;
+      }
       const force = h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); save(items, 0, true); } } }, `Trotzdem alle ${items.length} übernehmen`);
       say(head, h('div', { class: 'kpc-warn' }, `${items.length} Verkäufe gelesen, aber keiner passt genau zum Angebot (gleiche Karte und Note). Suche oben anpassen – das Skript liest die neue Liste von selbst – oder alle übernehmen, wenn die Liste sicher stimmt.`), force, ' ', noneBtn(items.length), ' ', backBtn);
     }
@@ -1254,8 +1271,8 @@
       // Codex-Test B-055 (16.12.): Bei der Sprache die Grundlage des Vergleichs nennen.
       p.langFromSet ? h('div', { class: 'kpc-note' }, 'Japanisch aufgrund der Set- oder Editionsangabe angenommen. Bitte die Kartensprache prüfen.')
         : p.lang && !p.langConflict ? h('div', { class: 'kpc-note' }, 'Kartensprache ' + p.lang.toUpperCase() +
-          (L.override && L.override.lang ? ' laut Artikelmerkmalen.' : ' laut Titel.'))
-        : !p.lang && (p.game === 'onepiece' || (p.game === 'pokemon' && p.grading))
+          (ctx.override?.lang ? ' laut Artikelmerkmalen.' : ' laut Titel.'))
+        : !p.lang && ((p.game === 'onepiece' && !p.grading) || (p.game === 'pokemon' && p.grading))
           ? h('div', { class: 'kpc-note' }, 'Keine Sprachangabe. Für den Vergleich wird Englisch angenommen.') : null];
     const buy = value => {
       if (!value) return null;
@@ -1331,6 +1348,9 @@
       h('div', null, 'Bitte auf der Artikelseite die Auflage und das Grading-Etikett prüfen.'), footer()]);
     if (r.kind === 'ambiguousPlayer') return ui.set('wait', 'Spielername unklar · kein Kaufwert', [
       h('div', { class: 'kpc-note' }, 'Der mögliche Nachname kann auch eine Farbe oder ein Vereinsname sein. Bitte den vollständigen Namen und die Variante prüfen.'), footer()]);
+    if (r.kind === 'languageMissing') return ui.set('wait', 'Kartensprache fehlt · kein Kaufwert', [
+      h('div', null, 'Bei One-Piece-Slabs müssen Angebot und Verkauf dieselbe Sprache eindeutig nennen. ' +
+        (L.mode === 'list' ? 'Öffne den Artikel, um die Sprachangabe in den Merkmalen zu prüfen.' : 'In Titel und Artikelmerkmalen fehlt die Sprachangabe.')), footer()]);
     if (r.kind === 'languageConflict') return ui.set('wait', 'Kartensprache widersprüchlich · kein sicherer Vergleich', footer());
     if (r.kind === 'fake') // Proxy, Replik, Metallkarte: kein Original (Chrome-Test 14.12.: „Enel … PROXY“ bekam Grün)
       return ui.set('wait', 'Mögliche Nachbildung · kein Originalwert', [h('div', null, 'Der Titel enthält einen Hinweis auf eine Nachbildung oder Fan-Karte. Ohne sicheren Nachweis eines Originals entfällt der Vergleich.'), footer()]);
@@ -2051,7 +2071,12 @@
     const game = find(/^(spiel|game)$/i);
     if (game) { if (/pok/i.test(game)) hint.game = 'pokemon'; else if (/one piece/i.test(game)) hint.game = 'onepiece'; }
     const lang = find(/^(sprache|language)$/i);
-    if (lang) { const n = E.norm(lang); override.lang = /japan/.test(n) ? 'ja' : /deutsch|german/.test(n) ? 'de' : /engl/.test(n) ? 'en' : /chin/.test(n) ? 'zh' : /korea/.test(n) ? 'ko' : undefined; if (!override.lang) delete override.lang; }
+    if (lang) {
+      const n = E.norm(lang);
+      override.langConflict = E.languageConflict(lang, n);
+      override.lang = E.detectLang(n) || ({de:'de', es:'es', it:'it', ko:'ko', ja:'ja', zh:'zh'})[n];
+      if (!override.lang) delete override.lang;
+    }
     // F-006: Auflage nur als eigenen Eintrag lesen. „Keine 1st Edition“ ist kein Beleg.
     const features = find(/^(besonderheiten|features)$/i);
     if (features) {
@@ -2143,7 +2168,11 @@
     if (seller && sc) { const nm = sc.querySelector('.x-sellercard-atf__info__about-seller a, a span, a'); seller.name = nm ? nm.textContent.trim().slice(0, 40) : null; }
     const sp = specificsHints(readSpecifics());
     const { cardName, edition } = sp.override;
-    const identity = (cardName || edition) && E.parse(title, sp.hint).game === 'pokemon' ? { cardName, edition } : null;
+    const printed = E.parse(title, sp.hint);
+    const opSlab = printed.game === 'onepiece' && !sp.override.ungraded && (sp.override.grading || printed.grading);
+    const identity = opSlab && (sp.override.lang || sp.override.langConflict)
+      ? { lang: sp.override.lang, langConflict: sp.override.langConflict }
+      : (cardName || edition) && printed.game === 'pokemon' ? { cardName, edition } : null;
     if (idM && (shipStore || importText || sp.override.grading || sp.override.ungraded || identity)) {
       const grade = sp.override.grading || null;
       const ungraded = !grade && sp.override.ungraded === true;
