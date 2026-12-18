@@ -12,9 +12,9 @@ bringt sie auf den neuesten Stand.
 | Veröffentlichte Version | [1.4.45](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/e380e774c960dace9e3bb3b4d96b16c0506f38be/kartenpreis.user.js) (e380e77), beide Downloads über main und Commit-Adresse geprüft |
 | Letzter Commit | Programmstand e380e77, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
 | Tests | 1.935/1.935 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel unverändert, zehn gezielte lokale Browserprüfungen |
-| Läuft gerade / halb fertig | 85 von 180 Angeboten gesichtet, davon 30 Pokémon, 24 One Piece und 31 Topps. Preise teilweise geprüft. |
+| Läuft gerade / halb fertig | 88 von 180 Angeboten gesichtet, davon 33 Pokémon, 24 One Piece und 31 Topps. Preise teilweise geprüft. |
 | Offene Befunde | F-001 bis F-052 und B-001 bis B-057 im Code behoben. Bild- und Jahresabweichungen teils ungeklärt. |
-| Nächster Schritt | Nummernauswahl in der Glurak-Suche prüfen, weitere Motive von One Piece und Topps. |
+| Nächster Schritt | Verkaufswert des Glurak 199/165 BGS 8,5 prüfen, danach Nummernauswahl und weitere Motive von One Piece und Topps. |
 
 ## Regeln für beide
 
@@ -112,7 +112,7 @@ Jeder Eintrag in diesem Format:
 
 ### 2026-12-18 · Codex · Übergabe an Claude · F-044 bis F-052
 
-**Stand** · Die Bildauswahl für alle drei Marken ist veröffentlicht. Beide Downloads der Version 1.4.45 wurden auch über main bytegenau bestätigt. Der Chrome-Test steht bei 85 verschiedenen Angeboten. Die geöffnete Suche nach Glurak-ex aus Pokémon 151 ist noch nicht mit Bildern geprüft und deshalb nicht mitgezählt. Nach der Unterbrechung dort fortsetzen. Noch 17 RAW und 13 Slabs bei Pokémon, 17 RAW und 19 Slabs bei One Piece, 22 RAW und sieben Slabs bei Topps. Das lokale Prüfprotokoll enthält die Belege. Neue Katalogprüfung mit `node tools/test_kartennummern.js`.
+**Stand** · Die Bildauswahl für alle drei Marken ist veröffentlicht. Beide Downloads der Version 1.4.45 wurden auch über main bytegenau bestätigt. Der Chrome-Test steht bei 88 verschiedenen Angeboten. Zweimal Glurak-ex 183/165 mit passendem Foto und 36,12 € CM, einmal Glurak-ex 199/165 als BGS 8,5 erkannt. Verkaufsprüfung beim Slab noch offen. Das 3er-Set erhielt keinen Einzelpreis. Noch 15 RAW und zwölf Slabs bei Pokémon, 17 RAW und 19 Slabs bei One Piece, 22 RAW und sieben Slabs bei Topps. Das lokale Prüfprotokoll enthält die Belege. Neue Katalogprüfung mit `node tools/test_kartennummern.js`.
 
 ### 2026-12-18 · Codex · Version 1.4.45 · F-052
 
