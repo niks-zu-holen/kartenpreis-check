@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 18.12.2026 · Programmstand fertig, Praxistest unterbrochen |
-| Veröffentlichte Version | [1.4.45](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/e380e774c960dace9e3bb3b4d96b16c0506f38be/kartenpreis.user.js) (e380e77), beide Downloads über main und Commit-Adresse geprüft |
-| Letzter Commit | Programmstand e380e77, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 1.935/1.935 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel unverändert, zehn gezielte lokale Browserprüfungen |
-| Läuft gerade / halb fertig | 88 von 180 Angeboten gesichtet, davon 33 Pokémon, 24 One Piece und 31 Topps. Preise teilweise geprüft. |
-| Offene Befunde | F-001 bis F-052 und B-001 bis B-057 im Code behoben. Bild- und Jahresabweichungen teils ungeklärt. |
-| Nächster Schritt | Verkaufswert des Glurak 199/165 BGS 8,5 prüfen, danach Nummernauswahl und weitere Motive von One Piece und Topps. |
+| Zuletzt dran | Codex · 18.12.2026 · Stichprobe abgeschlossen |
+| Veröffentlichte Version | [1.4.53](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/efb2fbd821f01c32a5fcf8939a505d8827badb12/kartenpreis.user.js) (efb2fbd), Userscript und Chrome-ZIP über main und Commit-Adresse bytegenau bestätigt |
+| Letzter Commit | Programmstand efb2fbd, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 2.398 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 555 Katalogoptionen, 36 lokale Browserprüfungen und zwei Wechsel zwischen Suche und Artikel fehlerfrei. 509 Titel im letzten Vergleich unverändert. |
+| Praxistest | 180 verschiedene eBay-Angebote gesichtet, je 30 RAW und 30 Slabs bei Pokémon, One Piece und Topps. Einzelne Verkaufspreise und Bilder nachkontrolliert. Kein vollständiger zweiter Durchgang unter 1.4.53. |
+| Offene Befunde | Die Korrekturen bis F-068 sind veröffentlicht. Abweichende Bilder bei gleicher Titelangabe, einzelne Aufdrucke und Jahresabweichungen bleiben offen. |
+| Nächster Schritt | Bei weiteren Meldungen Titel und Foto mit den Artikelmerkmalen und den tatsächlich gezählten Verkäufen abgleichen. Details im lokalen Prüfprotokoll. |
 
 ## Regeln für beide
 
@@ -95,6 +95,7 @@ nachfragen und im Logbuch unter „Offene Fragen an den Nutzer“ festhalten.
 
 - Keine. Am 17.12.2026 hat der Nutzer auch künftige geprüfte Korrekturen zur direkten Veröffentlichung im bestehenden Projekt freigegeben. Neue Funktionen bleiben rückfragepflichtig.
 - B-056 ist am 16.12. entschieden. Bei mehrdeutigem Topps-Spielernamen bleibt der Kaufwert aus, bis die Identität eindeutig ist.
+- F-059 ist am 18.12. entschieden. Bei allen One-Piece-Slabs nur werten, wenn Angebot und Verkauf eine eindeutige und übereinstimmende Sprache haben. Bei RAW bleibt die bisherige Regel bestehen.
 
 ## Logbuch (neueste Einträge oben)
 
@@ -109,6 +110,29 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-18 · Codex · Version 1.4.53 · F-060 bis F-068
+
+**Problem und Ursache** · Bei Pokémon blieb eine niederländisch beschriftete Kartennummer ungenutzt. Ohne Nummer konnte die Mehrheit fremder Verkäufe den Vergleich bestimmen. Bei Topps gerieten Rennserie, Team und Motiv in die Nummer oder den Namen. IT-1 wurde als Sprache gelesen. Bei One Piece genügte eine Preisreihenfolge für eine unklare Promo.
+
+**Änderung und Rücknahme** · Je Ursache einzeln mit `git revert` zurücknehmbar, dann mit höherer Versionsnummer neu bauen.
+
+- F-060 0ddcd9d trennt College Basketball und US Voyage von regulären Drucken. F-066 9c64111 zeigt bei mehrdeutigen RAW-Promos nur die Spanne über alle Drucke.
+- F-061 f8a6fbf ergänzt lokalisierte Nummernfelder. F-062 cb17f19 unterbindet die Mehrheitswahl bei verschiedenen Pokémon-Nummern. F-067 51ce5dc benennt widersprüchliche Ballmuster.
+- F-063 56a98af ordnet die Note der direkt vorangestellten Prüffirma zu. F-064 8e2845b schließt unklare Paare wie „PSA 10 / 9“ aus.
+- F-065 bb38efd trennt Fahrer, Team, Jahr, Motiv und Nummer bei Topps Formel 1. F-068 3bc2a99 nimmt Nummern mit Bindestrich aus der Sprachprüfung. Build efb2fbd. 1.4.50 bis 1.4.52 nur lokal.
+
+**Tests** · Zahlen oben. In Chrome auf eBay.de mit 1.4.50 bei Rayquaza jetzt drei Verkäufe der Nummer 240 mit Ø 262,03 € statt fünf der Nummer 177a mit Ø 180 €. Unter 1.4.53 in der Topps-Liste AGS 9,5 und kein Einzelwert beim Mehrfachangebot. Inside Trax zeigt den Fahrer und #IT1 in der weiteren Suche, keine passenden Verkäufe. Die Browserprüfung endete selbstständig.
+
+**Offen** · Bei zwei Law-Angeboten mit gleicher Nummer und ausdrücklicher Alt-Art-Angabe zeigten die Fotos unterschiedliche Motive. Keine Korrektur allein anhand der Artikelnummer. Der Check liest keine Fotos. Ein Aufdruck auf dem Bild allein oder ein abweichendes Jahr bleibt manuell zu prüfen.
+
+### 2026-12-18 · Codex · Versionen 1.4.46 und 1.4.49 · F-053 bis F-059
+
+**Problem und Ursache** · Bei Luffy war ein japanischer Verkauf ohne Sprache im Titel als englisch gezählt worden. Signaturen, Fan-Karten und seltenere Topps-Drucke konnten reguläre Preise erhalten. Widersprüche aus dem Artikel fehlten in der Liste.
+
+**Änderung und Rücknahme** · F-053 9343610 trennt Signaturhinweise, Build f7c466f. F-054 02d0a0c berücksichtigt bei Pokémon widersprechende Merkmale auch nach Rückkehr in die Liste. F-055 a2899f3 erkennt Customer Card. F-056 679de6c trennt Pixel und F-057 0e533bd National Chicago. F-058 cda9a65 erkennt die Note bei wiederholter Prüffirma. F-059 b32f4fc verlangt die eindeutige Sprache für One-Piece-Slabs auch bei Ersatznoten und gespeicherten Vergleichen. Build 2a08d5a. Bei Bedarf einzelne Ursache mit `git revert` zurücknehmen und neu bauen.
+
+**Tests und Risiko** · Bei F-059 wechselten 13 Titel ohne Sprachbeleg in den Zustand „Kartensprache fehlt“, neun bisher angenommene Katalogtreffer entfielen. In Chrome bei Luffy live ein belegter englischer Verkauf zu 4.099 € statt Ø 3.030 € aus fünf Treffern. Sehr geringe Datenbasis. Bei Glurak BGS 8,5 ein regulärer Vergleich. Beim widersprüchlichen Glurak entfiel der Kaufwert nach dem Öffnen auch in der Suche.
 
 ### 2026-12-18 · Codex · Übergabe an Claude · F-044 bis F-052
 
