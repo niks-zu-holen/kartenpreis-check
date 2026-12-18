@@ -28,6 +28,11 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-068 (lokaler Browser, 18.12.) IT-1 ist eine Nummer. Ein separates IT ist eine Sprache.
+  ['2024 Topps Chrome F1 George Russell Inside Trax IT1 English PSA 10','topps',[
+    ['Topps Chrome 2024 George Russell Inside Trax #IT-1 PSA 10',true],
+    ['Topps Chrome 2024 George Russell Inside Trax IT-1 EN PSA 10',true],
+    ['Topps Chrome 2024 George Russell Inside Trax #IT-1 IT PSA 10',false]]],
   // F-065 (Chrome, 18.12.) Formel 1 ist keine Kartennummer. Team und Insert gehören nicht zum Namen.
   ['Topps Chrome Formel 1 2025 No. 102 Max Verstappen Grand Prix Winner Refractor','topps',[
     ['2025 Topps Chrome F1 Max Verstappen #102 Refractor',true],
@@ -2181,6 +2186,12 @@ for (const t of ['OP01-047 Romance Dawn Alt Art EN','OP07-047 Alt Art EN']) {
   const r = E.analyze('One Piece Trafalgar Law '+t,{opDb});
   if (r.onepiece?.chosen?.label.includes('Parallel')) ok++;
   else {bad++; console.log('FALSCH F-066 regulär',t);}
+}
+for (const [t,lang,conflict] of [['#IT-1',null,false],['Inside Trax IT-1 EN','en',false],
+    ['#FR-12 EN','en',false],['#DE-2','',false],['#IT-1 EN IT','en',true],['#IT-1 IT','it',false]]) {
+  const p = E.parse('Topps Chrome F1 George Russell '+t);
+  if ((p.lang || null) === (lang || null) && p.langConflict === conflict) ok++;
+  else {bad++; console.log('FALSCH F-068',t,p.lang,p.langConflict);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;

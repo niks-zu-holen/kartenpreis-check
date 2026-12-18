@@ -357,12 +357,15 @@
     const grading = parseGrading(gradeText === n ? w : words(gradeText), gradeText);
     // F-035 (Chrome, 17.12.): Das Graderetikett „OP09 KO“ und die eBay-Merkmale nennen Koreanisch.
     // KO allein kann auch ein Spieleffekt sein. Nur direkt nach dem Set- oder Kartencode lesen.
-    const langText = game === 'topps' ? n.replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ')
+    // F-068 (lokaler Browser, 18.12.) Nummern wie „#IT-1“ dürfen keine Sprache vortäuschen.
+    // Nur für die Sprachprüfung auslassen, die Kartennummer bleibt im Original erhalten.
+    const langTitle = game === 'topps' ? String(title).replace(/\b[a-z]{2,4}[-–—]\d{1,3}\b/gi, ' ') : String(title);
+    const langText = game === 'topps' ? norm(langTitle).replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ')
       : game === 'onepiece' ? n.replace(/\b((?:op|prb|st|eb)[- ]?\d{2}(?:-\d{3})?)\s+ko\b(?![- ](?:effect|effects|effekt|effekte)\b)/g, '$1 korean')
         .replace(/\b(?:from|aus|made in|versand aus)\s+(?:japan|jp|jpn)\b/g, ' ') : n;
     const p = {
-      title, n, w, game, langConflict: languageConflict(String(title), langText),
-      lang: detectLang(langText) || (/\bDE\b/.test(title) ? 'de' : /\bIT\b/.test(title) ? 'it' : /\bES\b/.test(title) ? 'es' : /\bEN\b/.test(title) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
+      title, n, w, game, langConflict: languageConflict(langTitle, langText),
+      lang: detectLang(langText) || (/\bDE\b/.test(langTitle) ? 'de' : /\bIT\b/.test(langTitle) ? 'it' : /\bES\b/.test(langTitle) ? 'es' : /\bEN\b/.test(langTitle) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
       sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
       fake: FAKE_RE.test(n),
