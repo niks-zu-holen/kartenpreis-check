@@ -28,6 +28,22 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-065 (Chrome, 18.12.) Formel 1 ist keine Kartennummer. Team und Insert gehören nicht zum Namen.
+  ['Topps Chrome Formel 1 2025 No. 102 Max Verstappen Grand Prix Winner Refractor','topps',[
+    ['2025 Topps Chrome F1 Max Verstappen #102 Refractor',true],
+    ['2024 Topps Chrome F1 Max Verstappen #102 Refractor',false],
+    ['2025 Topps Chrome F1 Max Verstappen #101 Refractor',false]]],
+  ['Topps Chrome F1 2024 Max Verstappen Oracle Red Bull Racing #5 Refractor','topps',[
+    ['Topps Chrome Formula One 2024 Max Verstappen #5 Refractor',true],
+    ['Topps Chrome F1 2024 Max Verstappen/Hadjar #5 Refractor',false],
+    ['Topps Chrome F1 2024 Max Verstappen #5 Logofractor Refractor',false]]],
+  ['2024 Topps Chrome Formula 1 Inside Trax IT1 George Russell PSA 10','topps',[
+    ['2024 Topps Chrome F1 George Russell Inside Trax #IT-1 PSA 10',true],
+    ['2024 Topps Chrome F1 George Russell Inside Trax IT2 PSA 10',false],
+    ['2024 Topps Chrome F1 George Russell #1 PSA 10',false]]],
+  ['Topps Chrome Formula 1 Lewis Hamilton Podium PSA 10','topps',[
+    ['Topps Chrome F1 Lewis Hamilton Podium PSA 10',true],
+    ['Topps Chrome F1 Lewis Hamilton Camber PSA 10',false]]],
   // F-063 (Chrome, 18.12.) Die Note folgt direkt auf AGS, PSA ist ein Suchwort.
   ...[['Topps Chrome Max Verstappen #152','topps'],['One Piece Nami OP01-016 EN','onepiece'],
       ['Pokémon Pikachu 025/165 English','pokemon']].map(([t,g]) =>
@@ -2141,6 +2157,19 @@ for (const base of ['Topps Chrome F1 Max Verstappen Gold Wave', 'Pokémon Pikach
 for (const [t,multi] of [['BGS 9,5 / 9',true],['PSA 10 /99',false],['PSA 10 / 99',false],['PSA 10 /5',false],['PSA 9/10',false],['PSA 9 / 10',false]]) {
   if (!!E.parse('Topps Chrome F1 Max Verstappen '+t).multi === multi) ok++;
   else {bad++; console.log('FALSCH F-064',t);}
+}
+for (const [t,player,num] of [
+  ['Formula 1 Lewis Hamilton Pink Wave /225','Lewis Hamilton',null],
+  ['F 1 Lewis Hamilton Driver of the Day Abu Dhabi #155','Lewis Hamilton','155'],
+  ['FORMULA ONE F 1 LA PASSIONE MAX VERSTAPPEN 49/75','Max Verstappen',null],
+  ['F1 Oracle Red Bull Racing Max Verstappen Lazer Refractor','Max Verstappen',null],
+  ['F1 Max Verstappen Logofractor #152 07/10','Max Verstappen','152'],
+  ['Formel 1 Max Verstappen Grand Prix Winner USA 129','Max Verstappen','129'],
+  ['F1 George Russell Inside Trax IT1','George Russell','it1'],
+  ['Formula 1 Verstappen Portrait #1','Verstappen','1']]) {
+  const x = E.toppsParts(E.parse('Topps Chrome '+t));
+  if (x.player.toLowerCase() === player.toLowerCase() && (x.number || x.soft) === num) ok++;
+  else {bad++; console.log('FALSCH F-065',t,x.player,x.number || x.soft);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;

@@ -320,7 +320,12 @@
   const NATIONAL_CHICAGO = /\b(?:the[-\s]+)?(?:national[-\s]+chicago|chicago[-\s]+national)(?:[-\s]+(?:exklusiv|exclusive))?\b/i;
   // F-027 (Archiv, 17.12.): „Auto PSA-ND SV Elversberg PSA 10“. Der erste Code verdeckte die Note.
   // F-033 (Chrome, 17.12.): Zweiter vollständiger Spielername bei „Ohtani & Sandy Koufax“.
-  const secondPlayer = n => /\b[a-z]{2,}\s*&\s*[a-z]{2,}\s+[a-z]{2,}\b/.test(n) &&
+  // F-065 (Chrome, 18.12.) Zwei Fahrer auf derselben Karte, aber nicht „Black / White“.
+  const F1 = /\b(?:f(?:ormula|ormel)?\s*1|formula[-\s]+one)\b/i;
+  const driverPair = n => F1.test(n) && [...n.matchAll(/\b([a-z]{3,})\s*[/&]\s*([a-z]{3,})\b/g)]
+    .some(([, a, b]) => [a,b].every(w => !TOPPS_VOCAB.has(w) && !NO_NAME.has(w) && !TEAM.has(w) &&
+      !GRADERS[w] && !COLOR_DE[w] && !TEXTURES.includes(w)));
+  const secondPlayer = n => driverPair(n) || /\b[a-z]{2,}\s*&\s*[a-z]{2,}\s+[a-z]{2,}\b/.test(n) &&
     n.split('&').some((part, i) => {
       if (!i) return false;
       const names = part.trim().split(/\s+/).slice(0, 2);
@@ -1186,7 +1191,7 @@
     'only wot variation variations logo lightboard leather football soccer fussball trading card cards karte graded slab top rar new neu sammelkarte hologramm ' +
     'holo insert short print sp ssp ex image foil chrome-refractor gem mint pristine now living joga bonito base cosmic inception deco tier ' +
     'eccellenza knockout heritage lost rookies update bowman debut first edition cl uel euro em mls liga serie patch relic jersey ' +
-    'xfractor x-fractor superfractor shimmer prism atomic pulsar pixel sparkle ice geometric negative foilboard magenta teal bronze nr no ' +
+    'xfractor x-fractor superfractor logofractor lazer laser shimmer prism atomic pulsar pixel sparkle ice geometric negative foilboard magenta teal bronze nr no ' +
     'ref var psa cgc bgs sgc beckett tag simplicidad infranqueables infra gilt transcendent luminaries toppsnow lineage reverence allen ginter ' +
     'paddock fireworks nucleus helix diecut die-cut cut radiating ageless alchemy renaissance gamers selections celebration legends legend duo ' +
     'jumbo sticker issue platinum wonderkids youthquake hunters cheese feeling beast goalazo moon ballers prodigy prodigies xi behind lens ' +
@@ -1240,6 +1245,8 @@
   }
   // Kartennummer „#54“, „#BCP-50“, „No. 54“ (nicht „#12/50“ = Seriennummer)
   function toppsNumber(n, title, auto) {
+    const trax = /\binside[-\s]+trax\b/.test(n) && /\bit-?0*(\d{1,3})\b/.exec(n);
+    if (trax) return 'it' + trax[1];
     // F-029 (Chrome, 17.12.): „#91CB-1“ ist weder die Basiskarte #1 noch „#91CB-2“.
     const retro = /\b(\d{2}[a-z]{2,5})-?0*(\d{1,3})\b(?!\s*\/)/.exec(n);
     if (retro) return retro[1] + retro[2];
@@ -1285,6 +1292,9 @@
   const WRECKING_CREW = /\bwrecking[-\s]+crew\b/i;
   // F-037 (Chrome, 17.12.): „Perspectives“ hinter dem Spielernamen, mit und ohne Nummer.
   const PERSPECTIVES = /\bperspectives\b/i;
+  const F1_INSERTS = [['inside trax', /\binside[-\s]+trax\b/i], ['la passione', /\bla[-\s]+passione\b/i],
+    ['driver of the day', /\bdriver[-\s]+of[-\s]+the[-\s]+day\b/i], ['grand prix winner', /\bgrand[-\s]+prix[-\s]+winner\b/i],
+    ['podium', /\bpodium\b/i], ['camber', /\bcamber\b/i], ['portrait', /\bportrait\b/i]];
   const TOPPS_INSERTS = [['perspectives', PERSPECTIVES], ['wrecking crew', WRECKING_CREW], ['big ticket players', BIG_TICKET], ['radiating rookies', /\bradiating[-\s]+rookies?\b/], ['helix', /\bhelix\b/],
     ['gamers', /\bgamers\b/], ['ageless alchemy', /\bageless[-\s]+alchemy\b/], ['renaissance', /\brenaissance\b/],
     ['neon nights', /\bneon[-\s]+nights?\b/], ['sensational samurai', /\bsensational[-\s]+samurai\b/],
@@ -1294,7 +1304,8 @@
     ['future stars', /\bfuture\s*stars?\b/], ['national debut', /\bnational\s*debut\b/], ['shadow etch', /\bshadow\s*etch\b/],
     ['starball', /\bstar-?\s?ball\b/], ['prodigy', /\bprodig(?:y|ies)\b/], ['first xi', /\bfirst\s*xi\b/], ['behind the lens', /\bbehind\s*the\s*lens\b/],
     ['ultimate stage', /\bultimate\s*stage\b/], ['bonafide ballers', /\bbonafide\b/], ['progression', /\bprogression\b/], ['facing forward', /\bfacing\s*forward\b/], ['last dance', /\blast\s*dance\b/]];
-  const toppsInserts = n => new Set(TOPPS_INSERTS.filter(([, re]) => re.test(n)).map(([k]) => k));
+  const toppsInserts = n => new Set((F1.test(n) ? TOPPS_INSERTS.concat(F1_INSERTS) : TOPPS_INSERTS)
+    .filter(([, re]) => re.test(n)).map(([k]) => k));
   // F-019: Derselbe Nummernparser entscheidet auch, ob ein Insert-Kürzel vorliegt.
   const toppsCode = number => /^((?:\d{2})?[a-z]{2,6})\d/.exec(number || '')?.[1] || null;
   // Kartennummer ohne „#“ („REFRACTOR 32 TOPPS FINEST“, „BUNDESLIGA 2021 83 PSA 10“, Chrome-Test 14.12.): nur eine einzige allein stehende Zahl
@@ -1341,7 +1352,17 @@
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
     // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
-    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ').replace(NATIONAL_CHICAGO, ' ')
+    // F-065 (Chrome, 18.12.) „Formel 1“ enthält weder den Fahrernamen noch die Kartennummer.
+    const racing = F1.test(p.n);
+    const series = new RegExp('(?<!#)' + F1.source, 'gi');
+    let subject = String(p.title);
+    if (racing) {
+      subject = subject.replace(series, ' ').replace(/\b(?:oracle[-\s]+)?red[-\s]*bull(?:[-\s]+racing)?\b/gi, ' ')
+        .replace(/\bit-?\d{1,3}\b/gi, ' ').replace(/\b(?:abu dhabi|italien|italy|usa)(?:[-\s]+gp)?\b/gi, ' ');
+      for (const [, re] of F1_INSERTS) subject = subject.replace(re, ' ');
+    }
+    const nameTitle = subject.replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ').replace(NATIONAL_CHICAGO, ' ')
+      .replace(/\blogo[-\s]+fractor\b/gi, ' ')
       .replace(BIG_TICKET, ' ').replace(WRECKING_CREW, ' ')
       .replace(PERSPECTIVES, ' ')
       .replace(/\b(?:(?:los angeles|la)\s+)?(?:dodgers|angels)\b/gi, ' ')
@@ -1354,7 +1375,10 @@
       const bare = raw.replace(/[-.]/g, '');
       // „AUTO-GREEN“: Bindestrich-Wort mit Fachbegriff ist kein Name („Alexander-Arnold“ schon)
       const vocabPart = /-/.test(raw) && norm(raw).split('-').some(x => TOPPS_VOCAB.has(x.replace(/[.'’]/g, '')) || GRADERS[x]);
-      const abbr = caps ? bare.length <= 3 && !started : /^[A-Z0-9]{2,3}$/.test(bare) || /\d/.test(bare);
+      // Kurze Vornamen in Versalien (MAX VERSTAPPEN) vor dem Nachnamen erhalten.
+      const shortFirst = racing && !started && /^[A-Z]{3}$/.test(bare) &&
+        new RegExp('\\b' + bare + '\\s+[A-Z]{4,}\\b').test(nameTitle);
+      const abbr = !shortFirst && (caps ? bare.length <= 3 && !started : /^[A-Z0-9]{2,3}$/.test(bare) || /\d/.test(bare));
       // Codex-Test B-056 (16.12.): Ein einzelner Vorname vor einer Farbe oder einem Vereinswort reicht nicht.
       // Ein ausdrücklich genannter Verein (Aston Villa), eine Auflage oder ein Refractor liefert zusätzlichen Kontext.
       if (player.length === 1 && (TEAM.has(t) || COLORS.includes(t) || t === 'bronze') &&
@@ -1391,13 +1415,14 @@
       .replace(/\bray[-\s]+wave\b/g, 'raywave').replace(/\bmini[-\s]*diamonds?\b/g, 'mini diamonds');
     const prod = TOPPS_PRODUCTS.find(([, re]) => typeof re === 'function' ? re(pn) : re.test(pn));
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
-    const { cardText, eventSeries, event } = toppsEventNumbers(pn);
+    const { cardText, eventSeries, event } = toppsEventNumbers(racing ? pn.replace(series, ' ') : pn);
     const serial = toppsSerial(cardText);
     const auto = hasSignature(pn);
     const number = toppsNumber(cardText, p.title, auto);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
+    if (/\blogo[-\s]*fractor\b/.test(pn)) textures.add('logofractor');
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
     return {
       nationalChicago: NATIONAL_CHICAGO.test(pn),
@@ -2055,6 +2080,7 @@
         if (tp.product !== qt.product && [tp.product, qt.product].some(x => /^(?:(?:chrome )?update|chrome samurai japan|platinum anniversary|gypsy queen(?: chrome)?)$/.test(x))) return false;
         if (tp.product && qt.product !== tp.product && !(!qt.product && tp.number && qt.number === tp.number)) return false;
         if (tp.league && qt.league && tp.league !== qt.league) return false;
+        if ((F1.test(p.n) || F1.test(q.n)) && tp.year && qt.year && tp.year !== qt.year) return false;
         if (tp.seasons.size && qt.seasons.size && ![...tp.seasons].some(y => qt.seasons.has(y))) return false;
       }
       // Sprache: DE und JP nur bei ausdrücklicher Angabe, EN auch ohne Angabe
