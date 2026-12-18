@@ -55,6 +55,9 @@
     mewRaw: { titel: 'Pokémon Mew 011/025 English Celebrations Holo PSA 10', spiel: 'Pokémon TCG', zustand: 'Nicht bewertet - Nahezu neuwertig oder besser (Near Mint or Better)', sold: [] },
     // F-046 (17.12.): Auswahl am Bild, vor der Wahl kein Kaufwert. Eindeutige Titel bleiben direkt.
     // F-059. Beim OP13-Slab war die Sprache erst auf dem Verkaufsfoto zu erkennen.
+    rayNl: { titel: 'Pokémon Shiny Rayquaza GX PSA 9', spel: 'Pokémon TCG', kaartnummer: '240/150', sprache: null, sold: [
+      ['Rayquaza GX #177a/168 PSA 9', 160], ['Rayquaza GX 240/150 JP PSA 9', 215]] },
+    rayKonflikt: { titel: 'Pokémon Rayquaza GX 177a/168 PSA 9', spiel: 'Pokémon TCG', kaartnummer: '240/150', sprache: null, sold: [] },
     opOhne: { titel: 'One Piece Luffy OP13-118 Manga PSA 10', spiel: 'One Piece Card Game', sprache: null, sold: [] },
     opKonflikt: { titel: 'One Piece Luffy OP13-118 Manga EN PSA 10', spiel: 'One Piece Card Game', sprache: 'Japanisch', sold: [] },
     opMehr: { titel: 'One Piece Luffy OP13-118 Manga PSA 10', spiel: 'One Piece Card Game', sprache: 'Englisch, Japanisch', sold: [] },
@@ -248,6 +251,8 @@
   document.querySelector('.x-item-title__mainTitle span').textContent = f.titel;
   const merk = [['Artikelzustand', 'Bewertet - ' + ((/\b(PSA|CGC|BGS|SGC)\s*(\d+(?:\.\d)?)\b/.exec(f.titel) || [0, 'PSA', '10']).slice(1).join(' '))], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
   if (f.sprache === null) merk.pop();
+  if (f.spel) merk[1] = ['Spel',f.spel];
+  if (f.kaartnummer) merk.push(['Kaartnummer',f.kaartnummer]);
   if (f.zustand) merk[0][1] = f.zustand;
   if (f.set) merk.push(['Set', f.set]);
   if (f.edition) merk.push(['Edition', f.edition]);

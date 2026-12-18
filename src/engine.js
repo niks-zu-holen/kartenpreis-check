@@ -2173,9 +2173,24 @@
     else if (item.offer && !rows[i].offer) rows[i] = item; // verdeckten Preis nie als bezahlt werten
   }
 
+  const fieldNumber = s => /^#?\s*([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)$/i.exec(s || '');
   function analyze(title, ctx) {
     ctx = ctx || {};
-    const p = parse(title, ctx.hint);
+    let p = parse(title, ctx.hint);
+    // F-061 (Chrome, 18.12.) Die Nummer kann nur in den Artikelmerkmalen stehen.
+    // Den Nenner mitnehmen, vorhandene Angaben nicht still überschreiben.
+    const pair = p.game === 'pokemon' && fieldNumber(ctx.override?.cardNumber);
+    if (pair && cardNums(norm(pair[0])).size) {
+      const ids = cardNums(p.n);
+      const printed = [...p.n.matchAll(/\b([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)\b/g)]
+        .filter(m => normId(m[1]) === normId(pair[1]) && cardNums(m[0]).size);
+      if ((ids.size && !ids.has(normId(pair[1]))) || printed.some(m => normId(m[2]) !== normId(pair[2]))) {
+        p.numberConflict = true;
+      } else if (!printed.length) {
+        title += ' ' + pair[1] + '/' + pair[2];
+        p = parse(title, ctx.hint);
+      }
+    }
     // Angaben aus den eBay-Artikelmerkmalen (Grader, Note, Kartenzustand, Sprache) sind verlässlicher als der Titel
     if (ctx.override) {
       const o = ctx.override;
@@ -2200,6 +2215,7 @@
     const r = { p, kind: null, pokemon: null, onepiece: null, queries: null };
     if (p.sealed) { r.kind = 'sealed'; return r; }
     if (p.fake) { r.kind = 'fake'; return r; }
+    if (p.numberConflict) { r.kind = 'identityConflict'; return r; }
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
     if (physicalDefect(p.n)) { r.kind = 'physicalDefect'; return r; }
@@ -2355,7 +2371,7 @@
   }
 
   return {
-    parseOcr, ocrQuery, opSlab, languageConflict, detectLang,
+    parseOcr, ocrQuery, opSlab, languageConflict, detectLang, fieldNumber,
     norm, words, normId, priceRange, parsePrice, parseForeign, parse, analyze, parseGrading, gradingFromText, parseCondition, conditionFromEbay,
     preparePokemon, matchPokemon, pokemonPrice, pokemonChoices, prepareOnePiece, matchOnePiece, opChoices, versionDiff, certNo, toppsParts, toppsTeam, toppsField,
     addSale, soldQueries, soldFilter, consensus, toppsEventWords, mixedNumbers, cardNumbers: t => [...cardNums(norm(t))], pokemonNamed, cardLike, median, verdict, gradeKey, gradeName, COND_FACTOR, COND_LABEL,

@@ -28,6 +28,11 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-061 (Chrome, 18.12.) Niederländisches Merkmal „Kaartnummer“ enthält 240/150.
+  ['Pokémon Shiny Rayquaza GX PSA 9 MINT 240/150','pokemon',[
+    ['2018 Pokémon Rayquaza GX #177a/168 Shiny Hidden Fates Full Art PSA 9',false],
+    ['Rayquaza GX 240/150 Japanese PSA 9',true],
+  ]],
   // F-060 (Chrome, 18.12.) Aktionsdrucke mit derselben P-Nummer.
   ...kreuzvergleich('onepiece',['','College Basketball US Voyage','US Voyage','Treasure Cup'].map(v =>
     'One Piece Monkey D Luffy P-055 '+v+' Promo EN PSA 10')),
@@ -2102,6 +2107,20 @@ for (const suffix of ['', ' PSA 10']) {
   const promo = E.analyze('One Piece Luffy P-055 College Basketball US Voyage EN'+suffix,{opDb});
   if (!E.opChoices(promo).length && (suffix ? promo.queries?.length : !promo.onepiece?.chosen)) ok++;
   else {bad++; console.log('FALSCH F-060',suffix);}
+}
+for (const [t,num,kind] of [
+  ['Pokémon Shiny Rayquaza GX PSA 9','240/150','graded'],
+  ['Pokémon Shiny Rayquaza GX #240 PSA 9','240 / 150','graded'],
+  ['Pokémon Shiny Rayquaza GX 177a/168 PSA 9','240/150','identityConflict'],
+  ['Pokémon Shiny Rayquaza GX 240/168 PSA 9','240/150','identityConflict'],
+  ['Pokémon Glurak ex 006/165 Deutsch','6/165','raw'],
+  ['Pokémon Glurak ex 006/165 Deutsch','199/165','identityConflict'],
+]) {
+  const r = E.analyze(t,{pokemonDb:db,override:{cardNumber:num}});
+  const pass = r.kind === kind && (kind === 'identityConflict' ? !r.queries && !r.pokemon :
+    kind === 'raw' ? r.pokemon?.ok : r.p.lang === 'ja' && r.queries?.[0].includes('240') &&
+    !E.soldFilter(r.p,r.pokemon)('Rayquaza GX #177a/168 PSA 9') && E.soldFilter(r.p,r.pokemon)('Rayquaza GX 240/150 JP PSA 9'));
+  if(pass) ok++; else {bad++; console.log('FALSCH F-061',t,num,r.kind);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;

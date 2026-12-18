@@ -1339,7 +1339,7 @@
     if (r.kind === 'physicalDefect') return ui.set('wait', 'Crimp oder Fehlschnitt · kein Kaufwert', [
       h('div', null, 'Der Titel nennt einen individuellen Produktionsfehler. Bitte die Stelle auf den Fotos prüfen. Der Preis der normalen Karte ist dafür kein verlässlicher Vergleich.'), footer()]);
     if (r.kind === 'identityConflict') return ui.set('wait', 'Artikelmerkmale widersprüchlich · kein Kaufwert', [
-      h('div', null, 'Kartenname oder Edition in den Artikelmerkmalen passen nicht zum Angebotstitel. Bitte prüfe Name, Nummer, Set und Sprache auf dem Foto.'), footer()]);
+      h('div', null, 'Kartenname, Nummer oder Edition in den Artikelmerkmalen passen nicht zum Angebotstitel. Bitte prüfe Name, Nummer, Set und Sprache auf dem Foto.'), footer()]);
     if (r.kind === 'signature') return ui.set('wait', 'Signatur im Titel · kein Kaufwert', [
       h('div', null, 'Bitte prüfe auf den Fotos, ob die Unterschrift gedruckt oder handschriftlich ist und von wem sie stammt. Der Preis der normalen Karte ist dafür kein sicherer Vergleich.'), footer()]);
     if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
@@ -2068,11 +2068,11 @@
   function specificsHints(sp) {
     const find = re => { for (const [k, v] of Object.entries(sp)) if (re.test(k)) return v; return null; };
     const extra = [], override = {}, hint = {};
-    const game = find(/^(spiel|game)$/i);
+    const game = find(/^(spiel|game|spel|jeu|gioco|juego)$/i);
     if (game) { if (/pok/i.test(game)) hint.game = 'pokemon'; else if (/one piece/i.test(game)) hint.game = 'onepiece'; }
-    const lang = find(/^(sprache|language)$/i);
+    const lang = find(/^(sprache|language|taal|langue|lingua|idioma)$/i);
     if (lang) {
-      const n = E.norm(lang);
+      const n = E.norm(lang).replace(/\bengels\b/g, 'english').replace(/\bjapans\b/g, 'japanese').replace(/\bduits\b/g, 'german');
       override.langConflict = E.languageConflict(lang, n);
       override.lang = E.detectLang(n) || ({de:'de', es:'es', it:'it', ko:'ko', ja:'ja', zh:'zh'})[n];
       if (!override.lang) delete override.lang;
@@ -2085,10 +2085,15 @@
       const unlimited = flags.some(x => /^(?:unlimited(?: edition)?|unlimitiert)$/.test(x));
       if (first || unlimited) override.firstEd = first && unlimited ? 'conflict' : first;
     }
-    const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
+    // F-061. Auch auf eBay.de erscheinen landessprachliche Merkmale.
+    const num = find(/^(kartennummer|card number|kaartnummer|numéro de carte|numero (?:della )?carta|número de carta)$/i);
+    if (num) {
+      if (E.fieldNumber(num)) override.cardNumber = num;
+      else extra.push(num);
+    }
     const set = find(/^(set|serie)$/i); if (set) extra.push(set);
     // F-054: Kartenname und Edition als Gegenprobe, nicht als weitere Wörter im Suchtext.
-    const cardName = find(/^(kartenname|card name)$/i);
+    const cardName = find(/^(kartenname|card name|kaartnaam|nom de la carte|nome della carta|nombre de la carta)$/i);
     const edition = find(/^edition$/i) || set;
     if (cardName) override.cardName = cardName.slice(0, 100);
     if (edition) override.edition = edition.slice(0, 100);
@@ -2167,12 +2172,13 @@
     const seller = sc ? parseSeller(sc.textContent.replace(/\s+/g, ' ')) : null;
     if (seller && sc) { const nm = sc.querySelector('.x-sellercard-atf__info__about-seller a, a span, a'); seller.name = nm ? nm.textContent.trim().slice(0, 40) : null; }
     const sp = specificsHints(readSpecifics());
-    const { cardName, edition } = sp.override;
+    const { cardName, edition, cardNumber } = sp.override;
     const printed = E.parse(title, sp.hint);
+    if (cardNumber && printed.game !== 'pokemon') sp.extra.push(cardNumber);
     const opSlab = printed.game === 'onepiece' && !sp.override.ungraded && (sp.override.grading || printed.grading);
     const identity = opSlab && (sp.override.lang || sp.override.langConflict)
       ? { lang: sp.override.lang, langConflict: sp.override.langConflict }
-      : (cardName || edition) && printed.game === 'pokemon' ? { cardName, edition } : null;
+      : (cardName || edition || cardNumber) && printed.game === 'pokemon' ? { cardName, edition, cardNumber, lang: sp.override.lang } : null;
     if (idM && (shipStore || importText || sp.override.grading || sp.override.ungraded || identity)) {
       const grade = sp.override.grading || null;
       const ungraded = !grade && sp.override.ungraded === true;
