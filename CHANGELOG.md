@@ -3,6 +3,11 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.46 (18.12.2026) · Signaturen im Kartentitel
+
+- Pokémon mit Signaturhinweis erhalten keinen regulären Kaufwert. Das gilt auch für RAW-Karten und für Slabs mit zweiter Note wie „BGS 8.5 Auto 10“.
+- Bei allen drei Marken bleiben Verkäufe mit Signaturhinweis aus dem Vergleich für reguläre Karten heraus. „Nicht signiert“ und „non-auto“ gelten als Verneinung. Bei One Piece und Topps bleibt der Vergleich von Signaturvarianten untereinander möglich.
+
 ## 1.4.45 (18.12.2026) · Topps-Fußballsaisons
 
 - „UCL 2024 25“ mit eigener Kartennummer wie #17 wird als Saison 2024/25 gelesen. Die Vorsaison konnte bisher bei derselben Nummer in der Verkaufsliste erscheinen. Eine lose Kartennummer oder eine Nummerierung wie 25/50 bleibt erhalten.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.45
+// @version      1.4.46
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -55,7 +55,7 @@
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.45 – gebaut 2026-12-17 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.46 – gebaut 2026-12-18 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -372,7 +372,13 @@
       return names.length === 2 && names.every(w => /^[a-z]{2,}$/.test(w) && !TOPPS_VOCAB.has(w) &&
         !NO_NAME.has(w) && !TEAM.has(w) && !GRADERS[w] && !TEXTURES.includes(w));
     });
-  const TOPPS_AUTO = /\b(auto|autograph\w*|autogramm\w*|signed|signiert)\b/;
+  // F-053 (Gegenprobe zum Glurak-Slab, 18.12.) „Auto 10“ ist eine Signaturnote.
+  // Eine Verneinung gilt nur für den unmittelbar folgenden Hinweis.
+  function hasSignature(n = '') {
+    const re = /\b(?:(non|no|not|ohne|nicht|kein(?:e|en)?)[-\s]+)?(?:hand[-\s]*)?(?:auto(?:10|[1-9])?|autograph\w*|autogramm\w*|signed|signiert\w*|signatur(?:e|en|es)?|unterschrift(?:en)?|unterschrieben\w*)\b/g;
+    for (const m of n.matchAll(re)) if (!m[1]) return true;
+    return false;
+  }
   const autoGradeCode = (a, b) => GRADERS[a] && !GRADERS[b] && !GRADE_FILL.has(b) &&
     !/^(?:dna|auth|cert|qual|pop|oc|st|pd|mk|mc|ex|nm|vg|gd|sg|fr|pr)$/.test(b) && !TOPPS_VOCAB.has(b);
   function parse(title, hint) {
@@ -386,7 +392,7 @@
       .replace(/\b(red|super|treasure|alt|alternate|standard|comic|one|piece)-(?=[a-z])/g, '$1 ') : raw;
     // F-023: „PSA Magazine“ kann auch auf einer BGS-Karte oder vor einem zweiten „PSA 10“ stehen.
     const gradeText = game === 'onepiece' ? n.replace(OP_MAGAZINE, ' ')
-      : game === 'topps' && TOPPS_AUTO.test(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
+      : game === 'topps' && hasSignature(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
         (code, a, b) => autoGradeCode(norm(a), norm(b)) ? ' ' : code)) : n;
     const grading = parseGrading(gradeText === n ? w : words(gradeText), gradeText);
     // F-035 (Chrome, 17.12.): Das Graderetikett „OP09 KO“ und die eBay-Merkmale nennen Koreanisch.
@@ -960,7 +966,7 @@
   // Trend 14,67 €, eBay-Verkäufe Unlimited DE 5–8 €, 1. Edition 22–30 €) → der niedrigere Wert aus Trend und Ø 30 Tage
   function pokemonPrice(cm, p, mixed) {
     // F-020: Der allgemeine Reverse-Preis belegt kein bestimmtes Ballmuster, auch beim Slab-Richtwert.
-    if (!cm || physicalDefect(p.n || '') || eventStamp(p.n || '') || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
+    if (!cm || hasSignature(p.n) || physicalDefect(p.n || '') || eventStamp(p.n || '') || fourthPrint(p.n || '') || (!p.ballTrainer && ballPrint(p.n || ''))) return null;
     const rev = p.reverse && (cm['trend-holo'] || cm['avg30-holo']);
     const pick = k => (rev ? cm[k + '-holo'] : cm[k]);
     const trend = pick('trend'), avg30 = pick('avg30'), avg7 = pick('avg7'), low = pick('low');
@@ -1040,7 +1046,7 @@
       if (!nameOk && (p.opSplit || foreign)) return { ok: false, reason: `${p.opCode} passt nicht zum Namen im Titel (${all[0].name})`, dropCode: true };
     }
     // Codex-Test B-018 (16.12.): Preise der normalen Version gelten nicht für Signaturen oder Aktionsdrucke.
-    if (!p.grading && (OP_SIGN.test(p.n) || OP_PRIZE_ANY.test(p.n) || prizeKinds(p.n).length || OP_LOOSE.some(re => re.test(p.n)))) {
+    if (!p.grading && (hasSignature(p.n) || OP_PRIZE_ANY.test(p.n) || prizeKinds(p.n).length || OP_LOOSE.some(re => re.test(p.n)))) {
       return { ok: false, reason: 'Sonderdruck ohne getrennten Cardmarket-Preis' };
     }
     const pre = p.opCode.split('-')[0];
@@ -1183,7 +1189,7 @@
     const { p, onepiece: m } = r;
     if (!m || m.unsure !== 'version' || m.versions.length < 2 || r.rawSpecial ||
         (p.grading && !(p.grading.firm && p.grading.grade)) || opRarity(p.n) === 'unklar' ||
-        OP_SIGN.test(p.n) || OP_ANNIV.test(p.n) || OP_PRIZE_ANY.test(p.n) || prizeKinds(p.n).length ||
+        hasSignature(p.n) || OP_ANNIV.test(p.n) || OP_PRIZE_ANY.test(p.n) || prizeKinds(p.n).length ||
         OP_LOOSE.some(re => re.test(p.n)) || p.variant.silver ||
         /\b(?:v\.?\s*1|normal|regular|standard|base(?:\s+art)?)\b/.test(p.n)) return [];
     const options = [
@@ -1197,7 +1203,7 @@
   // ───────────────────────── eBay-Verkäufe (Slabs, Topps) ─────────────────────────
   // Topps: Spieler, Jahrgang, Produkt, Parallel, Seriennummer
   // Codex-Test B-021 (16.12.): Auch deutsche Farben und Autogrammhinweise beenden den Spielernamen.
-  const TOPPS_VOCAB = new Set(('signed signiert player worn photo trikot memorabilia pop population ' +
+  const TOPPS_VOCAB = new Set(('signed signiert handsigniert signatur signature unterschrift unterschrieben unsigned player worn photo trikot memorabilia pop population ' +
     'topps chrome stadium club sapphire finest museum merlin match attax flagship dynasty uefa champions league competitions summer signings ' +
     'competition bundesliga premier ucc ucl uel uecl pl rc rookie auto autograph autogramm autographs refractor refractors parallel numbered nummeriert wave prizm ' +
     'case hit selten sehr gold orange red green blue purple aqua black pink silver yellow sepia mojo speckle raywave lava future stars all etch rush members ' +
@@ -1409,7 +1415,7 @@
     const lg = TOPPS_LEAGUES.find(([, re]) => re.test(pn));
     const { cardText, eventSeries, event } = toppsEventNumbers(pn);
     const serial = toppsSerial(cardText);
-    const auto = TOPPS_AUTO.test(pn);
+    const auto = hasSignature(pn);
     const number = toppsNumber(cardText, p.title, auto);
     const cn = pn.replace(GRADE_GOLD, ' ').replace(/\b(red[-\s]*bull|red[-\s]*star|red[-\s]*devils|black[-\s]*label)\b/g, ' ').replace(/\bchrome\s*black\b/g, 'chrome');
     const colors = new Set([...cn.matchAll(/\b(gold|orange|red|green|blue|purple|aqua|black|pink|silver|yellow|magenta|teal|bronze|white|weiss|rot|grun|gruen|blau|lila|violett|schwarz|silber|gelb)\b/g)].map(m => COLOR_DE[m[1]] || m[1]));
@@ -1621,7 +1627,7 @@
       if (opRarity(q.n) && opRarity(q.n) !== opRarity(p.n)) out.push('Seltenheit ' + opRarity(q.n));
       const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
       if (a !== b) out.push(b == null ? 'Original statt PRB' : b ? `PRB-0${b}-Nachdruck` : a ? 'PRB-Ausgabe fehlt' : 'PRB-Nachdruck');
-      if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) out.push(OP_SIGN.test(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
+      if (hasSignature(q.n) !== hasSignature(p.n)) out.push(hasSignature(q.n) ? 'signiert' : 'ohne „signiert“ im Titel');
       if (OP_ANNIV.test(q.n) !== OP_ANNIV.test(p.n) ||
           (annivNo(p.n) && annivNo(q.n) && annivNo(p.n) !== annivNo(q.n))) out.push('Jubiläum');
       { const qv = q.variant || {}, pv = p.variant || {}; if (!!qv.silver !== !!pv.silver) out.push(pv.silver ? 'ohne „Silver“' : 'Silver'); if (!!qv.gold !== !!pv.gold) out.push(pv.gold ? 'ohne „Gold“' : 'Gold'); }
@@ -1641,6 +1647,7 @@
       if (out.includes('Turnier-/Pre-Release-Druck') && out.length > 1) out.splice(out.indexOf('Turnier-/Pre-Release-Druck'), 1);
     } else if (p.game === 'pokemon') {
       // fehlt das Wort nur im Verkaufstitel, kann es dieselbe Karte sein: so benennen (iPhone 15.12.: „ohne Reverse“ war unklar)
+      if (hasSignature(q.n)) out.push('Signatur');
       if (!!q.firstEd !== !!p.firstEd) out.push(q.firstEd ? '1. Edition' : 'ohne „1st Edition“ im Titel');
       if (fourthPrint(q.n) !== fourthPrint(p.n)) out.push('4. Druck');
       if (ballPrint(q.n) !== ballPrint(p.n)) out.push(ballPrint(q.n) || 'ohne passendes Ballmuster');
@@ -1663,7 +1670,6 @@
     const m = /\b(?:cert(?:ificate|ifikat)?|zertifi\w*)\s*[\s#:.]*(?:(?:-\s*)?(?:nr|no|nummer|number)\b)?[\s#:.]*(\d{7,10})\b/i.exec(String(text || ''));
     return m ? m[1] : null;
   }
-  const OP_SIGN = /\b(?:signed|signature|signiert\w*|autogramm\w*|autograph\w*)\b/;
   const opVariant = q => { const v = q.variant || {}; return v.red ? 'red' : v.manga ? 'manga' : v.wanted ? 'wanted' : v.sp ? 'sp' : v.tr ? 'tr' : v.alt ? 'alt' : 'normal'; };
   // japanische Set-Kürzel „sv1S“, „s12a“, „sm11b“, „m2a“ (ohne „SV9/SV94“ = Shiny-Vault-Nummer)
   const jpCodes = n => new Set([...n.matchAll(/(?:^|[^a-z0-9])((?:sv|sm|xy|bw|s|m)(?:1[0-2]|\d)[a-z]?)(?![a-z0-9\/])/g)].map(m => m[1]));
@@ -1865,6 +1871,7 @@
     return function (title) {
       const q = parse(title, { game: p.game });
       if (physicalDefect(p.n) || physicalDefect(q.n)) return false;
+      if (p.game === 'pokemon' && (hasSignature(p.n) || (!anyVariant && hasSignature(q.n)))) return false;
       if (q.langConflict || p.langConflict) return false;
       if (samePrint && !samePrint(q)) return false;
       if (mega && !mega(q)) return false;
@@ -1941,7 +1948,7 @@
       }
       // F-040 (Chrome, 17.12.): „The Best“ ohne Ausgabe wurde bei Vol. 2 als sicherer Treffer gezählt.
       if (p.game === 'onepiece' && !anyVariant) {
-        if (OP_SIGN.test(q.n) !== OP_SIGN.test(p.n)) return false;
+        if (hasSignature(q.n) !== hasSignature(p.n)) return false;
         const qv = q.variant || {}, pv = p.variant || {}; // Silber- und Gold-Drucke nur unter sich (iPhone 16.12.)
         if (!!qv.silver !== !!pv.silver || !!qv.gold !== !!pv.gold) return false;
         const a = (p.variant || {}).prb, b = (q.variant || {}).prb;
@@ -2209,6 +2216,8 @@
     if (p.multi && p.multiWeak && p.grading && p.grading.firm && p.grading.grade) p.multi = false; // „Komplett“ im Slab-Titel
     if (p.multi) { r.kind = 'multi'; return r; }
     if (physicalDefect(p.n)) { r.kind = 'physicalDefect'; return r; }
+    // F-053: Bei Pokémon sind Unterzeichner und Echtheit aus dem Kartencode nicht bestimmbar.
+    if (p.game === 'pokemon' && hasSignature(p.n)) { r.kind = 'signature'; return r; }
     if (p.game === 'topps' && toppsParts(p).ambiguous) { r.kind = 'ambiguousPlayer'; return r; }
     if (p.editionConflict) { r.kind = 'editionConflict'; return r; }
     if (p.langConflict) { r.kind = 'languageConflict'; return r; }
@@ -2368,7 +2377,7 @@
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.45';
+  const VERSION = 'v1.4.46';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -3685,6 +3694,8 @@
     // F-039 (Chrome, 17.12.): Evoli mit Crimp. Der Umfang des Fehlers ist individuell.
     if (r.kind === 'physicalDefect') return ui.set('wait', 'Crimp oder Fehlschnitt · kein Kaufwert', [
       h('div', null, 'Der Titel nennt einen individuellen Produktionsfehler. Bitte die Stelle auf den Fotos prüfen. Der Preis der normalen Karte ist dafür kein verlässlicher Vergleich.'), footer()]);
+    if (r.kind === 'signature') return ui.set('wait', 'Signatur im Titel · kein Kaufwert', [
+      h('div', null, 'Bitte prüfe auf den Fotos, ob die Unterschrift gedruckt oder handschriftlich ist und von wem sie stammt. Der Preis der normalen Karte ist dafür kein sicherer Vergleich.'), footer()]);
     if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
       h('div', null, 'Bitte Auflage in Titel, Artikelmerkmalen und auf dem Kartenfoto vergleichen.'), footer()]);
     if (r.kind === 'editionMissing') return ui.set('wait', 'Auflage offen · kein Kaufwert', [

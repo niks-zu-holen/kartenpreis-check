@@ -11,6 +11,8 @@ Für **Pokémon**, **One Piece** und **Topps**, ungegradet (RAW) und als Slab. K
 
 ## Was es zeigt
 
+Bei Pokémon mit Signaturhinweis im Titel entfällt der Kaufwert. Bei allen drei Marken bleiben signierte Verkäufe aus dem Vergleich für reguläre Karten heraus.
+
 Unter jedem erkannten Angebot steht ein Etikett, z. B. für eine PSA-10-Auktion:
 
 ```
