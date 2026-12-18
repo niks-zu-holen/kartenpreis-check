@@ -18,6 +18,18 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-057 (Chrome, 18.12.) Messeausgabe mit Aufdruck, Event vor oder nach dem Spieler.
+  ...kreuzvergleich('topps',['','National Chicago','Japan Edition'].map(x =>
+    '2023 Topps Chrome UCL Jamal Musiala Refractor '+x)),
+  ['2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München','topps',[
+    ['2023 Topps Chrome UCL Jamal Musiala Refractor National Chicago',true],
+    ['2023 Topps Chrome UCL The National Chicago Exclusive Jamal Musiala Refractor',true],
+    ['2023 Topps Chrome UCL Jamal Musiala Refractor',false],
+    ['2023 Topps Chrome UCL National Chicago Jamal Lewis Refractor',false],
+    ['2025 Topps Chrome UCL National Chicago Jamal Musiala Refractor',false],
+    ['2023 Topps Chrome UCL Jamal Musiala Refractor Chicago National',true],
+    ['2023 Topps Chrome UCL Jamal Musiala National Team Refractor',false],
+  ]],
   // F-056 (Chrome, 18.12.) Gleiche Farbe und Auflage, anderes Muster.
   ...kreuzvergleich('topps', ['Green','Green Pixel','Green Wave','Green Pulsar'].map(x =>
     'Topps Chrome Bundesliga Jamal Musiala '+x+' Refractor /99')),
@@ -2018,6 +2030,9 @@ for (const [s,risk] of [['Customer Card',true],['Customer-Karten',true],['Custom
   if (risk ? r.kind === 'fake' && !r.queries && !E.soldFilter(r.p)('One Piece Boa Hancock OP07-051 Japanisch') : !r.p.fake) ok++;
   else {bad++; console.log('FALSCH F-055',s,r.kind);}
 }
+const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
+if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
+else {bad++; console.log('FALSCH F-057',chicago.queries);}
 // F-054 (Chrome, 18.12.) Bei widersprechenden Merkmalen den regulären Kaufwert sperren.
 for (const [title, cardName, edition, conflict] of [
   ['Pokémon Glurak EX 006/165 151 Deutsch', 'Pikachu', 'Drachenwandel', true],

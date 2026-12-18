@@ -305,6 +305,8 @@
   // F-048 (Chrome, 17./18.12.): „Japan Ed.“ ist Teil der Ausgabe, kein Spieler
   // und keine bloße Sprachangabe. „Samurai Japan“ bleibt eine eigene Serie.
   const JAPAN_EDITION = /\b(?:japan(?:ese)?|jpn|jp|japanische)[-\s]+(?:ed(?:ition)?|ausgabe)\b\.?/i;
+  // F-057 (Chrome, 18.12.) Messeaufdruck, weder „National Team“ noch der Verein aus Chicago.
+  const NATIONAL_CHICAGO = /\b(?:the[-\s]+)?(?:national[-\s]+chicago|chicago[-\s]+national)(?:[-\s]+(?:exklusiv|exclusive))?\b/i;
   // F-027 (Archiv, 17.12.): „Auto PSA-ND SV Elversberg PSA 10“. Der erste Code verdeckte die Note.
   // F-033 (Chrome, 17.12.): Zweiter vollständiger Spielername bei „Ohtani & Sandy Koufax“.
   const secondPlayer = n => /\b[a-z]{2,}\s*&\s*[a-z]{2,}\s+[a-z]{2,}\b/.test(n) &&
@@ -1323,7 +1325,8 @@
     const caps = allCaps(String(p.title));
     // Codex-Test B-057 (16.12.): „Pop 3“ ist kein Spieler.
     // F-010 (Chrome, 16.12.): Druckmuster vor dem Spielernamen sind keine Namensteile.
-    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ').replace(BIG_TICKET, ' ').replace(WRECKING_CREW, ' ')
+    const nameTitle = String(p.title).replace(SAMURAI_JAPAN, ' ').replace(JAPAN_EDITION, ' ').replace(NATIONAL_CHICAGO, ' ')
+      .replace(BIG_TICKET, ' ').replace(WRECKING_CREW, ' ')
       .replace(PERSPECTIVES, ' ')
       .replace(/\b(?:(?:los angeles|la)\s+)?(?:dodgers|angels)\b/gi, ' ')
       .replace(/\b(?:neon[-\s]+nights?|sensational[-\s]+samurai)\b/gi, ' ').replace(/\bpop(?:ulation)?\s*[:.#-]?\s*\d+\b/gi, ' ')
@@ -1381,6 +1384,7 @@
     const textures = new Set(TEXTURES.filter(t => new RegExp(`\\b${t}\\b`).test(pn)));
     const first = player.length >= 2 ? norm(player[0]).replace(/[^a-z]/g, '') : null;
     return {
+      nationalChicago: NATIONAL_CHICAGO.test(pn),
       japanEdition: JAPAN_EDITION.test(pn.replace(SAMURAI_JAPAN, ' ')),
       player: player.join(' '), ambiguous, first, surname: player.length ? norm(player[player.length - 1]) : null, year, seasons: toppsSeasons(pn),
       product: prod ? prod[0] : null, league: lg ? lg[0] : null, number, soft: toppsSoft(cardText), serial, auto, eventSeries, event,
@@ -1434,7 +1438,8 @@
       const par = [...t.colors, t.refractor && 'refractor', ...t.textures];
       const ev = t.product === 'now' && !t.number && !t.soft ? toppsEventWords(p).slice(0, 2) : []; // „Derby Win“ (Nutzer 14.12.)
       return [...new Set([
-        J([t.player, 'topps', t.product, t.japanEdition && 'japan', t.eventSeries && '50/50', ...t.inserts, ...ev, t.auto && 'auto', ...par, ser, gradeTxt]),
+        J([t.player, 'topps', t.product, t.japanEdition && 'japan', t.nationalChicago && 'national chicago',
+          t.eventSeries && '50/50', ...t.inserts, ...ev, t.auto && 'auto', ...par, ser, gradeTxt]),
         J([t.player, 'topps', t.product, t.auto && 'auto', ...(t.product ? [] : par), gradeTxt]),
         J([t.player, 'topps', t.auto && 'auto', gradeTxt]),
       ])];
@@ -1616,6 +1621,7 @@
     } else if (p.game === 'topps') {
       // Codex-Test B-037 (16.12.): Das tatsächlich abweichende Merkmal benennen.
       const a = toppsParts(p), b = toppsParts(q);
+      if (a.nationalChicago !== b.nationalChicago) out.push(b.nationalChicago ? 'National Chicago' : 'ohne National Chicago');
       if (a.japanEdition !== b.japanEdition) out.push(b.japanEdition ? 'Japan Edition' : 'ohne Japan Edition');
       if (a.auto !== b.auto) out.push('Autogramm');
       if (a.relic !== b.relic) out.push('Patch/Relic');
@@ -1990,6 +1996,7 @@
           if (b.length >= 3 && !TOPPS_VOCAB.has(b) && !TEAM.has(b) && !GRADERS[b]) return false;
         }
         const qt = toppsParts(q);
+        if (!anyVariant && tp.nationalChicago !== qt.nationalChicago) return false;
         if (!anyVariant && tp.japanEdition !== qt.japanEdition) return false;
         if ((tp.ambiguous || qt.ambiguous) && norm(tp.player) !== norm(qt.player)) return false;
         // Codex-Test B-034 (16.12.): Auch „Bellingham, Jobe“ nennt einen anderen Vornamen.
