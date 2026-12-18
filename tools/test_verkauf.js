@@ -18,6 +18,15 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-056 (Chrome, 18.12.) Gleiche Farbe und Auflage, anderes Muster.
+  ...kreuzvergleich('topps', ['Green','Green Pixel','Green Wave','Green Pulsar'].map(x =>
+    'Topps Chrome Bundesliga Jamal Musiala '+x+' Refractor /99')),
+  ['Topps Chrome Bundesliga Jamal Musiala FC Bayern München Grün Pixel Refractor /99','topps',[
+    ['Topps Chrome Bundesliga Green Pixel Refractor Jamal Musiala /99',true],
+    ['Topps Chrome Bundesliga Jamal Musiala Green-Pixel Refractor /99',true],
+    ['Topps Chrome Bundesliga Jamal Musiala Green Refractor /99',false],
+    ['Topps Chrome Bundesliga Jamal Musiala Grün Pixel /50',false],
+  ]],
   // F-055 (Chrome, 18.12.) „Customer Card“ im Titel, als Fanmade beschrieben.
   ...[['One Piece Boa Hancock OP07-051 Japanisch','onepiece'],
       ['Pokémon Pikachu 025/165 English','pokemon'],
