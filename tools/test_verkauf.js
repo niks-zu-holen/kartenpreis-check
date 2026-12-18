@@ -1997,6 +1997,23 @@ let ok = 0, bad = 0;
     if(p.variant.prb===no)ok++;else{bad++;console.log('FALSCH F-040',name,p.variant.prb);}
   }
 }
+// F-054 (Chrome, 18.12.) Bei widersprechenden Merkmalen den regulären Kaufwert sperren.
+for (const [title, cardName, edition, conflict] of [
+  ['Pokémon Glurak EX 006/165 151 Deutsch', 'Pikachu', 'Drachenwandel', true],
+  ['Pokémon Glurak EX 006/165 151 Deutsch', 'Charizard', '151', false],
+  ['Pokémon Glurak EX 006/165 151 Deutsch', 'Glurak-ex', 'Drachenwandel', true],
+  ['Pokémon Glurak EX 006/165 151 Deutsch', 'Pokémon', 'Karmesin & Purpur', false],
+  ['Pokémon Glurak EX 006/165 151 Deutsch', 'Glurak, Pikachu', 'unbekannt', false],
+  ['Pokémon Pikachu 025/165 English PSA 10', 'Eevee', '', true],
+  ['Pokémon Pikachu 025/165 English PSA 10', 'Pikachu', '151', false],
+  ['Pokémon Glurak ex 151 Deutsch', 'Pikachu', '', true],
+  ['Pokémon Glurak ex 151 Deutsch', 'Charizard', '', false],
+]) {
+  const r = E.analyze(title, {pokemonDb: db, override: {cardName, edition}});
+  if (conflict ? r.kind === 'identityConflict' && !r.queries && !r.pokemon && !E.pokemonChoices(r,db).length :
+      ['raw','graded'].includes(r.kind)) ok++;
+  else {bad++; console.log('FALSCH F-054',title,cardName,edition,r.kind);}
+}
 // F-053 (18.12.) Auch ein signiertes Angebot selbst darf keinen regulären Wert erhalten.
 for (const s of ['Pokémon Glurak ex 199/165 Deutsch BGS 8.5 Auto 10','Pokémon Pikachu 025/165 English Signed',
     'Pokémon Glurak ex 151 Handsigniert','Pokémon Pikachu 025/165 ohne Rahmen mit Signatur']) {

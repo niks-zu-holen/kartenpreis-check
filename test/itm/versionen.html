@@ -73,6 +73,8 @@
     wahlPokeKlar: { titel: 'Pokemon 151 Charizard ex 199/165 PSA 10 EN', spiel: 'Pokémon TCG', sold: [
       ['Pokemon 151 Charizard ex 183/165 PSA 10 EN', 199], ['Pokemon 151 Charizard ex 199/165 PSA 10 EN', 919]] },
     wahlPokeRaw: { titel: 'Pokémon 151 Glurak ex DE NM', spiel: 'Pokémon TCG', sprache: 'Deutsch', zustand: 'Nicht bewertet', sold: [] },
+    falscheMerkmale: { titel: 'Pokémon Glurak ex 006/165 151 Deutsch', spiel: 'Pokémon TCG', sprache: 'Deutsch', zustand: 'Unbewertet', name: 'Pikachu', edition: 'Drachenwandel', sold: [] },
+    richtigeMerkmale: { titel: 'Pokémon Glurak ex 006/165 151 Deutsch', spiel: 'Pokémon TCG', sprache: 'Deutsch', zustand: 'Unbewertet', name: 'Charizard', edition: '151', sold: [] },
     signiert: { titel: 'Pokémon Glurak ex 199/165 Deutsch BGS 8.5 Auto 10', spiel: 'Pokémon TCG', sprache: 'Deutsch', sold: [['Glurak ex 199/165 Deutsch BGS 8.5', 181]] },
     signiertRaw: { titel: 'Pokémon Glurak ex 151 Deutsch handsigniert', spiel: 'Pokémon TCG', sprache: 'Deutsch', zustand: 'Unbewertet', sold: [] },
     ohneSignatur: { titel: 'Pokémon Glurak ex 199/165 Deutsch BGS 8.5', spiel: 'Pokémon TCG', sprache: 'Deutsch', sold: [
@@ -235,6 +237,8 @@
   const merk = [['Artikelzustand', 'Bewertet - ' + ((/\b(PSA|CGC|BGS|SGC)\s*(\d+(?:\.\d)?)\b/.exec(f.titel) || [0, 'PSA', '10']).slice(1).join(' '))], ['Spiel', f.spiel], ['Sprache', f.sprache || 'Englisch']];
   if (f.zustand) merk[0][1] = f.zustand;
   if (f.set) merk.push(['Set', f.set]);
+  if (f.edition) merk.push(['Edition', f.edition]);
+  if (f.name) merk.push(['Kartenname', f.name]);
   if (f.auflage) merk.push(['Besonderheiten', f.auflage]);
   if (f.cert) merk.push([f.dl ? 'Zertifikationsnummer' : 'Zertifizierungsnummer', f.cert]);
   if (f.dl) merk.push(['Bewertungsexperte', 'Professional Sports Authenticator (PSA)'], ['Bewertung', '10']);

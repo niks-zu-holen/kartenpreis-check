@@ -17,6 +17,7 @@
     li.innerHTML = '<div class="s-item__title">One Piece Roronoa Zoro OP06-118 SEC Parallel Foil 2024 EN</div><div class="s-item__price">EUR 80,00</div>';
     if (wahl) li.firstChild.textContent = 'One Piece Zoro OP06-118 SEC EN';
     if (raw) li.firstChild.textContent = 'Pokémon Mew 011/025 English Celebrations Holo PSA 10';
+    if (new URLSearchParams(location.search).has('merkmale')) li.firstChild.textContent = 'Pokémon Glurak ex 006/165 151 Deutsch';
     document.getElementById('liste').append(li);
   }
   window.KPC_TEST_SOLD = () => ({ items: [] });

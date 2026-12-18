@@ -1099,8 +1099,8 @@
     if (!rec || Date.now() - rec.t >= SOLD_TTL || rec.title !== E.norm(L.title)) return null;
     // F-047 (Chrome, 17.12.): Bei Mew stand PSA 10 im Titel und „Nicht bewertet“
     // im Zustand. Auch die explizite RAW-Angabe ist eine Information.
-    if (rec.grade) return { grading: rec.grade };
-    return rec.ungraded === true ? { ungraded: true, cond: rec.cond || null } : null;
+    const grade = rec.grade ? { grading: rec.grade } : rec.ungraded === true ? { ungraded: true, cond: rec.cond || null } : null;
+    return rec.identity ? { ...grade, ...rec.identity } : grade;
   }
   // F-046 (Nutzer, 17.12.): Das Foto entscheidet. Nur die angezeigten Möglichkeiten
   // zulassen. Ein anderer Titel, eine andere Sprache oder andere Produkt-IDs heben die Wahl auf.
@@ -1321,6 +1321,8 @@
     // F-039 (Chrome, 17.12.): Evoli mit Crimp. Der Umfang des Fehlers ist individuell.
     if (r.kind === 'physicalDefect') return ui.set('wait', 'Crimp oder Fehlschnitt · kein Kaufwert', [
       h('div', null, 'Der Titel nennt einen individuellen Produktionsfehler. Bitte die Stelle auf den Fotos prüfen. Der Preis der normalen Karte ist dafür kein verlässlicher Vergleich.'), footer()]);
+    if (r.kind === 'identityConflict') return ui.set('wait', 'Artikelmerkmale widersprüchlich · kein Kaufwert', [
+      h('div', null, 'Kartenname oder Edition in den Artikelmerkmalen passen nicht zum Angebotstitel. Bitte prüfe Name, Nummer, Set und Sprache auf dem Foto.'), footer()]);
     if (r.kind === 'signature') return ui.set('wait', 'Signatur im Titel · kein Kaufwert', [
       h('div', null, 'Bitte prüfe auf den Fotos, ob die Unterschrift gedruckt oder handschriftlich ist und von wem sie stammt. Der Preis der normalen Karte ist dafür kein sicherer Vergleich.'), footer()]);
     if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
@@ -2060,6 +2062,11 @@
     }
     const num = find(/^(kartennummer|card number)$/i); if (num) extra.push(num);
     const set = find(/^(set|serie)$/i); if (set) extra.push(set);
+    // F-054: Kartenname und Edition als Gegenprobe, nicht als weitere Wörter im Suchtext.
+    const cardName = find(/^(kartenname|card name)$/i);
+    const edition = find(/^edition$/i) || set;
+    if (cardName) override.cardName = cardName.slice(0, 100);
+    if (edition) override.edition = edition.slice(0, 100);
     // eBay.de benennt die Merkmale inzwischen „Bewertungsexperte“, „Bewertung“ und „Zertifikationsnummer“ (iPhone 15.12.:
     // Mega Meganium ex PSA 10, Zertifikat stand nur dort → kein Link)
     const grader = find(/(professioneller grader|professional grader|bewertungsexperte|bewertungsunternehmen|grading company|^grader$)/i);
@@ -2135,13 +2142,15 @@
     const seller = sc ? parseSeller(sc.textContent.replace(/\s+/g, ' ')) : null;
     if (seller && sc) { const nm = sc.querySelector('.x-sellercard-atf__info__about-seller a, a span, a'); seller.name = nm ? nm.textContent.trim().slice(0, 40) : null; }
     const sp = specificsHints(readSpecifics());
-    if (idM && (shipStore || importText || sp.override.grading || sp.override.ungraded)) {
+    const { cardName, edition } = sp.override;
+    const identity = (cardName || edition) && E.parse(title, sp.hint).game === 'pokemon' ? { cardName, edition } : null;
+    if (idM && (shipStore || importText || sp.override.grading || sp.override.ungraded || identity)) {
       const grade = sp.override.grading || null;
       const ungraded = !grade && sp.override.ungraded === true;
       const rec = { t: Date.now(), ship: shipStore, imp: importText, grade, ungraded,
-        cond: ungraded ? sp.override.cond || null : null, title: grade || ungraded ? E.norm(title) : null };
+        cond: ungraded ? sp.override.cond || null : null, identity, title: grade || ungraded || identity ? E.norm(title) : null };
       shared.set('ship:' + idM[1], rec).then(() => {
-        if (grade || sp.override.ungraded) return shared.set('grade_changed', { t: Date.now() });
+        if (grade || ungraded || identity) return shared.set('grade_changed', { t: Date.now() });
       }).catch(() => {});
     }
     const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');

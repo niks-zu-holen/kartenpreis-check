@@ -597,6 +597,22 @@
     const codes = (s.codeList || []).filter(c => !strict || (c.length >= 3 && !CODE_STOP.has(c)));
     return { id: s.id, year: +(s.r || '').slice(0, 4) || null, promo: PROMO_SET_RE.test(s.id) || PROMO_SET_RE.test(s.en || ''), nws, codes };
   }
+  // F-054 (Chrome, 18.12.) Glurak 151 mit „Pikachu“ und „Drachenwandel“ in den
+  // Merkmalen. Nur bekannte Namen bzw. eindeutige Sets prüfen, keine Ären oder Sammelbegriffe.
+  function pokemonIdentityConflict(p, match, db, info) {
+    if (!info || (!info.cardName && !info.edition)) return false;
+    const card = match?.ok && !match.unsure && match.card;
+    if (info.cardName && !/[,;|/]/.test(info.cardName)) {
+      const named = speciesOf(info.cardName, db);
+      const expected = card ? speciesOf(card.en || card.de || card.name, db) : p.species;
+      if (named.length === 1 && expected.length && !expected.some(group => group.some(t => named[0].includes(t)))) return true;
+    }
+    if (!info.edition || !card || !match.set || match.noCatalog) return false;
+    const key = words(info.edition).join(' ');
+    if (!key || ERA_SET.has(key)) return false;
+    const sets = db.sets.filter(s => s.g === match.set.g && s.nws.some(nw => nw.join(' ') === key));
+    return sets.length === 1 && sets[0].id !== match.set.id;
+  }
   function matchPokemon(p, db) {
     const n = p.n, w = p.w, wset = new Set(w);
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
@@ -2169,6 +2185,9 @@
       // „Charizard Blastoise Venusaur PSA 10 Set“ (Chrome-Test 14.12.): drei verschiedene Pokémon ohne „&“ = mehrere Karten
       const kinds = new Set(p.species.map(gr => [...gr].sort().join('|')));
       r.pokemon = matchPokemon(p, ctx.pokemonDb);
+      if (pokemonIdentityConflict(p, r.pokemon, ctx.pokemonDb, ctx.override)) {
+        r.kind = 'identityConflict'; r.pokemon = null; return r;
+      }
       // F-020: „Master Ball“ als Trainername ist kein Holo-Muster.
       if (r.pokemon?.ok && ballPrint(p.n) && [r.pokemon.card.en, r.pokemon.card.de].some(s => /^(?:master|meister|poke)[ -]*ball$/.test(norm(s)))) {
         p.ballTrainer = true;
