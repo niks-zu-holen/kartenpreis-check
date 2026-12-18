@@ -28,6 +28,12 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-073 (Härtetest, 18.12.) Bundle ist hier Teil des englischen Pokémon-Namens.
+  ['Pokemon Iron Bundle SVP 066 EN Pokemon Center Stamped PSA 9','pokemon',[
+    ['Pokemon Iron Bundle SVP 066 EN PC Stamp PSA 9',true],
+    ['Pokemon Iron Bundle SVP 066 EN PC Stamp PSA 9 Bundle',false],
+    ['Pokemon Iron Bundle SVP 066 EN PC Stamp PSA 9 + Booster Bundle',false],
+    ['Pokemon Iron Bundle SVP 066 EN Unstamped PSA 9',false]]],
   // F-072 (Chrome, 18.12.) Die Karte mit und ohne Center-Stempel trägt dieselbe Nummer.
   ...['Snorlax SVP 051','Charmander SVP044','Magneton SVP 159','Eevee SVP173'].flatMap(name =>
     ['', ' PSA 9'].flatMap(g => {
