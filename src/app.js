@@ -386,6 +386,11 @@
     // F-049 (18.12.): Auch eine einzelne, teure Ausgabe kann die abgebildete sein.
     // Nur bereits passende Verkäufe, vor Mehrheits- und Preisfilter, ohne Preisvorschläge.
     let choiceRows = null, conflict = null;
+    // F-062 (Chrome, 18.12.) Bei Rayquaza GX verdrängten drei 177a-Verkäufe
+    // die andere Nummer. Ohne eigene Nummer entscheidet die Mehrheit nicht.
+    if (r.p.game === 'pokemon') {
+      conflict = E.mixedNumbers(r.p, r.pokemon, arr.filter(h => !h.offer).map(h => h.title));
+    }
     if (ebaySales && EBAY_LIKE && r.p.game === 'topps') {
       let candidates = arr.filter(h => !h.offer);
       if (E.toppsParts(r.p).product === 'now') {
@@ -1695,6 +1700,12 @@
           h('button', { class: 'kpc-btn', type: 'button', on: { click: ev => { stop(ev); load(true, true); } } }, 'Neu laden'));
         // Codex-Test B-051 (16.12.): Bei unvereinbaren Reihen keinen Kaufwert aus unterschiedlichen Karten bilden.
         const group = s.n || s.choiceRows ? s : s.p130 && s.p130.n ? s.p130 : s.man && s.man.eur ? s.man.st : s.us;
+        if (p.game === 'pokemon' && group?.mixed) {
+          return openSet('wait', label + ' · Nr. fehlt · kein Kaufwert', [
+            h('div', null, 'Die Verkäufe nennen verschiedene Kartennummern (' + group.mixed.join(', ') +
+              '). Bitte prüfe die Nummer auf dem Foto und in den Artikelmerkmalen.'),
+            h('table', { class: 'kpc-sold' }, rows(group.items)), links, stand, footer()]);
+        }
         if (group && group.mixed && (['Produktlinie', 'Jahrgang', 'Parallele', 'Auflage'].includes(group.mixed[0]) ||
             (EBAY_LIKE && p.game === 'topps' && group.mixed[0].startsWith('#')))) {
           const [field, ...values] = group.mixed[0].startsWith('#') ? ['Kartennummer', ...group.mixed] : group.mixed;
