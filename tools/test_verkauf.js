@@ -28,6 +28,10 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-063 (Chrome, 18.12.) Die Note folgt direkt auf AGS, PSA ist ein Suchwort.
+  ...[['Topps Chrome Max Verstappen #152','topps'],['One Piece Nami OP01-016 EN','onepiece'],
+      ['Pokémon Pikachu 025/165 English','pokemon']].map(([t,g]) =>
+    [t+' PSA AGS 9.5',g,[[t+' AGS 9.5',true],[t+' PSA 9.5',false],[t+' AGS 9',false]]]),
   // F-061 (Chrome, 18.12.) Niederländisches Merkmal „Kaartnummer“ enthält 240/150.
   ['Pokémon Shiny Rayquaza GX PSA 9 MINT 240/150','pokemon',[
     ['2018 Pokémon Rayquaza GX #177a/168 Shiny Hidden Fates Full Art PSA 9',false],
@@ -2121,6 +2125,11 @@ for (const [t,num,kind] of [
     kind === 'raw' ? r.pokemon?.ok : r.p.lang === 'ja' && r.queries?.[0].includes('240') &&
     !E.soldFilter(r.p,r.pokemon)('Rayquaza GX #177a/168 PSA 9') && E.soldFilter(r.p,r.pokemon)('Rayquaza GX 240/150 JP PSA 9'));
   if(pass) ok++; else {bad++; console.log('FALSCH F-061',t,num,r.kind);}
+}
+for (const [t,f,g] of [['PSA AGS 9.5','AGS',9.5],['PSA CGC 10','CGC',10],['PSA 9 BGS','PSA',9],['BGS PSA 10','PSA',10]]) {
+  const grade = E.parse('Topps Chrome Max Verstappen #152 '+t).grading;
+  if (grade?.firm === f && grade.grade === g) ok++;
+  else {bad++; console.log('FALSCH F-063',t,grade);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;

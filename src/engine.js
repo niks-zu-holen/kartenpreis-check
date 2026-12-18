@@ -176,6 +176,9 @@
       neg = false;
     }
     const gradeAfter = (from) => {
+      // F-063 (Chrome, 18.12.) In „PSA AGS 9.5“ gehört die Note nur zum
+      // unmittelbar davorstehenden Grader. Die frühere Nennung belegt keine PSA-Note.
+      if (GRADERS[w[from + 1]] && isGrade(w[from + 2])) return [];
       const cand = [];
       for (let j = from + 1; j < Math.min(w.length, from + 8); j++) {
         const t = w[j];
