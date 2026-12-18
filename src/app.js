@@ -1321,6 +1321,8 @@
     // F-039 (Chrome, 17.12.): Evoli mit Crimp. Der Umfang des Fehlers ist individuell.
     if (r.kind === 'physicalDefect') return ui.set('wait', 'Crimp oder Fehlschnitt · kein Kaufwert', [
       h('div', null, 'Der Titel nennt einen individuellen Produktionsfehler. Bitte die Stelle auf den Fotos prüfen. Der Preis der normalen Karte ist dafür kein verlässlicher Vergleich.'), footer()]);
+    if (r.kind === 'signature') return ui.set('wait', 'Signatur im Titel · kein Kaufwert', [
+      h('div', null, 'Bitte prüfe auf den Fotos, ob die Unterschrift gedruckt oder handschriftlich ist und von wem sie stammt. Der Preis der normalen Karte ist dafür kein sicherer Vergleich.'), footer()]);
     if (r.kind === 'editionConflict') return ui.set('wait', 'Auflage widersprüchlich · kein Kaufwert', [
       h('div', null, 'Bitte Auflage in Titel, Artikelmerkmalen und auf dem Kartenfoto vergleichen.'), footer()]);
     if (r.kind === 'editionMissing') return ui.set('wait', 'Auflage offen · kein Kaufwert', [

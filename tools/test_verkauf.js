@@ -18,6 +18,23 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-053 (Gegenproben zum Glurak-Slab, 18.12.) Die zweite Note kann das Autogramm bewerten.
+  ...[['Pokémon Glurak ex 199/165 Deutsch BGS 8.5','pokemon'],
+      ['Pokémon Pikachu 025/165 English','pokemon'],
+      ['One Piece Nami OP01-016 PSA 10','onepiece'],
+      ['Topps Chrome Jude Bellingham #22 PSA 10','topps']].map(([t,game]) => [t,game,[
+    ...['Signed','Auto 10','Auto10','handsigniert','Signatur','Signature','mit Unterschrift','Autogramm','hand signed'].map(s => [t+' '+s,false]),
+    ...['','nicht signiert','unsigned','non-auto','ohne Autogramm','no signature'].map(s => [t+' '+s,true]),
+  ]]),
+  ['Topps Chrome Jude Bellingham #22 Auto PSA 10','topps',[
+    ['Topps Chrome Jude Bellingham #22 PSA 10 handsigniert',true],
+    ['Topps Chrome Jude Bellingham #22 PSA 10 non-auto',false],
+    ['Topps Chrome Jude Bellingham #22 PSA 10 ohne Autogramm',false],
+  ]],
+  ['One Piece Nami OP01-016 Signature PSA 10','onepiece',[
+    ['One Piece Nami OP01-016 PSA 10 Signatur',true],
+    ['One Piece Nami OP01-016 PSA 10 nicht signiert',false],
+  ]],
   // F-052 (Chrome, 18.12.) PSA-Label 2024-25, Titel mit Leerzeichen und eigener Kartennummer.
   ['Lamine Yamal #17 FC Barcelona Topps Now UCL 2024 25 PSA 10','topps',[
     ['2023-24 Topps Now UCL Lamine Yamal #17 PSA 10',false],
@@ -1979,6 +1996,13 @@ let ok = 0, bad = 0;
     const p=E.parse('One Piece Nami OP01-016 '+name);
     if(p.variant.prb===no)ok++;else{bad++;console.log('FALSCH F-040',name,p.variant.prb);}
   }
+}
+// F-053 (18.12.) Auch ein signiertes Angebot selbst darf keinen regulären Wert erhalten.
+for (const s of ['Pokémon Glurak ex 199/165 Deutsch BGS 8.5 Auto 10','Pokémon Pikachu 025/165 English Signed',
+    'Pokémon Glurak ex 151 Handsigniert','Pokémon Pikachu 025/165 ohne Rahmen mit Signatur']) {
+  const r = E.analyze(s,{pokemonDb:db});
+  if (r.kind === 'signature' && !r.queries && !r.pokemon && !E.pokemonPrice({trend:50},r.p) && !E.soldFilter(r.p,r.pokemon)(s)) ok++;
+  else {bad++; console.log('FALSCH F-053',s,r.kind);}
 }
 // F-039 (eBay, 17.12.2026) Individuelle Crimps und Fehlschnitte aus dem Preisvergleich nehmen
 {
