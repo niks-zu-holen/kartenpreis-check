@@ -199,6 +199,12 @@
       const cnt = {};
       for (const o of occ) { if (o.neg) continue; const c = gradeAfter(o.i); if (c.length && c[0].direct) (cnt[o.firm] = cnt[o.firm] || []).push(c); }
       const own = (cnt[real.firm] || []).length;
+      // F-058 (Chrome, 18.12.) „PSA One Piece … PSA 10“ hat erst hinten eine Note.
+      // Nur eine eindeutige direkte Note desselben, nicht verneinten Graders übernehmen.
+      if (!cand.length && own) {
+        if (new Set(cnt[real.firm].map(c => c[0].g)).size > 1) return { firm: real.firm, grade: null, unsure: true };
+        cand = cnt[real.firm][0];
+      }
       // „PSA CGC Pristine 10“ (Chrome-Test 14.12.): erster Grader ohne eigene Note, ein anderer mit Note direkt dahinter → der andere
       const weak = !own && !(cand.length && cand[0].direct);
       const best = Object.entries(cnt).filter(([f, l]) => f !== real.firm && (weak ? l.length >= 1 : l.length >= 2 && l.length > own)).sort((a, b) => b[1].length - a[1].length)[0];

@@ -18,6 +18,12 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-058 (Chrome, 18.12.) Der erste Grader steht ohne Note am Titelanfang.
+  ...[['One Piece TCG EN Monkey D. Luffy OP13-118 Manga Alt Art','onepiece','PSA','10'],
+      ['Pokémon Pikachu 025/165 English','pokemon','BGS','9.5'],
+      ['Topps Chrome Jamal Musiala #81','topps','PSA','9']].map(([t,game,f,g]) => [
+    f+' '+t+' '+f+' '+g,game,[[t+' '+f+' '+g,true],[t,false],[t+' '+f+' 8',false]],
+  ]),
   // F-057 (Chrome, 18.12.) Messeausgabe mit Aufdruck, Event vor oder nach dem Spieler.
   ...kreuzvergleich('topps',['','National Chicago','Japan Edition'].map(x =>
     '2023 Topps Chrome UCL Jamal Musiala Refractor '+x)),
@@ -2029,6 +2035,17 @@ for (const [s,risk] of [['Customer Card',true],['Customer-Karten',true],['Custom
   const r = E.analyze('One Piece Boa Hancock OP07-051 Japanisch '+s,{opDb});
   if (risk ? r.kind === 'fake' && !r.queries && !E.soldFilter(r.p)('One Piece Boa Hancock OP07-051 Japanisch') : !r.p.fake) ok++;
   else {bad++; console.log('FALSCH F-055',s,r.kind);}
+}
+for (const [title, expected] of [
+  ['PSA One Piece TCG EN Monkey D. Luffy OP13-118 Manga Alt Art PSA 10 2025',10],
+  ['PSA Pokémon Pikachu 025/165 English no PSA 10',null],
+  ['PSA Pokémon Pikachu 025/165 English PSA 10 Kandidat',null],
+  ['PSA Pokémon Pikachu 025/165 English PSA 8 PSA 9',null],
+  ['PSA Pokémon Pikachu 025/165 English PSA 9 PSA 9',9],
+]) {
+  const g = E.analyze(title,{opDb,pokemonDb:db}).p.grading;
+  if ((g?.grade ?? null) === expected && (!expected || g.firm === 'PSA')) ok++;
+  else {bad++; console.log('FALSCH F-058', title, g);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
