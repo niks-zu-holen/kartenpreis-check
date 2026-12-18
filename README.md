@@ -11,6 +11,8 @@ Für **Pokémon**, **One Piece** und **Topps**, ungegradet (RAW) und als Slab. K
 
 ## Was es zeigt
 
+Bei One-Piece-Slabs müssen Angebot und Verkauf ausdrücklich dieselbe Sprache nennen. Eine eindeutige Angabe in den Artikelmerkmalen kann die fehlende Sprache des Angebots ergänzen. Bei widersprüchlichen Angaben entfällt der Wert. Für RAW bleibt die bisherige Englisch-Annahme bestehen.
+
 Bei Pokémon mit Signaturhinweis im Titel entfällt der Kaufwert. Bei allen drei Marken bleiben signierte Verkäufe aus dem Vergleich für reguläre Karten heraus.
 
 Unter jedem erkannten Angebot steht ein Etikett, z. B. für eine PSA-10-Auktion:

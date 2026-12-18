@@ -3,6 +3,14 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.49 (18.12.2026) · Sprache bei One-Piece-Slabs und Druckvarianten
+
+- Für One-Piece-Slabs müssen Angebot und Verkauf eine eindeutige, übereinstimmende Sprache haben. Beim Angebot können die Artikelmerkmale eine fehlende Angabe ergänzen. Bei Widersprüchen entfällt der Kaufwert. Alte Verkäufe werden beim Lesen neu gefiltert.
+- Bei Pokémon verhindern eindeutige Widersprüche zwischen Titel und Kartenname oder Edition einen Kaufwert. Nach dem Öffnen kennt die Trefferliste die Merkmale desselben Artikels.
+- „Customer Card“ und weitere Custom-Schreibweisen lösen bei allen drei Marken eine Warnung aus. Ein späteres „PSA 10“ wird auch bei vorangestelltem „PSA“ erkannt.
+- Bei Topps sind Pixel und National Chicago eigene Merkmale. Die Messebezeichnung gehört nicht zum Spielernamen.
+- 1.4.47 und 1.4.48 waren lokale Prüfstände.
+
 ## 1.4.46 (18.12.2026) · Signaturen im Kartentitel
 
 - Pokémon mit Signaturhinweis erhalten keinen regulären Kaufwert. Das gilt auch für RAW-Karten und für Slabs mit zweiter Note wie „BGS 8.5 Auto 10“.
