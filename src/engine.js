@@ -118,7 +118,7 @@
   // Nachbildungen: Proxy, Replik, Metallkarte, Fan-Art (Chrome-Test 14.12.: „Enel … Alt Art PROXY“ bekam Grün, ein „Solid Metal …
   // Gold - 1st Edition“-Glurak für 12 € zählte als Verkauf). „Metal“ allein nicht (Metall-Energie, Full Metal Wall)
   // Codex-Test B-009 (16.12.): Auch Fan-Made und Custom-Card sind Nachbildungen.
-  const FAKE_RE = /\b(?:prox(?:y|ies)|replik\w*|replica|repro|fake|fan[-\s]*(?:made|art)|custom[-\s]*(?:card|karte|art)|orica|inoffiziell\w*|unofficial|nachbildung|metal(?:l)?\s*(?:card|karte|cards|karten)|solid\s*metal|gold\s*metal|metal\s*gold|24\s*k(?:t|arat)?\s*gold|gold\s*plated|vergoldet)\b/;
+  const FAKE_RE = /\b(?:prox(?:y|ies)|replik\w*|replica|repro|fake|fan[-\s]*(?:made|art)|custom(?:er)?[-\s]*(?:cards?|karten?)|custom[-\s]*art|orica|inoffiziell\w*|unofficial|nachbildung|metal(?:l)?\s*(?:card|karte|cards|karten)|solid\s*metal|gold\s*metal|metal\s*gold|24\s*k(?:t|arat)?\s*gold|gold\s*plated|vergoldet)\b/;
   // Chrome-Test 15.12. (TRADER, Topps-Seite): „Eco-Pack“, „Collector Tin“, „Mega Tin“, „Starter Pack“, „… Trading Cards - Booster“ (nicht „Starter Set/Deck“: Set-Namen bei Pokémon und One Piece)
   // bekamen „Verkaufswert laden“. Tin nur mit Zusatz („Tin Promo“ ist eine Karte), „Booster“ nur als letztes Wort nach Strich
   // Codex-Test B-008 (16.12.): Zubehör alleine und digitale Codes, kein Ausschluss für „mit Sleeve“.
@@ -1773,6 +1773,8 @@
     return master && poke ? 'unklar' : master ? 'Meisterball' : poke ? 'Pokéball' : '';
   }
   function soldFilter(p, match, opts) {
+    // F-055 (Chrome, 18.12.) Auch „Customer Card“ kann eine Fan-Karte bezeichnen.
+    if (p.fake) return () => false;
     const anyLang = !!(opts && opts.anyLang);
     const mainDens = new Set((match && match.mainDens) || []);
     const g = p.grading;

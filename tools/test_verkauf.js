@@ -18,6 +18,13 @@ function kreuzvergleich(spiel, titel) {
   return titel.map((angebot, i) => [angebot, spiel, titel.map((verkauf, j) => [verkauf, i === j])]);
 }
 const FAELLE = [
+  // F-055 (Chrome, 18.12.) „Customer Card“ im Titel, als Fanmade beschrieben.
+  ...[['One Piece Boa Hancock OP07-051 Japanisch','onepiece'],
+      ['Pokémon Pikachu 025/165 English','pokemon'],
+      ['Topps Chrome Jude Bellingham #22 PSA 10','topps']].map(([t,game]) => [t,game,[
+    ...['Customer Card','Customer-Karte','Custom Cards','Customkarten'].map(s => [t+' '+s,false]),
+    [t,true],
+  ]]),
   // F-053 (Gegenproben zum Glurak-Slab, 18.12.) Die zweite Note kann das Autogramm bewerten.
   ...[['Pokémon Glurak ex 199/165 Deutsch BGS 8.5','pokemon'],
       ['Pokémon Pikachu 025/165 English','pokemon'],
@@ -1996,6 +2003,11 @@ let ok = 0, bad = 0;
     const p=E.parse('One Piece Nami OP01-016 '+name);
     if(p.variant.prb===no)ok++;else{bad++;console.log('FALSCH F-040',name,p.variant.prb);}
   }
+}
+for (const [s,risk] of [['Customer Card',true],['Customer-Karten',true],['Customer Service',false],['Customs',false]]) {
+  const r = E.analyze('One Piece Boa Hancock OP07-051 Japanisch '+s,{opDb});
+  if (risk ? r.kind === 'fake' && !r.queries && !E.soldFilter(r.p)('One Piece Boa Hancock OP07-051 Japanisch') : !r.p.fake) ok++;
+  else {bad++; console.log('FALSCH F-055',s,r.kind);}
 }
 // F-054 (Chrome, 18.12.) Bei widersprechenden Merkmalen den regulären Kaufwert sperren.
 for (const [title, cardName, edition, conflict] of [

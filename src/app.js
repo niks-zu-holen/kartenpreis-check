@@ -1333,7 +1333,7 @@
       h('div', { class: 'kpc-note' }, 'Der mögliche Nachname kann auch eine Farbe oder ein Vereinsname sein. Bitte den vollständigen Namen und die Variante prüfen.'), footer()]);
     if (r.kind === 'languageConflict') return ui.set('wait', 'Kartensprache widersprüchlich · kein sicherer Vergleich', footer());
     if (r.kind === 'fake') // Proxy, Replik, Metallkarte: kein Original (Chrome-Test 14.12.: „Enel … PROXY“ bekam Grün)
-      return ui.set('wait', 'Nachbildung (Proxy/Replik) · kein Originalwert', [h('div', null, 'Laut Titel keine Originalkarte (Proxy, Replik, Metallkarte, Fan-Art). Dafür gibt es keinen Vergleich.'), footer()]);
+      return ui.set('wait', 'Mögliche Nachbildung · kein Originalwert', [h('div', null, 'Der Titel enthält einen Hinweis auf eine Nachbildung oder Fan-Karte. Ohne sicheren Nachweis eines Originals entfällt der Vergleich.'), footer()]);
     if (r.kind === 'sealed' || r.kind === 'multi') {
       if (L.mode === 'item' && !L.quiet) {
         if (r.kind === 'sealed') return ui.set('wait', 'Sealed-Produkt – kein Einzelkarten-Wert', footer());
