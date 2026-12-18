@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.55 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.56 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.55
+// @version      1.4.56
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.55 – gebaut 2026-12-18 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.56 – gebaut 2026-12-18 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -2589,7 +2589,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.55';
+  const VERSION = 'v1.4.56';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -4566,12 +4566,17 @@ const GM = (() => {
     injectCss();
     if (L.el) L.el.__kpcShown = true; // (Vinted zeichnet Karten manchmal neu: dann Etikett wieder anhängen)
     const ui = mount(L.anchor, L.mode);
+    if (itemState?.listing === L) itemState.box = ui.box;
     if (EBAY_LIKE && L.mode === 'list' && L.itemId) {
       L.gradeChecked = Date.now();
       ui.box.__kpcListing = L;
     }
     const rm = ui.remove;
-    ui.remove = () => { if (L.el) L.el.__kpcGone = true; rm(); }; // absichtlich ohne Etikett (Sealed, Sammelangebot …): nicht neu anhängen
+    ui.remove = () => {
+      if (L.el) L.el.__kpcGone = true;
+      if (itemState?.box === ui.box) itemState.box = null;
+      rm();
+    };
     evaluate(L, ui).catch(e => ui.set('wait', 'Kartenpreis: Fehler (antippen)', [h('div', null, String(e && e.message || e)), footer()]));
   }
 
@@ -4747,14 +4752,16 @@ const GM = (() => {
     const t = (og && og.content) || '';
     return t.replace(/\s*\|\s*eBay.*$/i, '').trim() || null;
   }
-  let itemKey = null;
+  // F-074 (Chrome, 18.12.) Beim Neuaufbau des Preisbereichs kann das Etikett
+  // verschwinden. Dasselbe Element mit der laufenden Abfrage wieder einsetzen.
+  let itemState = null;
   function itemPage() {
     const key = location.pathname;
-    if (itemKey === key) return;
+    const previous = itemState?.key === key ? itemState : null;
+    if (previous && (!previous.box || previous.box.isConnected || previous.repairs >= 3)) return;
     const title = itemTitle();
     const priceEl = document.querySelector('.x-price-primary, [data-testid="x-price-primary"]');
     if (!title || !priceEl) return; // Seite noch nicht fertig → nächster Durchlauf
-    itemKey = key;
     document.querySelectorAll('.kpc-item').forEach(x => x.remove()); // Etikett einer vorher angezeigten Seite
     const anchor = priceEl.closest('.x-price-section, [data-testid="x-price-section"], .x-bin-price') || priceEl;
     const auction = [...document.querySelectorAll('a, button')].some(b => /^\s*Bieten\s*$/.test(b.textContent)) || /\b\d+\s*Gebote?\b/.test((anchor.parentElement || anchor).textContent);
@@ -4802,7 +4809,17 @@ const GM = (() => {
       }).catch(() => {});
     }
     const fullTitle = [title, ...sp.extra.filter(x => !E.norm(title).includes(E.norm(x)))].join(' ');
-    run({ title: fullTitle, baseTitle: title, itemId: idM?.[1], priceText, foreignText, shipText, importText, note, anchor, mode: 'item', auction, seller, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override, cert: sp.cert });
+    const listing = { title: fullTitle, baseTitle: title, itemId: idM?.[1], priceText, foreignText, shipText, importText, note, mode: 'item', auction, seller, hint: sp.hint.game ? sp.hint : searchHint(), override: sp.override, cert: sp.cert };
+    const signature = JSON.stringify(listing);
+    if (previous && previous.signature === signature) {
+      previous.repairs++;
+      previous.listing.anchor = anchor;
+      anchor.after(previous.box);
+      return;
+    }
+    listing.anchor = anchor;
+    itemState = { key, listing, signature, repairs: previous ? previous.repairs + 1 : 0 };
+    run(listing);
   }
 
   // ───────────── Angebot aus der eBay-App (Kurzbefehl: Bildschirmfoto → Texterkennung → Safari) ─────────────
@@ -5211,7 +5228,11 @@ const GM = (() => {
     else { if (/^#kpcr=/.test(location.hash)) ocrBanner(); scanResults(); }
   }
   let pending = false;
-  const mo = new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; scan(); }, 400); });
+  const mo = new MutationObserver(() => {
+    if (itemState?.box && !itemState.box.isConnected && itemState.key === location.pathname) itemPage();
+    if (pending) return;
+    pending = true; setTimeout(() => { pending = false; scan(); }, 400);
+  });
   function start() {
     if (IS_SCP || IS_PC) { scpStart().catch(e => extBox('Kartenpreis-Check · Preis übernehmen')('Fehler: ' + (e && e.message || e))); return; }
     if (IS_130) { p130Start().catch(e => extBox('Kartenpreis-Check · Verkäufe übernehmen')('Fehler: ' + (e && e.message || e))); return; }

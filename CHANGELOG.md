@@ -3,6 +3,10 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.56 (18.12.2026) · Preisfeld auf der eBay-Artikelseite
+
+- Entfernt eBay beim Neuaufbau des Preisbereichs die Anzeige, setzt der Check sie für unveränderte Angebote wieder ein. Eine laufende Abfrage bleibt dabei erhalten. Geänderte Angebotsdaten werden neu geprüft.
+
 ## 1.4.55 (18.12.2026) · Härtetest für gleich aussehende Drucke
 
 - One Piece trennt Pre-Errata, Errata und Verkäufe ohne Angabe zur Textfassung. Bei einer ausdrücklich genannten Textfassung entfällt der allgemeine Cardmarket-Preis.

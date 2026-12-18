@@ -76,6 +76,9 @@
       ['2023 Topps Chrome UCL Jamal Musiala Refractor PSA 10', 125], ['2023 Topps Chrome UCL Jamal Musiala Refractor National Chicago PSA 10', 195]] },
     ironBundle: { titel: 'Pokemon Iron Bundle SVP 066 EN PSA 9', spiel: 'Pokémon TCG', sold: [
       ['Pokemon Iron Bundle SVP 066 EN Pokemon Center Stamped PSA 9',148], ['Pokemon Iron Bundle SVP 066 EN Unstamped PSA 9',15]] },
+    preisNeu: { titel: 'Topps Chrome Bundesliga 2025-26 Jamal Musiala 50/99 #81 Green', spiel: 'Sport Trading Cards', zustand: 'Unbewertet', sold: [
+      ['Jamal Musiala /99 Topps Chrome Bundesliga 25/26 FC Bayern München Green',5],
+      ['Jamal Musiala Topps Chrome Bundesliga 25/26 Green Lava /99 #81',35]] },
     stempelOffen: { titel: 'Snorlax SVP 051 PSA 9', spiel: 'Pokémon TCG', sold: [
       ['Snorlax SVP 051 Pokemon Center 151 Stamped Black Star Promo PSA 9',195],
       ['Snorlax SVP 051 Unstamped PSA 9',60], ['Snorlax SVP 051 PSA 9',750]] },
@@ -293,6 +296,18 @@
     fetch(local).then(r => r.text().then(t => o.onload({ status: r.status, responseText: t }))).catch(() => o.onerror());
   } };
   window.KPC_CALLS = [];
+  // F-074 (Nachstellung zum Chrome-Test am 18.12.) Die Seite zeichnet den Preis neu.
+  if (new URLSearchParams(location.search).get('fall') === 'preisNeu') {
+    const btn = document.createElement('button');
+    btn.id = 'preisNeu';
+    btn.textContent = 'Preisbereich neu aufbauen';
+    btn.onclick = () => {
+      const price = document.querySelector('.x-price-section');
+      if (price.nextElementSibling?.classList.contains('kpc-item')) price.nextElementSibling.remove();
+      price.replaceWith(price.cloneNode(true));
+    };
+    document.body.append(btn);
+  }
   // Auch bei null passenden Topps-Treffern bleibt die Testseite offline.
   window.KPC_TEST_FETCH_US = async url => ({ status: 200, ok: true, url, text: async () => '<html><body><h1>0 results</h1></body></html>' });
   window.KPC_TEST_SOLD = q => { KPC_CALLS.push(q); return { items: f.sold.map(([title, price, offer, id], i) => ({ title, price, date: (id ? 12 : 12 - i) + '. Dez. 2026', offer: !!offer, url: 'https://www.ebay.de/itm/' + (id || 300 + i) })) }; };
