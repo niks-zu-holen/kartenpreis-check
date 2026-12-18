@@ -355,6 +355,12 @@
       : game === 'topps' && hasSignature(n) ? norm(String(title).replace(/\b([A-Z]{2,4})[-–]([A-Z]{2,4})\b/g,
         (code, a, b) => autoGradeCode(norm(a), norm(b)) ? ' ' : code)) : n;
     const grading = parseGrading(gradeText === n ? w : words(gradeText), gradeText);
+    // F-071 (Chrome, 18.12.) Die ETB kann die Herkunft der einzelnen Promo bezeichnen.
+    // Nur diesen Ausdruck entfernen. Weitere Boxen und „sealed“ bleiben Ausschlussgründe.
+    const fromEtb = game === 'pokemon' && /\b(?:svp|mep)[-\s/]*\d{2,3}\b/.test(n) &&
+      /\b(?:stamp(?:ed)?|gestempelt|stempel)\b/.test(n) && !/\+|\b(?:mit|with|inkl|inklusive|including)\b/.test(n) &&
+      ((grading?.firm && grading.grade) || /\bpromo(?:karte)?\b/.test(n));
+    const packaging = n.replace(/\b(?:etb|elite\s*trainer\s*box)\b(?=\s*prom)/g, ' ');
     // F-035 (Chrome, 17.12.): Das Graderetikett „OP09 KO“ und die eBay-Merkmale nennen Koreanisch.
     // KO allein kann auch ein Spieleffekt sein. Nur direkt nach dem Set- oder Kartencode lesen.
     // F-068 (lokaler Browser, 18.12.) Nummern wie „#IT-1“ dürfen keine Sprache vortäuschen.
@@ -366,7 +372,7 @@
     const p = {
       title, n, w, game, langConflict: languageConflict(langTitle, langText),
       lang: detectLang(langText) || (/\bDE\b/.test(langTitle) ? 'de' : /\bIT\b/.test(langTitle) ? 'it' : /\bES\b/.test(langTitle) ? 'es' : /\bEN\b/.test(langTitle) ? 'en' : null), // „DE“/„EN“ nur in Großbuchstaben
-      sealed: (SEALED_RE.test(n) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n)) && !/\b(etb|elite\s*trainer\s*box)\s*prom/.test(n) // „Hidden Fates ETB Promo“ ist eine Karte
+      sealed: (SEALED_RE.test(fromEtb ? packaging.replace(/\b(?:etb|elite\s*trainer\s*box)\b/g, ' ') : packaging) || /\s-\s*booster(?:\s*packs?)?\s*$/.test(n))
         && !/\bsealed\s+(?:in|with|mit)\b.{0,25}\bsleeves?\b/.test(n), // „Prize Card … Sealed with T128 sleeves“ (Gesamttest 15.12.)
       fake: FAKE_RE.test(n),
       multi: ACCESSORY_RE.test(n), multiWhy: ACCESSORY_RE.test(n) ? 'Zubehör oder Spielcode' : null, multiWeak: false,

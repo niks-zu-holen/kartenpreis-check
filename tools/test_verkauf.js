@@ -2226,6 +2226,20 @@ for (const [t,multi] of [['/99 RC Green + /150 Blue + Base Card',true],['Green /
   if ((r.kind === 'multi')===multi && (!multi || !r.queries)) ok++;
   else {bad++; console.log('FALSCH F-070',t,r.kind);}
 }
+// F-071 (eBay, 18.12.) Die ETB als Herkunft einer nummerierten Promo ist keine versiegelte Box.
+for (const [t,kind] of [
+  ['Charmander SVP 044 Obsidian Flames ETB Pokemon Center Promo Stamped PSA 9','graded'],
+  ['Noctowl Stellar Crown ETB, SVP 141, Center Stamped PSA 10','graded'],
+  ['Team Rocket Wobbuffet SVP 203 Pokemon Center ETB Stamped Promo Card','raw'],
+  ['Pokemon Center ETB sealed mit Promo SVP 044','sealed'],
+  ['Pokemon Center ETB Promo SVP 044 versiegelt','sealed'],
+  ['Pokemon Center Elite Trainer Box + SVP 044 Stamped Promo','sealed'],
+  ['Pokemon Center ETB SVP 044 + Booster Box PSA 10','sealed'],
+  ['Pokemon Center ETB mit SVP 044 Promo','sealed']]) {
+  const r = E.analyze('Pokemon '+t,{});
+  if (r.kind === kind) ok++;
+  else {bad++; console.log('FALSCH F-071',t,r.kind);}
+}
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;
 else {bad++; console.log('FALSCH F-057',chicago.queries);}
