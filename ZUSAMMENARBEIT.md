@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 17.12.2026 · Live-Test durch eBay-Prüfseite unterbrochen |
-| Veröffentlichte Version | [1.4.37](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/793d1a2f7ed4d2d9187798639c2ae558bae1085d/kartenpreis.user.js) (793d1a2), beide Downloads über main und Commit-Adresse geprüft |
-| Letzter Commit | Programmstand 793d1a2, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 1.854/1.854 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel unverändert, 54 lokale Browserfälle und zwei Tabwechsel |
-| Läuft gerade / halb fertig | 46 von 180 Angeboten gesichtet, 45 nach Typ zugeordnet. Prüfseite am 17.12. um 09:40 MEZ. |
-| Offene Befunde | F-001 bis F-043 und B-001 bis B-057 im Code behoben. Bild- und Jahresabweichungen teils ungeklärt. |
-| Nächster Schritt | Nach Freigabe v1.4.37 mit Zoro OP06-118, PRB02 und BGS 9,5 live nachprüfen. Danach insbesondere weitere Topps-Slabs. |
+| Zuletzt dran | Codex · 18.12.2026 · Programmstand fertig, Praxistest unterbrochen |
+| Veröffentlichte Version | [1.4.45](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/e380e774c960dace9e3bb3b4d96b16c0506f38be/kartenpreis.user.js) (e380e77), beide Downloads über main und Commit-Adresse geprüft |
+| Letzter Commit | Programmstand e380e77, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 1.935/1.935 Verkaufsfilter und Erkennung, 4.008/4.008 Variantenpaare, 563/563 Gegenproben, 509 Titel unverändert, zehn gezielte lokale Browserprüfungen |
+| Läuft gerade / halb fertig | 85 von 180 Angeboten gesichtet, davon 30 Pokémon, 24 One Piece und 31 Topps. Preise teilweise geprüft. |
+| Offene Befunde | F-001 bis F-052 und B-001 bis B-057 im Code behoben. Bild- und Jahresabweichungen teils ungeklärt. |
+| Nächster Schritt | Nummernauswahl in der Glurak-Suche prüfen, weitere Motive von One Piece und Topps. |
 
 ## Regeln für beide
 
@@ -73,6 +73,7 @@ bringt sie auf den neuesten Stand.
 - **eBay:**
   - eBay-Last minimal halten: kein automatisiertes Abfragen, kein Scraping, keine Schleifen.
   - Sperren niemals umgehen (kein IP-Wechsel o. ä.). Nach einer Sperrseite mindestens 30 Minuten Pause.
+  - Nutzerentscheidung vom 18.12.2026 · Nach einer selbstständig abgeschlossenen Prüfung mit geladener Seite normal weiterarbeiten. Bei echter Sperre sofort stoppen und dem Nutzer Bescheid geben.
   - Das Limit von 100 eBay-Abfragen pro Stunde nicht anheben oder entfernen.
 - **Bedienung im Browser:**
   - Keine Captchas oder Bot-Prüfungen anklicken („Nur einen Moment…“), sondern die Seite schließen.
@@ -108,6 +109,55 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-18 · Codex · Übergabe an Claude · F-044 bis F-052
+
+**Stand** · Die Bildauswahl für alle drei Marken ist veröffentlicht. Beide Downloads der Version 1.4.45 wurden auch über main bytegenau bestätigt. Der Chrome-Test steht bei 85 verschiedenen Angeboten. Die geöffnete Suche nach Glurak-ex aus Pokémon 151 ist noch nicht mit Bildern geprüft und deshalb nicht mitgezählt. Nach der Unterbrechung dort fortsetzen. Noch 17 RAW und 13 Slabs bei Pokémon, 17 RAW und 19 Slabs bei One Piece, 22 RAW und sieben Slabs bei Topps. Das lokale Prüfprotokoll enthält die Belege. Neue Katalogprüfung mit `node tools/test_kartennummern.js`.
+
+### 2026-12-18 · Codex · Version 1.4.45 · F-052
+
+**Chrome auf eBay** · In 1.4.44 bei Topps Wonderkids Japan Edition PSA 10 drei Verkäufe der Japan Edition #3 zu 281,26 €, 267,19 € und 267,19 €, vier reguläre Versionen verworfen. Das große Foto des Angebots und die Vorschau des ersten Verkaufs zeigen dasselbe Motiv und #3. Beim regulären Druck weiterhin 237 € aus fünf Verkäufen. Bei einer weiteren Topps-Now-Karte enthielt die Liste einen Titel der Vorsaison, der nur als Preisvorschlag aus der Rechnung fiel. Um 00:57 MEZ kurze Browserprüfung, danach selbstständig wieder Trefferliste.
+
+**Ursache und Änderung** · F-052 in bed6c2b. In `toppsParts` war die getrennt geschriebene Saison „2024 25“ ein Einzeljahr mit zwei möglichen Saisons. `spacedSeason` erkennt beim Fußball zwei aufeinanderfolgende Jahre und bei eigenständiger Kartennummer mit # auch die Kurzform. Lose Nummern ohne eigenen Nummernbeleg und Seriennummern wie 25/50 bleiben erhalten.
+
+**Tests** · 1.935 richtig, 4.008 Variantenpaare und 563 Gegenproben, kein Titeldiff. Zehn lokale Chrome-Prüfungen mit Userscript und Erweiterung, darunter ein ausdrücklich gezählter Verkauf der Vorsaison als Gegenprobe. 1.4.44 über main und Commit, 1.4.45 über die Commit-Adresse bytegenau bestätigt.
+
+**Risiko / offen** · Bei fehlenden Saison- und Nummernhinweisen ist das einzelne Kalenderjahr weiterhin mehrdeutig. Die Korrektur der Saison wurde mit nachgebauten Verkäufen geprüft.
+
+**Zurücknehmen** · `git revert bed6c2b` und höher als 1.4.45 neu bauen.
+
+### 2026-12-18 · Codex · Version 1.4.44 · F-050 und F-051
+
+**Problem und Ursache** · Bei Pokémon mit mehreren Nummern in einem Set blieben ohne Titelnummer nur ein gemischter Wert ohne Ankauf oder ein fehlender Treffer. Der erste lokale Auswahlversuch vermischte Formen wie M Charizard EX und Charizard EX. „GO“ wurde als zu kurz verworfen. Arceus ist auch der Name eines Sets.
+
+**Änderung** · F-050 in 38bf77a. `pokemonChoices` in `src/engine.js` prüft Katalognummer, Namen, Form und Set. `pickOffer` in `src/app.js` lässt den Nutzer auf eBay bei mehreren passenden Nummern anhand des Fotos auswählen. Auswahl wie bei der Auflage lokal bis fünf Tage an dasselbe Angebot gebunden und änderbar. F-051 in 5906ed8. `setHintFor` berücksichtigt den vollständigen Namen Pokémon GO mit bekannter westlicher Sprache und einen eindeutigen mehrteiligen Setnamen neben einem Artennamen. Widersprechende japanische Setcodes verhindern die Auswahl. Die internen Builds 1.4.42 und 1.4.43 wurden durch 1.4.44 ersetzt.
+
+**Tests** · 1.925 richtig, 4.008 Variantenpaare und 563 Gegenproben, kein Titeldiff. `node tools/test_kartennummern.js` prüft 229 Fälle aus 66 Sets mit 555 auswählbaren Nummern und 555 Gegenproben mit ausdrücklich genannter Nummer. Im lokalen Chrome 56 Browserfälle, 52 Auswahlprüfungen und acht Prüfungen zu Speicherung, Tabwechsel und RAW. Keine Fehler. Bei 151 Glurak nach Wahl jeweils nur der betreffende Verkauf, kein Kaufwert vor Wahl. Das sind simulierte Daten.
+
+**Risiko / offen** · Die Stichprobe deckt einen Ausschnitt des Katalogs ab. Bei fehlender Sprache, unklarer Form oder lückenhaften Katalogdaten kann die Auswahl entfallen. Kein automatischer Bildabgleich.
+
+**Zurücknehmen** · `git revert 5906ed8`, danach gegebenenfalls `git revert 38bf77a` und mit einer höheren Nummer als 1.4.44 neu bauen.
+
+### 2026-12-17/18 · Codex · Versionen 1.4.38 bis 1.4.41 · F-044 bis F-049
+
+**Freigabe** · Der Nutzer hat die Bildauswahl und ihre Veröffentlichung ausdrücklich bestätigt. Eindeutige Angebote sollen direkt ausgewertet werden.
+
+| Befund | Status | Problem, Ursache und Änderung |
+|---|---|---|
+| F-044 | ✅ 1fc27c0 | Ohne Druckjahr zählte ein als SR bezeichneter Verkauf bei SEC. Der Verkaufsfilter in `src/engine.js` trennt ausdrücklich unterschiedliche Seltenheiten. |
+| F-045 | ✅ 0cb83a8 | Beim Tabwechsel ohne Fokusereignis blieb eine in den Artikeldetails bestätigte Note aus. `refreshGrades` in `src/app.js` prüft die lokale Änderungsmarke auch ohne Fokusereignis. Keine zusätzliche eBay-Anfrage. |
+| F-046 | ✅ c273d55 | Fehlendes Motiv konnte zum Normalpreis führen. `pickOffer` und `choosePrint` sperren bei mehreren möglichen One-Piece-Motiven und bei fehlender Auflage japanischer E-Serie-Slabs den Kaufwert bis zur Bildwahl. Topps nutzt belegte Unterschiede bei fehlender Produktlinie, Nummer, Saison oder Angabe der Parallele. Mehrdeutige Namen bleiben gesperrt. |
+| F-047 | ✅ 75ff0d1 | Die Liste zeigte eine Titel-Note trotz eindeutig unbewertetem Artikel. Der gespeicherte Zustand hat bei derselben ID und passendem Titel Vorrang. |
+| F-048 | ✅ 2ae27e2 | Die Japan Edition teilte fünf Verkäufe und damit 237,02 € mit dem regulären Wonderkids-Druck. `toppsParts` erfasst die Ausgabe separat von Name und Sprache. Der Filter trennt beide Richtungen. |
+| F-049 | ✅ 2dd41a5 | Bei 2 gegen 1 verschwand die seltene Topps-Nummer. /50 und /99 derselben Farbe wurden gemischt. `soldStats` prüft die passenden eBay-Verkäufe vor Mehrheits- und Preisfilter. Preisvorschläge und abweichende Now-Ereignisse sind ausgenommen. |
+
+**Live in Chrome** · Zoro OP06-118 aus 2024 nach Neuladen 62,35 € statt 68,24 €. Der Verkauf aus dem PRB-Folgeband zu 109,47 € entfiel. Dasselbe Ergebnis nach der Wahl Normal bei SEC ohne Jahr. Zwei separate RAW-Angebote mit gleichem Titel ließen sich einzeln auf Parallel umstellen, dann je 68,74 € statt 3,54 €. Beim japanischen PSA-10-Slab mit Alternate Art auf dem Etikett verschwand der Normalpreis von 47,36 €. Neuer Slab-Preis offen. Beim als PSA 10 betitelten Mew nach Öffnen des unbewerteten Artikels auch in der Suche RAW 1,86 €. Am 18.12. um 00:22 MEZ kurze Prüfseite, automatisch wieder Trefferliste. Keine Interaktion mit der Prüfung. Weitere eBay-Aufrufe frühestens 00:52 MEZ.
+
+**Tests und Veröffentlichung** · 1.4.39 mit 1.867, 1.4.40 mit 1.878, 1.4.41 mit 1.885 richtig, jeweils 4.008 Paare und 563 Gegenproben fehlerfrei. 509 Titel ohne ungewollte Änderung, zum Tageswechsel nur Preisänderungen. Bei 1.4.40 zusätzlich 56 lokale Browserfälle, 30 Auswahlfälle und acht Prüfungen zu Speicherung, Tabwechsel und RAW. Bei 1.4.41 alle 38 Auswahlfälle einschließlich Zurücksetzen und klarer Titel. Beide Downloads der Builds f208f98, 312341e, 60f6e41 und 580a412 über Commit und main geprüft.
+
+**Risiko / offen** · Cardmarket liefert für One Piece hier keine verlässlichen Motivnamen. Die Preisreihenfolge ist eine Schätzung, Sonderdrucke können fehlen. Die Topps-Auswahl gilt für die aktuelle Auswertung. Das Bild beurteilt der Nutzer. Fehlende Angaben auch in den Vergleichstiteln, nur am Bild erkennbare Stempel und abweichende Druckjahre bleiben Risiken.
+
+**Zurücknehmen** · Einzeln mit `git revert <Hash>` aus der Tabelle, bei Abhängigkeiten neueste Änderung zuerst. Anschließend stets mit höherer Versionsnummer neu bauen.
 
 ### 2026-12-17 · Codex · Versionen 1.4.34 bis 1.4.37 · F-029 bis F-043
 
