@@ -28,6 +28,11 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-070 (Chrome, 18.12.) Mehrere Parallelen mit Pluszeichen im selben Angebot.
+  ...['Jamal Musiala','Lewis Hamilton','Aaron Judge'].map(name => {
+    const t='2020-21 Topps Chrome '+name+' #81 Green /99';
+    return [t,'topps',[[t,true],[t+' + Base',false],[t+' + /150 Green',false]]];
+  }),
   // F-069 (eBay, 18.12.) Nami Pre-Errata zählte einen Errata-Verkauf zu 996,30 €.
   ...['Nami OP01-016', 'Trafalgar Law OP01-047', 'Shanks OP01-120'].flatMap(name =>
     ['', ' PSA 10'].flatMap(g => {
@@ -2213,6 +2218,13 @@ for (const suffix of ['Pre Errata','Post-Errata','Errata','Pre-Errata / Errata']
   const r = E.analyze('One Piece Nami OP01-016 EN Pre Errata PSA 9',{opDb});
   if (E.opChoices(r).length >= 2 && !r.onepiece?.chosen && r.queries?.length) ok++;
   else {bad++; console.log('FALSCH F-069 Motivwahl');}
+}
+for (const [t,multi] of [['/99 RC Green + /150 Blue + Base Card',true],['Green /99 + Base',true],
+    ['Gold /50 + Red /5',true],['Green /99 + Toploader',false],['Green Auto + Patch /99',false],
+    ['Green /99 + Versand',false],['Black & White Raywave /99',false],['Gold /50 + PSA 10',false]]) {
+  const r = E.analyze('2020-21 Jamal Musiala Topps Chrome '+t,{});
+  if ((r.kind === 'multi')===multi && (!multi || !r.queries)) ok++;
+  else {bad++; console.log('FALSCH F-070',t,r.kind);}
 }
 const chicago = E.analyze('2023 Topps Chrome UCL National Chicago Exklusiv JAMAL MUSIALA Refractor München',{});
 if (E.toppsParts(chicago.p).player.toLowerCase() === 'jamal musiala' && /national chicago/i.test(chicago.queries?.[0])) ok++;

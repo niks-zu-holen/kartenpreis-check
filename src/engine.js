@@ -383,6 +383,15 @@
     // Codex-Test B-023 (16.12.): „#22 X-Fractor“ ist eine Karte.
     const mm = [...n.replace(/\bx[-\s]+fractor\b/g, 'xfractor').replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
     if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
+    // F-070 (Chrome, 18.12.) „/99 Green + /150 Blue + Base“ sind mehrere Drucke.
+    // „Auto + Patch“, Versand oder Zubehör allein sind kein zweiter Druck.
+    if (game === 'topps' && n.includes('+')) {
+      const parts = n.split('+').filter(part => toppsSerial(part) ||
+        /\b(?:base|basis|refractor|parallel|raywave|wave|speckle|pixel|logofractor)\b/.test(part));
+      if (parts.length > 1) {
+        p.multi = true; p.multiWeak = false; p.multiWhy = 'mehrere Drucke mit Pluszeichen';
+      }
+    }
     const pair = GRADE_PAIR.exec(n);
     if (pair && pair[1] !== pair[2]) {
       p.multi = true; p.multiWeak = false; p.multiWhy = 'mehrere mögliche Noten ' + pair[1] + ' / ' + pair[2];
