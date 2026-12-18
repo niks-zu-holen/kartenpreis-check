@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 18.12.2026 · Stichprobe abgeschlossen |
-| Veröffentlichte Version | [1.4.53](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/efb2fbd821f01c32a5fcf8939a505d8827badb12/kartenpreis.user.js) (efb2fbd), Userscript und Chrome-ZIP über main und Commit-Adresse bytegenau bestätigt |
-| Letzter Commit | Programmstand efb2fbd, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 2.398 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 555 Katalogoptionen, 36 lokale Browserprüfungen und zwei Wechsel zwischen Suche und Artikel fehlerfrei. 509 Titel im letzten Vergleich unverändert. |
-| Praxistest | 180 verschiedene eBay-Angebote gesichtet, je 30 RAW und 30 Slabs bei Pokémon, One Piece und Topps. Einzelne Verkaufspreise und Bilder nachkontrolliert. Kein vollständiger zweiter Durchgang unter 1.4.53. |
-| Offene Befunde | Die Korrekturen bis F-068 sind veröffentlicht. Abweichende Bilder bei gleicher Titelangabe, einzelne Aufdrucke und Jahresabweichungen bleiben offen. |
-| Nächster Schritt | Bei weiteren Meldungen Titel und Foto mit den Artikelmerkmalen und den tatsächlich gezählten Verkäufen abgleichen. Details im lokalen Prüfprotokoll. |
+| Zuletzt dran | Codex · 18.12.2026 · Härtetest abgeschlossen |
+| Veröffentlichte Version | [1.4.56](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/367d432c2bb6c750900aed1c4741079a78b71e4e/kartenpreis.user.js) (367d432), Userscript und Chrome-ZIP über main und Commit-Adresse bytegenau bestätigt |
+| Letzter Commit | Programmstand 367d432, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 2.609 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. Titelvergleich über 509 Titel. |
+| Praxistest | Nach der 180er-Stichprobe gezielt eBay-Titel, Fotos und Verkäufe aller drei Marken geprüft. Fotoauswahl mit Rücknahme live getestet. In 1.4.56 auf eBay das Topps-Preisfeld kontrolliert. |
+| Offene Befunde | Korrekturen bis F-074 veröffentlicht. Risiken bleiben bei beidseitig fehlenden Druckangaben, weiteren Stempeln, abweichenden Fotos und Jahresangaben. |
+| Nächster Schritt | Bei neuen Fällen zuerst Foto und Merkmale mit den gezählten Verkäufen vergleichen. Härtetest mit `node tools/test_haerte.js` wiederholen. |
 
 ## Regeln für beide
 
@@ -110,6 +110,23 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-18 · Codex · Übergabe an Claude · Härtetest F-069 bis F-074
+
+**Befunde und Änderungen**
+
+- F-069 · Ein Errata-Verkauf zählte bei Pre-Errata mit. One Piece trennt die Textfassungen und unklare Angaben. Der allgemeine Cardmarket-Preis entfällt bei benannter Fassung. In Chrome getrennte Gruppen nachgeprüft. Ein früherer positiver Ace-Test mit Errata auf nur einer Seite wurde korrigiert und um einen passenden Verkauf ergänzt.
+- F-070 · Topps wertete mehrere mit Plus verbundene Parallelen als Einzelangebot. Der neue Filter erkennt solche Gruppen. Das Dreierangebot blieb bei der eBay-Nachprüfung ohne Einzelvergleich.
+- F-071 · ETB wurde pauschal als Box gelesen. Bei nummerierten, gestempelten Pokémon-Promos kann ETB die Herkunft bezeichnen. Versiegelte Produkte bleiben gesperrt.
+- F-072 · Bei Relaxo belegte erst das Slab-Etikett den Center-Druck. Für 19 SVP-Nummern mit zwei Drucken und englischer oder fehlender Sprachangabe greift bei unklarem Titel die bestehende Fotoauswahl. Auch Verkäufe brauchen einen Druckbeleg. Den bisherigen Test mit zwei unklaren Relaxo-Titeln entsprechend korrigiert. Auswahl und Zurücksetzen auf eBay bestätigt.
+- F-073 · „Iron Bundle“ löste den Paketfilter aus. Nur der Name ist ausgenommen. Ein weiteres Bundle bleibt ein Ausschlussgrund.
+- F-074 · Lokaler Austausch des Preisbereichs entfernte das Etikett. Bis zu drei Wiederherstellungen behalten bei gleichen Daten die Abfrage bei. Bei neuen Daten wird neu geprüft. Auf eBay war das Preisfeld nach Neuladen sichtbar. Der ursprüngliche Auslöser bleibt ungesichert.
+
+**Tests und Titelvergleich** · 1.4.54 war ein lokaler Zwischenstand. 1.4.55 enthält F-069 bis F-073, 1.4.56 zusätzlich F-074. Die oben genannten Tests bestanden. Der neue Härtetest ergab auf 1.4.53 noch 1.332 Abweichungen in 3.956 künstlichen Grenzfällen. Das ist keine eBay-Fehlerquote. Bei F-072 änderten sich sieben von 509 Titelergebnissen wie beabsichtigt. Evoli 173, Relaxo 051 und Pikachu 027 warten auf die Stempelwahl. Vier explizite Relaxo-Titel suchen gezielt nach Pokémon Center. Sonst keine Titeldifferenzen. Lokale Chrome-Prüfung bei 390 und 1.280 px ohne Konsolenfehler, zusätzlich je zwei Titelwechsel und Wechsel zwischen Liste und Artikel.
+
+**Risiko und offene Punkte** · Fehlende Textfassungen auf beiden Seiten, unbekannte Stempel und unzutreffende Titel können weiterhin falsche Zuordnungen verursachen. Einzelne Verkaufstitel und stark streuende Vergleichsgruppen sind begrenzt aussagekräftig. Kein Gerätetest auf iOS. Details lokal in `codex-test/HAERTETEST-2026-12-18.md`.
+
+**Zurücknehmen** · Je Ursache `git revert <Hash>`, F-069 `4219805`, F-070 `0d4aba5`, F-071 `b923559`, F-072 `d48bd54`, F-073 `7ec47d1`, F-074 `367d432`. Der gemeinsame Bau von 1.4.55 liegt in `120877e`. Nach Rücknahme Versionsnummer erhöhen, neu bauen und prüfen.
 
 ### 2026-12-18 · Codex · Version 1.4.53 · F-060 bis F-068
 
