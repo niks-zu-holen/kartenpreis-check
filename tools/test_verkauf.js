@@ -28,6 +28,25 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-075 (TCGScout, 19.12.) Die Classic-Decks von 2023 sind keine Jubiläumsdrucke.
+  ['Pokemon Lugia ex 017/034 CGC 9 Mint Holo Classic Collection 2023 PSA BGS AOG TAG','pokemon',[
+    ['Pokemon TCG Classic Lugia ex 017/034 CGC 9',true],
+    ['Lugia ex 17/34 Classic Collection CGC 9',true],
+    ['Lugia 9/111 Neo Genesis 30 Jahre Classic Collection CGC 9',false],
+    ['Lugia 029/030 30th Classic Collection CGC 9',false],
+    ['Lugia ex 017/100 Classic Collection CGC 9',false],
+    ['Lugia ex 017/034 CGC 10',false],
+    ['Lugia ex Classic Collection 30 Jahre CGC 9',false],
+    ['Ho-Oh ex 017/034 TCG Classic CGC 9',false]]],
+  ['Lugia 9/111 30 Jahre Classic Collection CGC 9','pokemon',[
+    ['Lugia ex 017/034 Classic Collection CGC 9',false],
+    ['Lugia ex 2023 Classic Collection CGC 9',false],
+    ['Lugia 029/030 30th Classic Collection CGC 9',true],
+    ['Lugia 028/030 30th Classic Collection CGC 9',false]]],
+  ['Glurak 4/102 30 Jahre Classic Collection PSA 10 Deutsch','pokemon',[
+    ['Pokemon Glurak 001/030 30 Jahre PSA 10 Deutsch',true],
+    ['Glurak 4/102 30 Jahre Klassische Sammlung PSA 10 Deutsch',true],
+    ['Glurak 4/102 Celebrations Classic Collection PSA 10 Deutsch',false]]],
   // F-073 (Härtetest, 18.12.) Bundle ist hier Teil des englischen Pokémon-Namens.
   ['Pokemon Iron Bundle SVP 066 EN Pokemon Center Stamped PSA 9','pokemon',[
     ['Pokemon Iron Bundle SVP 066 EN PC Stamp PSA 9',true],
@@ -2106,6 +2125,29 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-075. Auch bei explizitem Setnamen keine fremde Katalog-ID erzwingen.
+function pruefeKarte(t, erwartet) {
+  const m=E.analyze(t,{pokemonDb:db}).pokemon;
+  const ist=m?.ok ? m.set.id+'-'+m.card.localId : null;
+  if (ist===erwartet) ok++;
+  else {bad++; console.log('FALSCH',t,ist,'erwartet',erwartet);}
+}
+for(const [t,id] of [
+  ['Pokemon Lugia ex 017/034 Classic Collection 2023 CGC 9',null],
+  ['Pokemon Lugia ex 017/034 Classic Collection CGC 9',null],
+  ['Pokemon Lugia ex Classic Collection 2023 CGC 9',null],
+  ['Pokemon Lugia Classic Collection 2024 CGC 9',null],
+  ['Pokemon TCG Classic Collection Lugia 9/111 30 Jahre Deutsch','30th-c-029'],
+  ['Pokemon Glurak Classic Collection 2023 Deutsch',null],
+  ['Pokemon Lugia 028/030 30th Classic Collection English',null],
+  ['Pokémon Glurak 4/102 Holo Deutsch 30 Jahre – NM Raw','30th-c-001'],
+  ['Pokémon Gengar 94/102 PSA 10 GEM MINT | 30 Jahre | Classic Collection | Deutsch','30th-c-018'],
+  ['Pokémon Karpador 203/193 PSA 10 Deutsch 30 Jahre Classic Collection GEM MT','30th-c-030'],
+  ['Charizard - Englisch - Pokemon 30th Celebration Classic Collection Glurak - NM','30th-c-001'],
+  ['Glurak Charizard 4/102 Celebrations Classic Collection Holo EN 1 Auflage Grade 9','cel25cc-CC002']
+]) pruefeKarte(t,id);
+if(E.analyze('Pokemon Lugia ex 017/034 CGC 9 Classic Collection 2023',{pokemonDb:db}).queries?.[0]==='lugia ex 017/034 CGC 9') ok++;
+else {bad++;console.log('FALSCH Classic-Suche');}
 // F-042 (eBay, 17.12.2026) Einen eBay-Verkauf bei abweichenden Umrechnungen nur einmal zählen
 {
   const a={title:'One Piece Zoro',date:'14. Dez. 2026',price:19.22,url:'https://www.ebay.de/itm/123456789012'};
