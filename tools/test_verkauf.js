@@ -28,6 +28,15 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-080 (Titelkontrolle, 19.12.) Die japanische Decknummer ist kein CP3-Beleg.
+  ['Lugia ex EX Holo Japanisch Pokemon TCG Classic: Venusaur 017/032 2023 PSA 9','pokemon',[
+    ['Lugia ex 017/032 Pokemon TCG Classic Japanese PSA 9',true],
+    ['Pokemon TCG Classic Lugia ex 17/32 JP PSA 9',true],
+    ['Lugia ex 017/032 CP3 Japanese PSA 9',false],
+    ['Lugia ex 017/032 30th Classic Collection Japanese PSA 9',false],
+    ['Lugia ex 017/034 Pokemon TCG Classic Japanese PSA 9',false],
+    ['Lugia ex 017/032 Pokemon TCG Classic English PSA 9',false],
+    ['Venusaur 017/032 Pokemon TCG Classic Japanese PSA 9',false]]],
   // F-079 (TCGScout, 19.12.) Exakter japanischer Name, Set und Nummer.
   ['リザードン 30th CELEBRATION 137/103 ポケモンカード PSA 10','pokemon',[
     ['リザードン 30th CELEBRATION 137/103 ポケモンカード PSA 10',true],
@@ -2155,6 +2164,11 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+const deckJP=E.analyze('Lugia ex EX Holo Japanisch Pokemon TCG Classic: Venusaur 017/032 2023 PSA 9',{pokemonDb:db});
+if(deckJP.pokemon?.ok && deckJP.pokemon.noCatalog && !deckJP.pokemon.tcgdexId &&
+    deckJP.pokemon.set.name==='Pokemon TCG Classic' && deckJP.pokemon.card.localId==='017' &&
+    deckJP.queries?.[0]==='lugia ex 017/032 PSA 9') ok++;
+else {bad++;console.log('FALSCH TCG Classic JP');}
 // F-079. Ein Namensfragment oder ein japanisches Füllwort genügt nicht.
 for (const [name,num] of [['リザードン','137'],['ゲンガー','150']]) {
   const title=name+' 30th CELEBRATION '+num+'/103 ポケモンカード';

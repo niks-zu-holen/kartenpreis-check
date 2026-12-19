@@ -477,12 +477,16 @@
   const classicDeck = n => (CLASSIC_RE.test(n) || /\bclassic\b/.test(n)) &&
     (/\b2023\b|\b(?:tcg|trading card game) classic\b(?!\s*coll)/.test(n) || slashDens(n).includes(34));
   const foreignClassic = n => CLASSIC_RE.test(n) && yearsOf(n).some(y=>y>=2020 && y!==2021 && y!==2026);
-  const deckNumber = n => {
-    const m = /\b(\d{1,3})\s*\/\s*0?34\b/.exec(n);
-    return m && +m[1]>0 && +m[1]<=34 && cardNums(n).size===1 &&
-      slashDens(n).every(d=>d===34) && yearsOf(n).every(y=>y===2023) &&
+  const deckNumber = (n,total=34) => {
+    const m = /\b(\d{1,3})\s*\/\s*0?3[24]\b/.exec(n);
+    return m && +m[1]>0 && +m[1]<=total && cardNums(n).size===1 &&
+      slashDens(n).every(d=>d===total) && yearsOf(n).every(y=>y===2023) &&
       !REPRINT_WORD.test(n) ? m[1] : null;
   };
+  // F-080 (Titelkontrolle, 19.12.) Eigener Set-Hinweis ohne TCGdex-ID.
+  // Gleiche Gesamtzahl allein genügt weder für CP3 noch für TCG Classic.
+  const JP_CLASSIC = {id:'tcg-classic-jp',g:'j',en:'Pokemon TCG Classic',o:32,t:32,
+    r:'2023',k:[],nws:[['tcg','classic']],codeList:[]};
   // /030 bezeichnet die laufende Nummer des Nachdrucks, /102 usw. die Originalnummer.
   const classicIndex = n => /\b(\d{1,3})\s*\/\s*0?30\b/.exec(n)?.[1];
   const printedPair = n => {
@@ -696,6 +700,10 @@
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
+    if (group==='j' && classicDeck(n) && deckNumber(n,32) && !/\bcp3\b/.test(n) &&
+        p.species?.length && /\b(?:tcg|trading card game) classic\b/.test(n)) {
+      return emptySetMatch(p,db,[],new Set([JP_CLASSIC]),okGroup,deckNumber(n,32).padStart(3,'0'));
+    }
     if (classicDeck(n)) return deckNumber(n)
       ? {ok:false,reason:'TCG Classic ohne Katalogeintrag'}
       : {ok:false,conflict:true};
@@ -1544,9 +1552,10 @@
     const gradeTxt = g && g.firm && g.grade ? gradeQuery(g) : '';
     const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     if (p.game==='pokemon' && classicDeck(p.n)) {
-      const num=deckNumber(p.n), name=p.species?.[0]?.find(t=>p.w.includes(t));
+      const total=match?.set?.id===JP_CLASSIC.id ? 32 : 34;
+      const num=deckNumber(p.n,total), name=p.species?.[0]?.find(t=>p.w.includes(t));
       if (!num || !name) return [];
-      return [J([name, p.w.includes('ex') && 'ex', num.padStart(3,'0')+'/034',gradeTxt]),
+      return [J([name, p.w.includes('ex') && 'ex', num.padStart(3,'0')+'/0'+total,gradeTxt]),
         J([name,'tcg classic',gradeTxt])];
     }
     if (p.game === 'pokemon' && match && match.ok) {
@@ -2118,6 +2127,7 @@
         const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
         if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
       } else if (p.game === 'pokemon' && match && match.ok) {
+        if (match.set.id===JP_CLASSIC.id && (!classicDeck(q.n) || !deckNumber(q.n,32) || /\bcp3\b/.test(q.n))) return false;
         if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original
         // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
