@@ -28,6 +28,11 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-077 (TCGScout, 19.12.) Der Name allein belegt keine Originalnummer.
+  ['Birthday Pikachu 24/53 Celebrations Holo English PSA 10','pokemon',[
+    ['Pokemon Birthday Pikachu 24/53 Celebrations Classic Collection English PSA 10',true],
+    ['Pokemon Birthday Pikachu 4/102 Celebrations Classic Collection English PSA 10',false],
+    ['Pokemon Birthday Pikachu 24/102 Celebrations Classic Collection English PSA 10',false]]],
   ['Pokemon Pikachu 085/225 SVP Black Star Promos English PSA 9','pokemon',[
     ['Pikachu 085/225 SVP Black Star Promos English PSA 9',true],
     ['Pikachu with Grey Felt Hat SVP 085 English PSA 9',true],
@@ -2137,6 +2142,12 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-077. Gleiches Verhältnis in mehreren Sets, der Name muss in einem passen.
+pruefeKarte('Pikachu 4/102 Celebrations',null);
+pruefeKarte('Pokemon Pikachu 4/102 Classic Collection 30 Jahre Deutsch',null);
+pruefeKarte('Pokemon Birthday Pikachu 24/53 Celebrations English','cel25cc-CC008');
+pruefeKarte('Pokemon Charizard 4/102 30th Celebration English','30th-c-001');
+pruefeKarte('Pokemon Lugia 9/111 Neo Genesis 30 Jahre Classic Collection Deutsch','30th-c-029');
 // F-076. Die letzte Karte kann denselben Namen wie eine andere Karte tragen.
 for (const lang of ['English','Deutsch']) {
   for (const id of ['97','146']) pruefeKarte('Pokemon Xerneas EX '+id+'/146 XY '+lang+' NM','xy1-'+id);

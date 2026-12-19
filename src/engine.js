@@ -485,6 +485,10 @@
   };
   // /030 bezeichnet die laufende Nummer des Nachdrucks, /102 usw. die Originalnummer.
   const classicIndex = n => /\b(\d{1,3})\s*\/\s*0?30\b/.exec(n)?.[1];
+  const printedPair = n => {
+    const m=/\b(\d{1,3})\s*\/\s*(\d{2,3})\b/.exec(n);
+    return m && [+m[1],+m[2]];
+  };
   const PROMO_SETS = { svp: 'svp', swsh: 'swshp', sm: 'smp', smp: 'smp', xy: 'xyp', xyp: 'xyp', bw: 'bwp', bwp: 'bwp', hgss: 'hgssp', dp: 'dpp', dpp: 'dpp', mep: 'mep' };
 
   // Japanische Sets, für die TCGdex weder englischen Namen noch Kartenliste hat (14.12.: 80 von 204, darunter beliebte
@@ -821,6 +825,16 @@
       }
     }
 
+    // F-077 (TCGScout, 19.12.) Die Originalnummer kann zu mehreren Sets
+    // gehören. Nur bei bekanntem Widerspruch in allen diesen Sets sperren.
+    const pair = classicRefs && !index30 && printedPair(n);
+    if (pair && !db.mainDens.has(pair[1])) {
+      const originals = (db.byDen.get(pair[1]) || [])
+        .filter(({s})=>s.g==='i' && !isClassicSet(s))
+        .map(({s})=>s.cardMap.get(String(pair[0]))).filter(Boolean);
+      if (originals.length && !originals.some(c=>nameScore([c[1],c[2]],wset,n)>=0.5))
+        return {ok:false,conflict:true};
+    }
     const cands = [];
     for (const r of refs) {
       for (const { s, base } of r.sets) {
@@ -2074,6 +2088,8 @@
         if (classicDeck(q.n) || foreignClassic(q.n)) return false;
         const idx = classicIndex(q.n);
         if (idx && (match.set.total!==30 || normId(idx)!==normId(match.card.localId))) return false;
+        const from=printedPair(p.n), to=printedPair(q.n);
+        if (from && to && !idx && !classicIndex(p.n) && (from[0]!==to[0] || from[1]!==to[1])) return false;
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
         const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
