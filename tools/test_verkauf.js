@@ -28,6 +28,13 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  ['Lugia 30th Celebration Pokemon Deutsch Holo PSA 10','pokemon',[
+    ['Lugia 9/111 Neo Genesis Deutsch PSA 10',false]]],
+  // F-078 (TCGScout, 19.12.) Ein einziger deutscher Jubiläumsdruck.
+  ['Glurak 30th Celebration Pokemon Deutsch Holo PSA 10','pokemon',[
+    ['Glurak 4/102 30 Jahre Klassische Sammlung PSA 10 Deutsch',true],
+    ['Glurak 4/102 Grundset Holo PSA 10 Deutsch',false],
+    ['Pokemon Glurak 4/102 Celebrations Classic Collection PSA 10 Deutsch',false]]],
   // F-077 (TCGScout, 19.12.) Der Name allein belegt keine Originalnummer.
   ['Birthday Pikachu 24/53 Celebrations Holo English PSA 10','pokemon',[
     ['Pokemon Birthday Pikachu 24/53 Celebrations Classic Collection English PSA 10',true],
@@ -2142,6 +2149,15 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-078. Ohne Nummer nur bei genau einem passenden Jubiläumsdruck.
+pruefeKarte('Glurak 30th Celebration Pokemon Deutsch Holo','30th-c-001');
+pruefeKarte('Pokémon Glurak 30 Jahre Holo Deutsch NM','30th-c-001');
+pruefeKarte('Glurak 30th Celebration Pokemon Deutsch Holo PSA 10','30th-c-001');
+for (const t of ['Gengar 30th Celebration Pokemon Deutsch Holo','Lugia 30th Celebration Pokemon Deutsch Holo',
+  'Glurak 30th Celebration Pokemon Holo','Glurak 30th Celebration Pokemon Deutsch EX',
+  'Glurak 30th Celebration Pokemon Deutsch Promo','Pokemon Glurak 30 Jahre Deutsch 1. Edition',
+  'Glurak 30th Celebration 2023 Deutsch Pokemon','Glurak 30th Celebration Deutsch Pokemon 999/128'])
+  pruefeKarte(t,null);
 // F-077. Gleiches Verhältnis in mehreren Sets, der Name muss in einem passen.
 pruefeKarte('Pikachu 4/102 Celebrations',null);
 pruefeKarte('Pokemon Pikachu 4/102 Classic Collection 30 Jahre Deutsch',null);

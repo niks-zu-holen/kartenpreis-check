@@ -812,6 +812,19 @@
     }
 
     // „Classic Collection“: Nachdruck mit Originalnummer → Karte über den Namen im Nachdruck-Set suchen
+    // F-078 (TCGScout, 19.12.) Ohne Nummer nur bei eindeutigem Namen,
+    // expliziter Sprache und ohne konkurrierende Karte im Hauptset.
+    if (p.lang==='de' && sp1 && /\b(?:30th\s+celebration|30\s+jahre)\b/.test(n) &&
+        !/[#\/]/.test(n) && w.every((x,i)=>sp1.includes(x) ||
+          /^(?:30th|celebration|30|jahre|2026|pokemon|tcg|karte|de|deutsch|german|holo|nm|raw)$/.test(x) ||
+          (p.grading && (GRADERS[x] || GRADE_FILL.has(x) || (isGrade(x) && GRADERS[w[i-1]]))))) {
+      const main=db.byId.get('30th'), sub=db.byId.get('30th-c');
+      const same=c=>words(c.slice(1,3).join(' ')).some(x=>sp1.includes(x));
+      const hits=sub?.k.filter(same);
+      if (main?.k.length && hits?.length===1 && !main.k.some(same) &&
+          hits[0].slice(1,3).some(name=>name && wset.has(norm(name))))
+        refs.push({local:hits[0][0],sets:[{s:sub,base:55}],kind:'eindeutiger Jubiläumsdruck'});
+    }
     const classic = isReprintTitle(n, db.mainDens);
     const index30 = classic && group !== 'j' && classicIndex(n);
     let classicRefs = 0;
