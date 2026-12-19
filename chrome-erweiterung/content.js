@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.56 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.59 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.56
+// @version      1.4.59
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.56 – gebaut 2026-12-18 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.59 – gebaut 2026-12-19 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -564,7 +564,15 @@ const GM = (() => {
   // „celeb…“ ohne „Celebi“ (iPhone 14.12.: Celebi 009/185 Vivid Voltage landete bei Shining Celebi aus der Classic Collection)
   const REPRINT_WORD = /\bceleb(?:rations?)?\b|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
   const REPRINT_RE = new RegExp(CLASSIC_RE.source + '|' + REPRINT_WORD.source);
-  const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b|\bceleb\b|\b25\s*jahre\b/;
+  // F-081 (TCGScout-Gegenprobe, 19.12.) Nummern wie #25 sind kein Jahrgang.
+  // „Celebrations“ wird auch für den späteren Druck als Zusatz verwendet.
+  function jubilee(n) {
+    const old = /\b(?:2021|25th|25\s*jahre)\b/.test(n);
+    const current = /\b(?:2026|30th|30\s*jahre)\b/.test(n);
+    if (old && current) return 'Konflikt';
+    if (current) return '2026';
+    return old || /\b(?:celebrations|celeb)\b/.test(n) ? '2021' : null;
+  }
   // Gesamtzahlen aus „Nummer/Gesamt“; ohne Notenangaben („9.5/10“) und Grader („10/CGC10“)
   const GRADER_ONLY = new RegExp(`^(${GRADER_WORDS})$`);
   const slashDens = n => [...n.matchAll(/(\d+(?:\.\d)?)\s*\/\s*([a-z]{0,3})(\d{2,3})(?![0-9])/g)]
@@ -572,6 +580,27 @@ const GM = (() => {
   // Nachdruck-Titel: „Classic Collection“ oder „Celebrations/25th/30th“ mit Originalnummer (nicht der Nummer des Hauptsets)
   const isReprintTitle = (n, mainDens) => CLASSIC_RE.test(n) || (REPRINT_WORD.test(n) && slashDens(n).some(d => !mainDens.has(d)));
   const isClassicSet = s => /classic collection/i.test(s.en || '');
+  // F-075 (TCGScout, 19.12.) Die 2023er Classic-Decks fehlen im Katalog.
+  // Ohne eindeutige Decknummer keine allgemeine Suche nach Jubiläumsdrucken.
+  const classicDeck = n => (CLASSIC_RE.test(n) || /\bclassic\b/.test(n)) &&
+    (/\b2023\b|\b(?:tcg|trading card game) classic\b(?!\s*coll)/.test(n) || slashDens(n).includes(34));
+  const foreignClassic = n => CLASSIC_RE.test(n) && yearsOf(n).some(y=>y>=2020 && y!==2021 && y!==2026);
+  const deckNumber = (n,total=34) => {
+    const m = /\b(\d{1,3})\s*\/\s*0?3[24]\b/.exec(n);
+    return m && +m[1]>0 && +m[1]<=total && cardNums(n).size===1 &&
+      slashDens(n).every(d=>d===total) && yearsOf(n).every(y=>y===2023) &&
+      !REPRINT_WORD.test(n) ? m[1] : null;
+  };
+  // F-080 (Titelkontrolle, 19.12.) Eigener Set-Hinweis ohne TCGdex-ID.
+  // Gleiche Gesamtzahl allein genügt weder für CP3 noch für TCG Classic.
+  const JP_CLASSIC = {id:'tcg-classic-jp',g:'j',en:'Pokemon TCG Classic',o:32,t:32,
+    r:'2023',k:[],nws:[['tcg','classic']],codeList:[]};
+  // /030 bezeichnet die laufende Nummer des Nachdrucks, /102 usw. die Originalnummer.
+  const classicIndex = n => /\b(\d{1,3})\s*\/\s*0?30\b/.exec(n)?.[1];
+  const printedPair = n => {
+    const m=/\b(\d{1,3})\s*\/\s*(\d{2,3})\b/.exec(n);
+    return m && [+m[1],+m[2]];
+  };
   const PROMO_SETS = { svp: 'svp', swsh: 'swshp', sm: 'smp', smp: 'smp', xy: 'xyp', xyp: 'xyp', bw: 'bwp', bwp: 'bwp', hgss: 'hgssp', dp: 'dpp', dpp: 'dpp', mep: 'mep' };
 
   // Japanische Sets, für die TCGdex weder englischen Namen noch Kartenliste hat (14.12.: 80 von 204, darunter beliebte
@@ -732,6 +761,14 @@ const GM = (() => {
     return best;
   }
 
+  // F-079 (TCGScout, 19.12.) words() zerlegt nur lateinische Namen.
+  // Japanischen Kartennamen und Set als vollständige, getrennte Angaben prüfen.
+  function japanesePrint(n, name, set) {
+    if (!name || !set || !/[\u3040-\u30ff\u3400-\u9fff]/.test(name)) return false;
+    const text=' '+n.replace(/[\s|・【】()[\]]+/g,' ')+' ';
+    return text.includes(' '+norm(name)+' ') && text.includes(' '+norm(set)+' ');
+  }
+
   // Set-Merkmale für den Verkaufsfilter. Für fremde Sets nur eindeutige: keine Ären-Namen („Sword & Shield“ steht auch bei
   // Evolving Skies im Titel), keine reinen Zahlen („151“), keine mehrdeutigen Kürzel („mew“, „pre“ …)
   const ERA_SET = new Set(['Base Set', 'Grundset', 'Sword & Shield', 'Schwert & Schild', 'Scarlet & Violet', 'Karmesin & Purpur', 'Sun & Moon',
@@ -761,10 +798,24 @@ const GM = (() => {
     return sets.length === 1 && sets[0].id !== match.set.id;
   }
   function matchPokemon(p, db) {
-    const n = p.n, w = p.w, wset = new Set(w);
+    // F-076 (TCGScout, 19.12.) Der Nenner in 97/146 XY ist keine zweite
+    // Kartennummer. Die Position für den Kürzelabgleich behalten. Die Auswertung
+    // von Nummer/Gesamt und Setnamen liest weiterhin den vollständigen Titel.
+    const n = p.n;
+    const localText = n.replace(/(\b[a-z]{0,3}\d{1,3}[a-z]?\s*\/\s*)(?:\d{2,3}|(?:tg|gg|sv|rc)\d{2,3})\b/g,'$1nenner');
+    const w = localText===n ? p.w : words(localText);
+    const wset = new Set(p.w);
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
+    if (group==='j' && classicDeck(n) && deckNumber(n,32) && !/\bcp3\b/.test(n) &&
+        p.species?.length && /\b(?:tcg|trading card game) classic\b/.test(n)) {
+      return emptySetMatch(p,db,[],new Set([JP_CLASSIC]),okGroup,deckNumber(n,32).padStart(3,'0'));
+    }
+    if (classicDeck(n)) return deckNumber(n)
+      ? {ok:false,reason:'TCG Classic ohne Katalogeintrag'}
+      : {ok:false,conflict:true};
+    if (foreignClassic(n)) return {ok:false,conflict:true};
 
     // F-008 (Chrome, 16.12.): S8a-P ist ein eigener Promodruck. Das Wort „s8a“ allein
     // würde sonst beim Hauptset /028 landen. Keine künstliche TCGdex-ID erzeugen.
@@ -814,7 +865,7 @@ const GM = (() => {
     const named = db.names.filter(({ s, nw }) => okGroup(s) && nw.every(x => wset.has(x)));
     // längerer Set-Name als zusammenhängende Wortfolge im Titel schlägt den kürzeren („Base Set 2“ ist nicht auch „Base Set“,
     // Chrome-Stichprobe 15.12.: Squirtle Base Set 2 → „Grundset/Base Set 2“ mit #63 und #93)
-    const phrase = ` ${w.join(' ')} `, inTitle = nw => phrase.includes(` ${nw.join(' ')} `);
+    const phrase = ` ${p.w.join(' ')} `, inTitle = nw => phrase.includes(` ${nw.join(' ')} `);
     for (const { s, nw } of named)
       if (!named.some(o => o.s !== s && o.nw.length > nw.length && nw.every(x => o.nw.includes(x)) && inTitle(o.nw))) nameSets.add(s);
     // Set-Kürzel im Titel („sm11b“, „s12a“, „POR“, „PAF“ …)
@@ -863,7 +914,7 @@ const GM = (() => {
     }
     for (const h of codeHits) if (h.adjNum) refs.push({ local: h.adjNum, sets: h.sets.map(s => ({ s, base: 45 })), kind: 'kürzel+nummer' });
     const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1])
-      .concat([...n.matchAll(/(?:^|\s)(0\d{1,2})(?=\s|$)/g)].map(m => m[1]));
+      .concat([...localText.matchAll(/(?:^|\s)(0\d{1,2})(?=\s|$)/g)].map(m => m[1]));
     const promoWord = /\bpromo/.test(n);
     for (const num of new Set(loose)) {
       for (const h of codeHits) refs.push({ local: num, sets: h.sets.map(s => ({ s, base: 40 })), kind: 'kürzel+#' });
@@ -885,25 +936,58 @@ const GM = (() => {
     }
 
     // „Classic Collection“: Nachdruck mit Originalnummer → Karte über den Namen im Nachdruck-Set suchen
+    // F-078 (TCGScout, 19.12.) Ohne Nummer nur bei eindeutigem Namen,
+    // expliziter Sprache und ohne konkurrierende Karte im Hauptset.
+    if (p.lang==='de' && sp1 && /\b(?:30th\s+celebration|30\s+jahre)\b/.test(n) &&
+        !/[#\/]/.test(n) && w.every((x,i)=>sp1.includes(x) ||
+          /^(?:30th|celebration|30|jahre|2026|pokemon|tcg|karte|de|deutsch|german|holo|nm|raw)$/.test(x) ||
+          (p.grading && (GRADERS[x] || GRADE_FILL.has(x) || (isGrade(x) && GRADERS[w[i-1]]))))) {
+      const main=db.byId.get('30th'), sub=db.byId.get('30th-c');
+      const same=c=>words(c.slice(1,3).join(' ')).some(x=>sp1.includes(x));
+      const hits=sub?.k.filter(same);
+      if (main?.k.length && hits?.length===1 && !main.k.some(same) &&
+          hits[0].slice(1,3).some(name=>name && wset.has(norm(name))))
+        refs.push({local:hits[0][0],sets:[{s:sub,base:55}],kind:'eindeutiger Jubiläumsdruck'});
+    }
     const classic = isReprintTitle(n, db.mainDens);
+    const index30 = classic && group !== 'j' && classicIndex(n);
     let classicRefs = 0;
     if (classic) {
-      const w30 = Y30_RE.test(n), w25 = Y25_RE.test(n);
+      const year = jubilee(n);
+      if (year==='Konflikt' || (index30 && year==='2021')) return {ok:false,conflict:true};
       for (const s of db.sets.filter(s => okGroup(s) && isClassicSet(s))) {
         const is30 = (s.r || '') >= '2026';
-        const pref = w30 && !w25 ? is30 : (w25 && !w30 ? !is30 : null);
+        const pref = year ? (year==='2026')===is30 : null;
         if (pref === false) continue;
         for (const c of s.k) if (nameScore([c[1], c[2]], wset, n) >= 0.5) { refs.push({ local: c[0], sets: [{ s, base: 55 + (pref === null && is30 ? 2 : 0) }], kind: 'classic collection' }); classicRefs++; }
       }
     }
 
+    // F-077 (TCGScout, 19.12.) Die Originalnummer kann zu mehreren Sets
+    // gehören. Nur bei bekanntem Widerspruch in allen diesen Sets sperren.
+    const pair = classicRefs && !index30 && printedPair(n);
+    if (pair && !db.mainDens.has(pair[1])) {
+      const originals = (db.byDen.get(pair[1]) || [])
+        .filter(({s})=>s.g==='i' && !isClassicSet(s))
+        .map(({s})=>s.cardMap.get(String(pair[0]))).filter(Boolean);
+      if (originals.length && !originals.some(c=>nameScore([c[1],c[2]],wset,n)>=0.5))
+        return {ok:false,conflict:true};
+    }
     const cands = [];
     for (const r of refs) {
       for (const { s, base } of r.sets) {
         const c = s.cardMap.get(normId(r.local)) || (r.alt && s.cardMap.get(normId(r.alt)));
         if (!c) continue;
+        if (index30 && (!isClassicSet(s) || s.o!==30 || normId(c[0])!==normId(index30))) continue;
         const names = s.g === 'i' ? [c[1], c[2]] : [c[2], c[3]];
-        const ns = nameScore(names, wset, n);
+        // F-076. Vollständiges Promo-Set mit Nummer/Gesamt oder explizites
+        // Promo-Kürzel mit Nummer. Ein Motivzusatz („with …“) darf fehlen.
+        const shortPromo = s.g==='i' && /black star promos/i.test(s.en) &&
+          ((r.kind==='nummer/gesamt' && nameSets.has(s)) || (r.kind==='promo' && promoWord)) &&
+          sp1 && words(c[1])[1]==='with' && sp1.includes(words(c[1])[0]);
+        const jaPrint = s.g==='j' && r.kind==='nummer/gesamt' && s.o && slashDens(n).includes(s.o) &&
+          !sp1 && japanesePrint(n,c[1],s.label || s.ja);
+        const ns = shortPromo || jaPrint ? 1 : nameScore(names, wset, n);
         let score = base + (ns === null ? 15 : ns * 45);
         // Kartenzusatz (ex, GX, V, VMAX, VSTAR) muss zum Titel passen (Test 14.12.: „Glurak ex 006/165“ landete bei
         // Expedition #6 Glurak, beide Sets haben 165 Karten). „EX“ ohne Zusatz in der Karte nicht bestrafen (Zustand „EX“, EX-Ära)
@@ -1576,6 +1660,13 @@ const GM = (() => {
     const g = p.grading;
     const gradeTxt = g && g.firm && g.grade ? gradeQuery(g) : '';
     const J = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    if (p.game==='pokemon' && classicDeck(p.n)) {
+      const total=match?.set?.id===JP_CLASSIC.id ? 32 : 34;
+      const num=deckNumber(p.n,total), name=p.species?.[0]?.find(t=>p.w.includes(t));
+      if (!num || !name) return [];
+      return [J([name, p.w.includes('ex') && 'ex', num.padStart(3,'0')+'/0'+total,gradeTxt]),
+        J([name,'tcg classic',gradeTxt])];
+    }
     if (p.game === 'pokemon' && match && match.ok) {
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
       // wie gedruckt („023“, „SM211“, „TG03“): steht die Nummer im Titel mit führenden Nullen („009/185“), diese Form
@@ -1990,6 +2081,7 @@ const GM = (() => {
     const g = p.grading;
     const tp = p.game === 'topps' ? toppsParts(p) : null;
     const ownNums = p.game === 'pokemon' ? cardNums(p.n) : new Set();
+    const deck = p.game==='pokemon' && classicDeck(p.n);
     const opOwn = p.game === 'onepiece' ? opOwnSets(p) : null;
     const anyGrade = !!(opts && opts.anyGrade);
     // anyVariant (D, Nutzer 15.12.): Version (Alt Art, Wanted, PRB, 1. Edition, Parallele …) nicht prüfen, nur um aussortierte Verkäufe
@@ -2134,15 +2226,29 @@ const GM = (() => {
       if (p.game === 'pokemon' && !anyVariant && ((p.centerPrint && p.centerPrint !== centerPrint(q.n)) ||
           differentPrint(p.n, q.n, !!p.centerPrint))) return false;
       if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
+        if (classicDeck(q.n) || foreignClassic(q.n)) return false;
+        const idx = classicIndex(q.n);
+        if (idx && (match.set.total!==30 || normId(idx)!==normId(match.card.localId))) return false;
+        const from=printedPair(p.n), to=printedPair(q.n);
+        if (from && to && !idx && !classicIndex(p.n) && (from[0]!==to[0] || from[1]!==to[1])) return false;
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
-        const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
-        if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
+        const year = jubilee(q.n);
+        if (year && year!==match.set.released?.slice(0,4)) return false;
       } else if (p.game === 'pokemon' && match && match.ok) {
+        if (match.set.id===JP_CLASSIC.id && (!classicDeck(q.n) || !deckNumber(q.n,32) || /\bcp3\b/.test(q.n))) return false;
         if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original
         // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
-        if (ns !== null && ns < 0.5) return false;
+        const jaPrint = match.set.g==='j' && slashDens(q.n).includes(match.set.total) &&
+          japanesePrint(q.n,match.card.ja,match.set.name);
+        if (ns !== null && ns < 0.5 && !jaPrint) {
+          const names=p.species?.length===1 && p.species[0];
+          if (!names || !/black star promos/i.test(match.set.en) || words(match.card.en)[1]!=='with' ||
+              !slashDens(q.n).includes(match.set.total) ||
+              !match.setTags?.nws.some(nw=>nw.every(x=>q.w.includes(x))) ||
+              !words(match.card.en).some(x=>names.includes(x) && q.w.includes(x))) return false;
+        }
         const id = normId(match.card.localId);
         // „Pop 14“ (PSA-Population) ist keine Kartennummer (Chrome-Stichprobe 15.12.: „Pop 14 - PSA 10 Crobat #6 Sun & Moon“ zählte
         // bei Crobat 14/95); nennt der Verkauf „#6“ oder „6/149“, muss das die eigene Nummer sein
@@ -2188,6 +2294,10 @@ const GM = (() => {
       // ohne Katalogtreffer: nennen Angebot und Verkauf eine Kartennummer, muss es dieselbe sein (iPhone 15.12.: Meloetta EX
       // 011/020 bekam 025/020 dazu)
       if (p.game === 'pokemon' && !(match && match.ok) && ownNums.size) {
+        if (deck) {
+          const number=deckNumber(q.n);
+          if (!number || !ownNums.has(normId(number))) return false;
+        }
         const qn = cardNums(q.n);
         if (qn.size && ![...qn].some(x => ownNums.has(x))) return false;
       }
@@ -2589,7 +2699,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.56';
+  const VERSION = 'v1.4.59';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;

@@ -8,7 +8,7 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 18.12.2026 · Härtetest abgeschlossen |
+| Zuletzt dran | Codex (läuft) · 19.12.2026 · TCGScout-Großtest ab F-075 |
 | Veröffentlichte Version | [1.4.56](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/367d432c2bb6c750900aed1c4741079a78b71e4e/kartenpreis.user.js) (367d432), Userscript und Chrome-ZIP über main und Commit-Adresse bytegenau bestätigt |
 | Letzter Commit | Programmstand 367d432, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
 | Tests | 2.609 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. Titelvergleich über 509 Titel. |
@@ -110,6 +110,29 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-19 · Codex · TCGScout · F-075 bis F-081
+
+**F-075 · 45a3fa3** · „Classic Collection“ überschattete bei Lugia ex 017/034 das Jahr 2023. `matchPokemon`, `soldQueries` und `soldFilter` trennen Classic-Decks ohne Katalogpreis von den Jubiläumsdrucken. Die Nummer /030 wird zusätzlich am Nachdruck geprüft. Zuerst 14 Fehler, danach zwei weitere rote Gegenproben. Anschließend 2.637/0. Im Vergleich der 509 Titel wechselte nur Lugia von 30th-c #029 zu offen mit zwei gezielten Suchen. Ein vollständig fehlender Druckhinweis bleibt riskant. Rücknahme mit `git revert 45a3fa3`.
+
+**F-076 · 8898b0b** · Die Gesamtzahl wurde neben einem Kürzel als zweite Kartennummer gelesen. Die Set-Auswertung behält das Verhältnis, die Suche nach Einzelnummern überspringt den Nenner. Dieselbe Ursache erklärt Fälle 2 bis 4. Bei einer eindeutig nummerierten Black Star Promo mit Motivzusatz kann der Artname ausreichen. Gegenproben vorab rot, danach 2.688/0. Bei Spectra, Phyllali und Mega Schlapor entfielen unpassende Alternativen. Alle drei blieben offen. Bei Pikachu ex 764/742 fiel der Bonus für das angrenzende Kürzel weg, die Punktzahl sank von 106 auf 98 bei gleicher Karte. In 14 deutschen EX-Sets passten 1.481 von 1.481 numerischen Fällen. Die 28 Buchstaben und Zeichen aus EX Verborgene Mächte Icognito blieben offen. Rücknahme mit `git revert 8898b0b`.
+
+**F-077 · 448749b** · „Pikachu 4/102 Celebrations“ bekam allein über den Namen eine fremde Karte. Bei bekanntem Widerspruch in allen passenden Ursprungssets bleibt die Identität offen. Zwei explizite Originalnummern müssen übereinstimmen. Fehlende Ursprungsdaten erlauben keinen vollständigen Abgleich. Vier rote Fälle, danach 2.696/0 und kein Titelunterschied. Rücknahme mit `git revert 448749b`.
+
+**F-078 · 3f95964** · Glurak ohne Nummer blieb trotz eindeutigem deutschen Jubiläumstitel offen. Nur bei expliziter deutscher Sprache, passendem Einzelmotiv und ohne Konkurrenten im Hauptset kommt eine namensbasierte Zuordnung infrage. Unklare Zusätze bleiben ausgenommen. Fünf rote Fälle, danach 2.711/0 und kein Titelunterschied. Rücknahme mit `git revert 3f95964`.
+
+**F-079 · a07fe42** · Der lateinische Wortvergleich übersah japanische Kartennamen. Vollständigen Originalnamen mit passender Setbezeichnung und Nummer/Gesamt prüfen. Namensfragmente reichen nicht. Sechs rote Fälle, danach 2.724/0 und kein Titelunterschied. Rücknahme mit `git revert a07fe42`.
+
+**F-080 · 54730c1** · Bei japanischem TCG Classic passte 017/032 zuvor zufällig zur Größe von CP3. Bei eindeutigem Setnamen, Sprache und Nummer greift der vorhandene Weg für Sets ohne Kartenliste. Keine TCGdex-ID und kein Katalogpreis. Die Bezeichnung ist vom Titel abhängig. Vier rote Fälle, danach 2.732/0 und kein Titelunterschied. Rücknahme mit `git revert 54730c1`.
+
+**F-081 · 17167c8** · Bei „30 Jahre Classic Collection 2021“ wurde der Jahrgang durch andere Treffer überstimmt. Widersprüche zwischen Jubiläum und Jahr sperren Angebot und Verkauf. Die bloßen Nummern 25 und 30 sind kein Jahrgang. Ohne Jahr kann ein Druck weiterhin mehrdeutig sein. Fünf rote Fälle, danach 2.740/0 und kein Titelunterschied. Rücknahme mit `git revert 17167c8`.
+
+**Prüfstände** · Die Erkennung und die Vergleiche liegen in `tools/test_verkauf.js`. Alle Tests liefen ohne eBay-Abfragen. Die zusätzlichen konstruierten Fälle sind getrennt von den 509 unveränderten Archivtiteln. Die Detailüberschrift und das Format „Karte: Name · Set #Nummer“ sind unverändert. Nach einer Rücknahme die abhängigen Änderungen beachten und mit höherer Versionsnummer neu bauen.
+
+- `alle_karten_test.js` · 41.328 internationale Titel, 41.145 richtig, 0 falsch, 183 offen. Vorher 15 falsch bei gleicher Anzahl offener Titel. Separate japanische Gegenprobe ab 2016 mit englischem Namen, numerischer Nummer und Setcode ergab 8.805 Titel, 8.592 richtig, 0 falsch, 213 offen.
+- `zuordnung_test.js` · 97 von 98 richtig, 0 falsch. Yamato OP04-112 Manga Alt Art bleibt offen, da für diesen Druck kein eigener Manga-Preis belegt ist. `verkauf_test.js` · 31 von 31 richtig, vorher 28 von 31.
+- `plausibel_test.js` · 172 zugeordnet, neun Hinweise nach Prüfung erklärbar. Wasser-Energie hat eine abweichende Schreibweise, Hop und Mew sind kurz, bei Slowpoke ist 10/CGC10 eine Notenangabe. Fünf Jubiläumskarten haben Originalnummern statt der internen Katalognummer. Lugia ex gehört nicht mehr zu den Auffälligkeiten.
+- Die Quoten beziehen sich auf die festen Prüftitel und sagen nichts über die Vollständigkeit der eBay-Suchergebnisse aus.
 
 ### 2026-12-18 · Codex · Übergabe an Claude · Härtetest F-069 bis F-074
 

@@ -3,6 +3,14 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.59 (19.12.2026) · Pokémon-Kartennummern und Jubiläumsdrucke
+
+- TCG Classic von 2023 bleibt ohne Katalogpreis. Die Verkaufssuche berücksichtigt Decknummer und Gesamtzahl. Bei Jubiläumskarten werden Originalnummer und Nummer des Nachdrucks unterschieden.
+- Bei japanischen TCG-Classic-Karten mit /032 bleibt die Erkennung über Set, Namen und Nummer möglich. Eine gleiche Setgröße bei CP3 reicht für eine Zuordnung zu CP3 nicht aus.
+- Bei widersprüchlichen Jahren und Jubiläumsangaben entfällt die Bewertung. 1.4.57 und 1.4.58 waren lokale Zwischenstände.
+- Bei Nummer/Gesamt zählt nur die vordere Nummer als Kartennummer. Das verhindert Verwechslungen bei XY, deutschen EX-Sets und Black Star Promos. Bei eindeutigem Promo-Code und passendem Artnamen darf der Motivzusatz fehlen.
+- Bei deutschen Angeboten für das 30. Jubiläum kann eine eindeutige Karte ohne Nummer erkannt werden. Bei japanischen Titeln werden auch ausgeschriebene japanische Kartennamen zusammen mit Set und Nummer geprüft.
+
 ## 1.4.56 (18.12.2026) · Preisfeld auf der eBay-Artikelseite
 
 - Entfernt eBay beim Neuaufbau des Preisbereichs die Anzeige, setzt der Check sie für unveränderte Angebote wieder ein. Eine laufende Abfrage bleibt dabei erhalten. Geänderte Angebotsdaten werden neu geprüft.

@@ -25,6 +25,7 @@ für **Slabs** (PSA, CGC, BGS, AOG). Es entstehen **0 € laufende Kosten**.
 - 18.12.2026 · v1.4.44 · F-050 und F-051, fehlende Pokémon-Nummer nach Set und Kartenname am Foto auswählen. 1.4.42 und 1.4.43 nur lokal geprüft.
 - 18.12.2026 · v1.4.45 · F-052, Topps-Fußballsaisons mit Leerzeichen abgrenzen.
 
+- 19.12.2026 · v1.4.59 · F-075 bis F-081, TCG Classic, Nummer/Gesamt, Promos und Jubiläumskarten im TCGScout-Großtest. 1.4.57 und 1.4.58 nur lokal.
 - 18.12.2026 · v1.4.56 · F-074, Anzeige auf eBay bei erneut aufgebautem Preisbereich wieder einsetzen.
 - 18.12.2026 · v1.4.55 · F-069 bis F-073, One-Piece-Textfassungen, Topps-Mehrfachangebote, ETB-Promos, Stempelauswahl und Iron Bundle. Härtetest mit `node tools/test_haerte.js`.
 - 18.12.2026 · v1.4.53 · F-060 bis F-068, Sonderdrucke und Promos, Nummern aus Artikelmerkmalen, Slab-Noten, Formel 1 und Ballmuster. 180 verschiedene eBay-Angebote gesichtet.
