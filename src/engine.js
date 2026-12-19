@@ -649,6 +649,14 @@
     return best;
   }
 
+  // F-079 (TCGScout, 19.12.) words() zerlegt nur lateinische Namen.
+  // Japanischen Kartennamen und Set als vollständige, getrennte Angaben prüfen.
+  function japanesePrint(n, name, set) {
+    if (!name || !set || !/[\u3040-\u30ff\u3400-\u9fff]/.test(name)) return false;
+    const text=' '+n.replace(/[\s|・【】()[\]]+/g,' ')+' ';
+    return text.includes(' '+norm(name)+' ') && text.includes(' '+norm(set)+' ');
+  }
+
   // Set-Merkmale für den Verkaufsfilter. Für fremde Sets nur eindeutige: keine Ären-Namen („Sword & Shield“ steht auch bei
   // Evolving Skies im Titel), keine reinen Zahlen („151“), keine mehrdeutigen Kürzel („mew“, „pre“ …)
   const ERA_SET = new Set(['Base Set', 'Grundset', 'Sword & Shield', 'Schwert & Schild', 'Scarlet & Violet', 'Karmesin & Purpur', 'Sun & Moon',
@@ -860,7 +868,9 @@
         const shortPromo = s.g==='i' && /black star promos/i.test(s.en) &&
           ((r.kind==='nummer/gesamt' && nameSets.has(s)) || (r.kind==='promo' && promoWord)) &&
           sp1 && words(c[1])[1]==='with' && sp1.includes(words(c[1])[0]);
-        const ns = shortPromo ? 1 : nameScore(names, wset, n);
+        const jaPrint = s.g==='j' && r.kind==='nummer/gesamt' && s.o && slashDens(n).includes(s.o) &&
+          !sp1 && japanesePrint(n,c[1],s.label || s.ja);
+        const ns = shortPromo || jaPrint ? 1 : nameScore(names, wset, n);
         let score = base + (ns === null ? 15 : ns * 45);
         // Kartenzusatz (ex, GX, V, VMAX, VSTAR) muss zum Titel passen (Test 14.12.: „Glurak ex 006/165“ landete bei
         // Expedition #6 Glurak, beide Sets haben 165 Karten). „EX“ ohne Zusatz in der Karte nicht bestrafen (Zustand „EX“, EX-Ära)
@@ -2111,7 +2121,9 @@
         if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original
         // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
-        if (ns !== null && ns < 0.5) {
+        const jaPrint = match.set.g==='j' && slashDens(q.n).includes(match.set.total) &&
+          japanesePrint(q.n,match.card.ja,match.set.name);
+        if (ns !== null && ns < 0.5 && !jaPrint) {
           const names=p.species?.length===1 && p.species[0];
           if (!names || !/black star promos/i.test(match.set.en) || words(match.card.en)[1]!=='with' ||
               !slashDens(q.n).includes(match.set.total) ||

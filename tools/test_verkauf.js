@@ -28,6 +28,12 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-079 (TCGScout, 19.12.) Exakter japanischer Name, Set und Nummer.
+  ['リザードン 30th CELEBRATION 137/103 ポケモンカード PSA 10','pokemon',[
+    ['リザードン 30th CELEBRATION 137/103 ポケモンカード PSA 10',true],
+    ['Pokemon Charizard 137/103 Japanese M6a PSA 10',true],
+    ['ゲンガー 30th CELEBRATION 137/103 ポケモンカード PSA 10',false],
+    ['リザードン 30th CELEBRATION 136/103 ポケモンカード PSA 10',false]]],
   ['Lugia 30th Celebration Pokemon Deutsch Holo PSA 10','pokemon',[
     ['Lugia 9/111 Neo Genesis Deutsch PSA 10',false]]],
   // F-078 (TCGScout, 19.12.) Ein einziger deutscher Jubiläumsdruck.
@@ -2149,6 +2155,17 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-079. Ein Namensfragment oder ein japanisches Füllwort genügt nicht.
+for (const [name,num] of [['リザードン','137'],['ゲンガー','150']]) {
+  const title=name+' 30th CELEBRATION '+num+'/103 ポケモンカード';
+  pruefeKarte(title,'M6a-'+num);
+  if(E.analyze(title,{pokemonDb:db}).p.lang==='ja')ok++;
+  else {bad++;console.log('FALSCH Sprache',title);}
+}
+for(const t of ['リザードンex 30th CELEBRATION 137/103 ポケモンカード',
+  'ゲンガー 30th CELEBRATION 137/103 ポケモンカード','リザードン 30th CELEBRATION 137/128 ポケモンカード',
+  '30th CELEBRATION 137/103 ポケモンカード','リザードン 30th CELEBRATION 137/103 ポケモンカード Deutsch'])
+  pruefeKarte(t,null);
 // F-078. Ohne Nummer nur bei genau einem passenden Jubiläumsdruck.
 pruefeKarte('Glurak 30th Celebration Pokemon Deutsch Holo','30th-c-001');
 pruefeKarte('Pokémon Glurak 30 Jahre Holo Deutsch NM','30th-c-001');
