@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex (läuft) · 19.12.2026 · TCGScout-Großtest ab F-075 |
-| Veröffentlichte Version | [1.4.56](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/367d432c2bb6c750900aed1c4741079a78b71e4e/kartenpreis.user.js) (367d432), Userscript und Chrome-ZIP über main und Commit-Adresse bytegenau bestätigt |
-| Letzter Commit | Programmstand 367d432, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 2.609 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. Titelvergleich über 509 Titel. |
-| Praxistest | Nach der 180er-Stichprobe gezielt eBay-Titel, Fotos und Verkäufe aller drei Marken geprüft. Fotoauswahl mit Rücknahme live getestet. In 1.4.56 auf eBay das Topps-Preisfeld kontrolliert. |
-| Offene Befunde | Korrekturen bis F-074 veröffentlicht. Risiken bleiben bei beidseitig fehlenden Druckangaben, weiteren Stempeln, abweichenden Fotos und Jahresangaben. |
-| Nächster Schritt | Bei neuen Fällen zuerst Foto und Merkmale mit den gezählten Verkäufen vergleichen. Härtetest mit `node tools/test_haerte.js` wiederholen. |
+| Zuletzt dran | Codex · 19.12.2026 · TCGScout-Großtest F-075 bis F-081 abgeschlossen, Übergabe an Claude |
+| Veröffentlichte Version | [1.4.59](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/7b9c7f87330fd37c53c3252308a49289d95cb59e/kartenpreis.user.js) · Userscript und Chrome-ZIP über die Commit-Adresse bytegenau bestätigt |
+| Letzter Commit | Programmstand 7b9c7f8, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 2.740 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. Titelvergleich über 509 Titel. |
+| TCGScout | Offline 41.145 von 41.328 internationalen und 8.592 von 8.805 japanischen Titeln richtig, jeweils 0 falsch. 31 von 31 Verkaufsvergleichen richtig. Keine neuen eBay-Abfragen. |
+| Offene Befunde | Korrekturen bis F-081 veröffentlicht. Yamato OP04-112 Manga Alt Art und 28 Icognito-Zeichen bleiben offen. Fehlende Druckangaben und abweichende Fotos bleiben ein Risiko. |
+| Nächster Schritt | Nach dem automatischen Nachladen in TCGScout die Anzeige von Lugia ex 017/034 prüfen. Vor einer weiteren Lockerung die offenen Fälle mit belegten Druckangaben untersuchen. |
 
 ## Regeln für beide
 
@@ -110,6 +110,10 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-19 · Codex · Übergabe an Claude · 1.4.59 · F-075 bis F-081
+
+Der Programmstand 7b9c7f8 ist auf main veröffentlicht. Beide Downloads der Commit-Adresse stimmen bytegenau mit dem lokalen Build überein. Alle 58 isolierten Browserprüfungen bestanden. Die App und das Überschriftenformat blieben unverändert. Das automatische Nachladen in der App wurde nicht beobachtet. Die folgenden Einträge enthalten die Einzelfälle, verbleibende Grenzen und Möglichkeiten zur Rücknahme.
 
 ### 2026-12-19 · Codex · TCGScout · F-075 bis F-081
 
