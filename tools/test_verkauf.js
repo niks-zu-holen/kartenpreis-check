@@ -28,6 +28,18 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  ['Pokemon Pikachu 085/225 SVP Black Star Promos English PSA 9','pokemon',[
+    ['Pikachu 085/225 SVP Black Star Promos English PSA 9',true],
+    ['Pikachu with Grey Felt Hat SVP 085 English PSA 9',true],
+    ['Pikachu 225/225 SVP Black Star Promos English PSA 9',false],
+    ['Pikachu 085/165 English PSA 9',false]]],
+  // F-076 (TCGScout, 19.12.) Nummer und Setgröße auch bei gleichem Namen trennen.
+  ['Pokemon Xerneas EX 97/146 XY English NM','pokemon',[
+    ['Pokemon Xerneas EX XY 97/146 English NM',true],
+    ['Pokemon Xerneas EX 146/146 XY English NM',false]]],
+  ['Pokemon Glumanda 98/97 EX Drache Deutsch NM','pokemon',[
+    ['Glumanda EX Drache 98/97 Deutsch NM',true],
+    ['Glumanda Expedition 97/165 Deutsch NM',false]]],
   // F-075 (TCGScout, 19.12.) Die Classic-Decks von 2023 sind keine Jubiläumsdrucke.
   ['Pokemon Lugia ex 017/034 CGC 9 Mint Holo Classic Collection 2023 PSA BGS AOG TAG','pokemon',[
     ['Pokemon TCG Classic Lugia ex 017/034 CGC 9',true],
@@ -2125,6 +2137,29 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+// F-076. Die letzte Karte kann denselben Namen wie eine andere Karte tragen.
+for (const lang of ['English','Deutsch']) {
+  for (const id of ['97','146']) pruefeKarte('Pokemon Xerneas EX '+id+'/146 XY '+lang+' NM','xy1-'+id);
+  for (const id of ['027','088','101','190','214','225'])
+    pruefeKarte('Pokemon Pikachu '+id+'/225 SVP Black Star Promos '+lang+' NM','svp-'+id);
+}
+pruefeKarte('Pokemon Pikachu with Grey Felt Hat 085/225 SVP Black Star Promos English NM','svp-085');
+pruefeKarte('Pokemon Pikachu 085 / 225 SVP Black Star Promos English NM','svp-085');
+pruefeKarte('Pokemon Pikachu 085/225 SVP Black Star Promos English NM','svp-085');
+pruefeKarte('Pokemon Pikachu SVP 085 Promo Deutsch','svp-085');
+pruefeKarte('Pokemon Pikachu SVP 085 Promo English','svp-085');
+pruefeKarte('Pokemon Charmander SVP 085 Promo English',null);
+pruefeKarte('Pokemon Bulbasaur 085/225 SVP Black Star Promos English NM',null);
+pruefeKarte('Pokemon Glumanda 98/97 EX Drache Deutsch NM','ex3-98');
+pruefeKarte('Pokemon Bisasam 39/95 EX Team Magma vs Team Aqua Deutsch NM','ex4-39');
+pruefeKarte('Pokemon Glumanda 97/165 Expedition Deutsch NM','ecard1-97');
+pruefeKarte('Pokemon Xerneas EX 97 / 146 XY English NM','xy1-97');
+pruefeKarte('Pokemon Xerneas EX 146 XY English NM','xy1-146');
+pruefeKarte('Pokemon Magmortar 12/123 Mysterious Treasures English NM','dp2-12');
+for (const s of db.sets.filter(s=>s.g==='i' && /^EX /.test(s.de))) {
+  const c=s.k.find(c=>c[2] && /^\d+$/.test(c[0]));
+  if(c) pruefeKarte('Pokemon '+c[2]+' '+c[0]+'/'+s.o+' '+s.de+' Deutsch NM',s.id+'-'+c[0]);
+}
 // F-075. Auch bei explizitem Setnamen keine fremde Katalog-ID erzwingen.
 function pruefeKarte(t, erwartet) {
   const m=E.analyze(t,{pokemonDb:db}).pokemon;

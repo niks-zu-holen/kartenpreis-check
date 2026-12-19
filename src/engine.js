@@ -674,7 +674,13 @@
     return sets.length === 1 && sets[0].id !== match.set.id;
   }
   function matchPokemon(p, db) {
-    const n = p.n, w = p.w, wset = new Set(w);
+    // F-076 (TCGScout, 19.12.) Der Nenner in 97/146 XY ist keine zweite
+    // Kartennummer. Die Position für den Kürzelabgleich behalten. Die Auswertung
+    // von Nummer/Gesamt und Setnamen liest weiterhin den vollständigen Titel.
+    const n = p.n;
+    const localText = n.replace(/(\b[a-z]{0,3}\d{1,3}[a-z]?\s*\/\s*)(?:\d{2,3}|(?:tg|gg|sv|rc)\d{2,3})\b/g,'$1nenner');
+    const w = localText===n ? p.w : words(localText);
+    const wset = new Set(p.w);
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
@@ -731,7 +737,7 @@
     const named = db.names.filter(({ s, nw }) => okGroup(s) && nw.every(x => wset.has(x)));
     // längerer Set-Name als zusammenhängende Wortfolge im Titel schlägt den kürzeren („Base Set 2“ ist nicht auch „Base Set“,
     // Chrome-Stichprobe 15.12.: Squirtle Base Set 2 → „Grundset/Base Set 2“ mit #63 und #93)
-    const phrase = ` ${w.join(' ')} `, inTitle = nw => phrase.includes(` ${nw.join(' ')} `);
+    const phrase = ` ${p.w.join(' ')} `, inTitle = nw => phrase.includes(` ${nw.join(' ')} `);
     for (const { s, nw } of named)
       if (!named.some(o => o.s !== s && o.nw.length > nw.length && nw.every(x => o.nw.includes(x)) && inTitle(o.nw))) nameSets.add(s);
     // Set-Kürzel im Titel („sm11b“, „s12a“, „POR“, „PAF“ …)
@@ -780,7 +786,7 @@
     }
     for (const h of codeHits) if (h.adjNum) refs.push({ local: h.adjNum, sets: h.sets.map(s => ({ s, base: 45 })), kind: 'kürzel+nummer' });
     const loose = [...n.matchAll(/(?:#\s?|\bno\.?\s?|nr\.?\s?)(\d{1,3})\b/g)].map(m => m[1])
-      .concat([...n.matchAll(/(?:^|\s)(0\d{1,2})(?=\s|$)/g)].map(m => m[1]));
+      .concat([...localText.matchAll(/(?:^|\s)(0\d{1,2})(?=\s|$)/g)].map(m => m[1]));
     const promoWord = /\bpromo/.test(n);
     for (const num of new Set(loose)) {
       for (const h of codeHits) refs.push({ local: num, sets: h.sets.map(s => ({ s, base: 40 })), kind: 'kürzel+#' });
@@ -822,7 +828,12 @@
         if (!c) continue;
         if (index30 && (!isClassicSet(s) || s.o!==30 || normId(c[0])!==normId(index30))) continue;
         const names = s.g === 'i' ? [c[1], c[2]] : [c[2], c[3]];
-        const ns = nameScore(names, wset, n);
+        // F-076. Vollständiges Promo-Set mit Nummer/Gesamt oder explizites
+        // Promo-Kürzel mit Nummer. Ein Motivzusatz („with …“) darf fehlen.
+        const shortPromo = s.g==='i' && /black star promos/i.test(s.en) &&
+          ((r.kind==='nummer/gesamt' && nameSets.has(s)) || (r.kind==='promo' && promoWord)) &&
+          sp1 && words(c[1])[1]==='with' && sp1.includes(words(c[1])[0]);
+        const ns = shortPromo ? 1 : nameScore(names, wset, n);
         let score = base + (ns === null ? 15 : ns * 45);
         // Kartenzusatz (ex, GX, V, VMAX, VSTAR) muss zum Titel passen (Test 14.12.: „Glurak ex 006/165“ landete bei
         // Expedition #6 Glurak, beide Sets haben 165 Karten). „EX“ ohne Zusatz in der Karte nicht bestrafen (Zustand „EX“, EX-Ära)
@@ -2071,7 +2082,13 @@
         if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original
         // gleicher Kartenname (EN oder DE) im Verkauf (iPhone 14.12.: bei Toedscool #080 zählten Gastly und Magikarp #080)
         const ns = nameScore([match.card.en, match.card.de, match.card.name], new Set(q.w), q.n); // null: nur japanischer Name im Katalog
-        if (ns !== null && ns < 0.5) return false;
+        if (ns !== null && ns < 0.5) {
+          const names=p.species?.length===1 && p.species[0];
+          if (!names || !/black star promos/i.test(match.set.en) || words(match.card.en)[1]!=='with' ||
+              !slashDens(q.n).includes(match.set.total) ||
+              !match.setTags?.nws.some(nw=>nw.every(x=>q.w.includes(x))) ||
+              !words(match.card.en).some(x=>names.includes(x) && q.w.includes(x))) return false;
+        }
         const id = normId(match.card.localId);
         // „Pop 14“ (PSA-Population) ist keine Kartennummer (Chrome-Stichprobe 15.12.: „Pop 14 - PSA 10 Crobat #6 Sun & Moon“ zählte
         // bei Crobat 14/95); nennt der Verkauf „#6“ oder „6/149“, muss das die eigene Nummer sein
