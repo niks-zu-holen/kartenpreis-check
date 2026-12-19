@@ -464,7 +464,15 @@
   // „celeb…“ ohne „Celebi“ (iPhone 14.12.: Celebi 009/185 Vivid Voltage landete bei Shining Celebi aus der Classic Collection)
   const REPRINT_WORD = /\bceleb(?:rations?)?\b|\b25th\b|\b30th\b|\b(25|30)\s*jahre\b/;
   const REPRINT_RE = new RegExp(CLASSIC_RE.source + '|' + REPRINT_WORD.source);
-  const Y30_RE = /\b30(th)?\b|\b2026\b|\b30\s*jahre\b/, Y25_RE = /\b25(th)?\b|\b2021\b|\bcelebrations\b|\bceleb\b|\b25\s*jahre\b/;
+  // F-081 (TCGScout-Gegenprobe, 19.12.) Nummern wie #25 sind kein Jahrgang.
+  // „Celebrations“ wird auch für den späteren Druck als Zusatz verwendet.
+  function jubilee(n) {
+    const old = /\b(?:2021|25th|25\s*jahre)\b/.test(n);
+    const current = /\b(?:2026|30th|30\s*jahre)\b/.test(n);
+    if (old && current) return 'Konflikt';
+    if (current) return '2026';
+    return old || /\b(?:celebrations|celeb)\b/.test(n) ? '2021' : null;
+  }
   // Gesamtzahlen aus „Nummer/Gesamt“; ohne Notenangaben („9.5/10“) und Grader („10/CGC10“)
   const GRADER_ONLY = new RegExp(`^(${GRADER_WORDS})$`);
   const slashDens = n => [...n.matchAll(/(\d+(?:\.\d)?)\s*\/\s*([a-z]{0,3})(\d{2,3})(?![0-9])/g)]
@@ -845,10 +853,11 @@
     const index30 = classic && group !== 'j' && classicIndex(n);
     let classicRefs = 0;
     if (classic) {
-      const w30 = Y30_RE.test(n), w25 = Y25_RE.test(n);
+      const year = jubilee(n);
+      if (year==='Konflikt' || (index30 && year==='2021')) return {ok:false,conflict:true};
       for (const s of db.sets.filter(s => okGroup(s) && isClassicSet(s))) {
         const is30 = (s.r || '') >= '2026';
-        const pref = w30 && !w25 ? is30 : (w25 && !w30 ? !is30 : null);
+        const pref = year ? (year==='2026')===is30 : null;
         if (pref === false) continue;
         for (const c of s.k) if (nameScore([c[1], c[2]], wset, n) >= 0.5) { refs.push({ local: c[0], sets: [{ s, base: 55 + (pref === null && is30 ? 2 : 0) }], kind: 'classic collection' }); classicRefs++; }
       }
@@ -2124,8 +2133,8 @@
         if (from && to && !idx && !classicIndex(p.n) && (from[0]!==to[0] || from[1]!==to[1])) return false;
         if (!isReprintTitle(q.n, mainDens)) return false;
         if (!(nameScore([match.card.en, match.card.de], new Set(q.w), q.n) >= 0.5)) return false;
-        const q30 = Y30_RE.test(q.n), q25 = Y25_RE.test(q.n);
-        if ((match.set.released || '') >= '2026' ? (q25 && !q30) : (q30 && !q25)) return false;
+        const year = jubilee(q.n);
+        if (year && year!==match.set.released?.slice(0,4)) return false;
       } else if (p.game === 'pokemon' && match && match.ok) {
         if (match.set.id===JP_CLASSIC.id && (!classicDeck(q.n) || !deckNumber(q.n,32) || /\bcp3\b/.test(q.n))) return false;
         if (REPRINT_RE.test(q.n) && !REPRINT_RE.test(p.n) && match.set.id !== 'S8a-P') return false; // Nachdruck ≠ Original

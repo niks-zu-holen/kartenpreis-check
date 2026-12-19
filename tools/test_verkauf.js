@@ -28,6 +28,11 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-081 (TCGScout-Gegenprobe, 19.12.) Jahr und Jubiläum müssen zusammenpassen.
+  ['Glurak 4/102 30 Jahre Classic Collection Deutsch PSA 10','pokemon',[
+    ['Glurak 4/102 30 Jahre Classic Collection 2021 Deutsch PSA 10',false],
+    ['Glurak 4/102 25th Classic Collection 2026 Deutsch PSA 10',false],
+    ['Glurak 4/102 30th Celebrations Classic Collection 2026 Deutsch PSA 10',true]]],
   // F-080 (Titelkontrolle, 19.12.) Die japanische Decknummer ist kein CP3-Beleg.
   ['Lugia ex EX Holo Japanisch Pokemon TCG Classic: Venusaur 017/032 2023 PSA 9','pokemon',[
     ['Lugia ex 017/032 Pokemon TCG Classic Japanese PSA 9',true],
@@ -2164,6 +2169,11 @@ const MEHRHEIT = [
 ];
 
 let ok = 0, bad = 0;
+pruefeKarte('Pokemon Lugia 029/030 30th Classic Collection 2021 CGC 9',null);
+pruefeKarte('Pokemon Glurak 4/102 30 Jahre Classic Collection 2021 CGC 9',null);
+pruefeKarte('Pokemon Glurak 4/102 25th Classic Collection 2026 CGC 9',null);
+pruefeKarte('Pokemon Glurak 4/102 30th Celebrations Classic Collection 2026 CGC 9','30th-c-001');
+pruefeKarte('Pokemon Glurak 4/102 Classic Collection 2021 Deutsch','cel25cc-CC002');
 const deckJP=E.analyze('Lugia ex EX Holo Japanisch Pokemon TCG Classic: Venusaur 017/032 2023 PSA 9',{pokemonDb:db});
 if(deckJP.pokemon?.ok && deckJP.pokemon.noCatalog && !deckJP.pokemon.tcgdexId &&
     deckJP.pokemon.set.name==='Pokemon TCG Classic' && deckJP.pokemon.card.localId==='017' &&
