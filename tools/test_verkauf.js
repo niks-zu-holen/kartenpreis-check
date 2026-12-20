@@ -28,6 +28,22 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  ['Pokemon Shaymin EX 77a Roaring Skies English PSA 10','pokemon',[
+    ['Shaymin EX 77a 77 Roaring Skies English PSA 10',false],
+    ['Shaymin EX 77a/108 Roaring Skies English PSA 10',true]]],
+  // F-082 (TCGScout, 20.12.) Der Buchstabe gehört zur gedruckten Nummer.
+  ...kreuzvergleich('pokemon', ['50a','50b'].map(n=>'Pokemon Golduck '+n+' Aquapolis English PSA 10')),
+  ...kreuzvergleich('pokemon', ['XY67','XY67a'].map(n=>'Pokemon Jirachi '+n+' XY Black Star Promos English PSA 10')),
+  ...kreuzvergleich('pokemon', ['77','77a'].map(n=>'Pokemon Shaymin EX '+n+' Roaring Skies English PSA 10')),
+  ['Pokemon Golduck 50a/147 Aquapolis English PSA 10','pokemon',[
+    ['Aquapolis #050A Golduck English PSA 10',true],
+    ['Golduck 50a/147 Aquapolis English PSA 10',true],
+    ['Golduck 50a/144 Aquapolis English PSA 10',false],
+    ['Golduck 50b/147 Aquapolis English PSA 10',false],
+    ['Golduck 50 Aquapolis English PSA 10',false]]],
+  ['Pokemon Jirachi XY67a XY Black Star Promos English PSA 10','pokemon',[
+    ['Jirachi XY 067A Black Star Promo English PSA 10',true],
+    ['Jirachi XY67 Black Star Promo English PSA 10',false]]],
   // F-081 (TCGScout-Gegenprobe, 19.12.) Jahr und Jubiläum müssen zusammenpassen.
   ['Glurak 4/102 30 Jahre Classic Collection Deutsch PSA 10','pokemon',[
     ['Glurak 4/102 30 Jahre Classic Collection 2021 Deutsch PSA 10',false],
@@ -2170,6 +2186,22 @@ const MEHRHEIT = [
 
 let ok = 0, bad = 0;
 pruefeKarte('Pokemon Lugia 029/030 30th Classic Collection 2021 CGC 9',null);
+// F-082. Dieselbe Regel für reine Nummern und für Promos mit Präfix.
+for (const [t,id] of [
+  ['Pokemon Golduck 50a Aquapolis English NM','ecard2-50a'],
+  ['Pokemon Entoron #050B Aquapolis Deutsch NM','ecard2-50b'],
+  ['Pokemon Golduck 50a/144 Aquapolis English NM',null],
+  ['Pokemon Golduck 50c Aquapolis English NM',null],
+  ['Pokemon Golduck 50a 50b Aquapolis English NM',null],
+  ['Pokemon Jirachi XY67a XY Black Star Promos English NM','xyp-XY67a'],
+  ['Pokemon Jirachi XY 067A Promo English NM','xyp-XY67a'],
+  ['Pokemon Jirachi XY67 Promo English NM','xyp-XY67'],
+  ['Pokemon Shaymin EX 77a Roaring Skies English NM','xy6-77a'],
+  ['Pokemon Shaymin EX 77/108 Roaring Skies English NM','xy6-77'],
+  ['Pokemon Shaymin EX 77a 77 Roaring Skies English NM',null],
+  ['Pokemon Shaymin EX 77a 77/108 Roaring Skies English NM',null],
+  ['Pokemon Shaymin EX 77a/108 Roaring Skies English NM','xy6-77a']
+]) pruefeKarte(t,id);
 pruefeKarte('Pokemon Glurak 4/102 30 Jahre Classic Collection 2021 CGC 9',null);
 pruefeKarte('Pokemon Glurak 4/102 25th Classic Collection 2026 CGC 9',null);
 pruefeKarte('Pokemon Glurak 4/102 30th Celebrations Classic Collection 2026 CGC 9','30th-c-001');

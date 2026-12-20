@@ -475,7 +475,7 @@
   }
   // Gesamtzahlen aus „Nummer/Gesamt“; ohne Notenangaben („9.5/10“) und Grader („10/CGC10“)
   const GRADER_ONLY = new RegExp(`^(${GRADER_WORDS})$`);
-  const slashDens = n => [...n.matchAll(/(\d+(?:\.\d)?)\s*\/\s*([a-z]{0,3})(\d{2,3})(?![0-9])/g)]
+  const slashDens = n => [...n.matchAll(/(\d+(?:\.\d)?)[ab]?\s*\/\s*([a-z]{0,3})(\d{2,3})(?![0-9])/g)]
     .filter(m => !GRADER_ONLY.test(m[2]) && !(m[3] === '10' && !m[2] && parseFloat(m[1]) <= 10)).map(m => parseInt(m[3], 10));
   // Nachdruck-Titel: „Classic Collection“ oder „Celebrations/25th/30th“ mit Originalnummer (nicht der Nummer des Hauptsets)
   const isReprintTitle = (n, mainDens) => CLASSIC_RE.test(n) || (REPRINT_WORD.test(n) && slashDens(n).some(d => !mainDens.has(d)));
@@ -697,6 +697,17 @@
     const sets = db.sets.filter(s => s.g === match.set.g && s.nws.some(nw => nw.join(' ') === key));
     return sets.length === 1 && sets[0].id !== match.set.id;
   }
+  // F-082 (TCGScout, 20.12.) Nummern wie 50a und XY67a sind eigene Drucke.
+  // Japanische Setcodes wie S12a und SV1a sind keine solchen Nummern.
+  function printNumbers(n) {
+    const prints = new Set([...n.matchAll(/\b(?:xy[ -]?)?(\d{1,3}[ab])\b/g)].map(m => normId(m[1])));
+    // Zwei Varianten in einem Titel („77a 77“) widersprechen der Einzelkarte.
+    if (prints.size === 1) {
+      const base = [...prints][0].slice(0, -1);
+      if ([...n.matchAll(/\b(?:xy)?(\d{1,3})\b/g)].some(m => normId(m[1]) === base)) prints.add(base);
+    }
+    return prints;
+  }
   function matchPokemon(p, db) {
     // F-076 (TCGScout, 19.12.) Der Nenner in 97/146 XY ist keine zweite
     // Kartennummer. Die Position für den Kürzelabgleich behalten. Die Auswertung
@@ -803,7 +814,7 @@
         if (s) refs.push({ local: m[1], sets: [{ s, base: 45 }], kind: 'promo' });
       }
     }
-    for (const m of n.matchAll(/(?:^|[^a-z0-9])(svp|swsh|smp?|xyp?|bwp?|hgss|dpp?|mep)\s?-?\s?(\d{1,3})(?![a-z0-9])/g)) {
+    for (const m of n.matchAll(/(?:^|[^a-z0-9])(svp|swsh|smp?|xyp?|bwp?|hgss|dpp?|mep)\s?-?\s?(\d{1,3}[ab]?)(?![a-z0-9])/g)) {
       const s = db.byId.get(PROMO_SETS[m[1]]);
       if (s && okGroup(s)) refs.push({ local: m[2], alt: m[1].replace(/p$/, '').toUpperCase() + m[2], sets: [{ s, base: 45 }], kind: 'promo' });
     }
@@ -826,7 +837,7 @@
     // nackte Zahl + Set-Name („Glurak VSTAR 174 … Brilliant Stars“), nicht die Note hinter dem Grader
     if (nameSets.size) w.forEach((t, i) => {
       if (isSetNum(t, [...nameSets])) return;
-      if (/^\d{1,3}$/.test(t) && !(i > 0 && (GRADERS[w[i - 1]] || GRADE_FILL.has(w[i - 1])))) refs.push({ local: t, sets: [...nameSets].map(s => ({ s, base: 30 })), kind: 'setname+zahl' });
+      if (/^\d{1,3}[ab]?$/.test(t) && !(i > 0 && (GRADERS[w[i - 1]] || GRADE_FILL.has(w[i - 1])))) refs.push({ local: t, sets: [...nameSets].map(s => ({ s, base: 30 })), kind: 'setname+zahl' });
     });
     // Sondernummer ohne Nenner („#SV107“, „TG03“, „GG44“, „RC5“)
     for (const t of new Set(w)) {
@@ -904,6 +915,16 @@
     for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
     const list = [...seen.values()].sort((a, b) => b.score - a.score);
     const best = list[0];
+    if (best && best.s.g === 'i' && /\d[ab]\b/.test(n)) {
+      const prints = printNumbers(n);
+      if (prints.size) {
+        const id = normId(best.c[0]), num = id.replace(/^[A-Z]+/, '');
+        if (prints.size !== 1 || !prints.has(num) ||
+            [...cardNums(n)].some(x => x !== id && x !== num) ||
+            slashDens(n).some(d => d !== best.s.o && d !== best.s.t))
+          return {ok:false,conflict:true};
+      }
+    }
     if (!best) return emptySetMatch(p, db, codeHits, nameSets, okGroup) || { ok: false, reason: 'keine Kartennummer/Set erkannt', setHint: setHintFor(p, db, nameSets, okGroup) };
     // Japanische Trainerkarten haben keinen übersetzbaren Namen → nur Set + Nummer, dann als „unsicher“
     const trainerJa = best.ns === null && best.base >= 40 && !list.some(x => x !== best && x.ns >= 0.5);
@@ -1981,6 +2002,7 @@
     const g = p.grading;
     const tp = p.game === 'topps' ? toppsParts(p) : null;
     const ownNums = p.game === 'pokemon' ? cardNums(p.n) : new Set();
+    const prints = p.game === 'pokemon' ? printNumbers(p.n) : null;
     const deck = p.game==='pokemon' && classicDeck(p.n);
     const opOwn = p.game === 'onepiece' ? opOwnSets(p) : null;
     const anyGrade = !!(opts && opts.anyGrade);
@@ -2094,6 +2116,11 @@
       // F-011 (17.12.): „2025-26 #16 Gold 13/50“ ist eine Karte. Nur bei Topps die Saison herausnehmen.
       if (lotNumbers(tp ? noSeason(toppsEventNumbers(q.n).cardText) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
+      if (prints) {
+        const soldPrints = printNumbers(q.n);
+        if (prints.size !== soldPrints.size || prints.size > 1 ||
+            (prints.size && !soldPrints.has([...prints][0]))) return false;
+      }
       if (g && g.firm) {
         if (!q.grading || q.grading.firm !== g.firm || q.grading.unsure || !q.grading.grade) return false;
         if (g.firm === 'PSA' && qualifier(p.n) !== qualifier(q.n)) return false;
@@ -2155,7 +2182,7 @@
         // Codex-Test B-053 (16.12.): „PSA 4“ belegt nicht die Kartennummer 4.
         const qnum = q.n.replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ')
           .replace(new RegExp(`\\b(?:${GRADER_WORDS})\\s*(?:(?:gem|mint|mt|grade|pristine)\\s+)*(?:10|[1-9](?:[.,]5)?)\\b(?!\\s*/\\d{2,3})`, 'g'), ' ');
-        const nums = [...qnum.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3})(?![0-9])/g)].map(m => normId(m[1]));
+        const nums = [...qnum.matchAll(/(?:^|[^a-z0-9])([a-z]{0,4}\d{1,3}[ab]?)(?![a-z0-9])/g)].map(m => normId(m[1]));
         const digits = id.replace(/^[A-Z]+(?=\d)/, '');
         // Codex-Test B-028 (16.12.): GG30 ist weder TG30 noch SM30. Eine zweite Nummer widerspricht dem Einzelangebot.
         const sameNum = x => x === id || x === digits || (!/^[A-Z]/.test(id) && x.replace(/^[A-Z]+(?=\d)/, '') === digits && /^[A-Z]+\d+$/.test(x));
