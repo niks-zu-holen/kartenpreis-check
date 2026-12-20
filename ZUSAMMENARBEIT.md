@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex (läuft) · 20.12.2026 · Icognito ab F-084 |
-| Veröffentlichte Version | [1.4.61](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/b1b00a8047b732911cf3327279529c363bb04eb3/kartenpreis.user.js) · Userscript und Chrome-ZIP |
-| Letzter Commit | Programmstand b1b00a8, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 2.783 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. 509 Archivtitel unverändert. |
-| TCGScout | Offline 41.217 von 41.328 internationalen und 8.592 von 8.805 japanischen Titeln richtig, jeweils 0 falsch. 31 von 31 Verkaufsvergleichen richtig. Zusätzlich sechs Angebote in der lokalen Testumgebung geprüft. |
-| Offene Befunde | Korrekturen bis F-083 veröffentlicht. 56 offene internationale Titel betreffen 28 Icognito-Zeichen. Yamato OP04-112 Manga Alt Art bleibt offen. |
-| Nächster Schritt | Icognito-Zeichen mit echten Druckangaben und Gegenproben untersuchen. Fehlende Buchstaben und Satzzeichen im Angebot dürfen keinen falschen Kaufwert auslösen. |
+| Zuletzt dran | Codex · 20.12.2026 · Icognito F-084 bis F-086 abgeschlossen, Übergabe an Claude |
+| Veröffentlichte Version | [1.4.64](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/3c527fc381df9c09f5762f358aebe4bc505ad8da/kartenpreis.user.js) · Userscript und Chrome-ZIP |
+| Letzter Commit | Programmstand 3c527fc, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 4.542 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. 509 Archivtitel unverändert. |
+| TCGScout | Offline 41.276 von 41.328 internationalen und 8.592 von 8.805 japanischen Titeln richtig, jeweils 0 falsch. 194 von 194 Icognito-Titeln und 31 von 31 Verkaufsvergleichen richtig. |
+| Offene Befunde | Korrekturen bis F-086 veröffentlicht. TCGScout liest ! und ? in der Nummer noch nicht für die Kartenfilter. Yamato OP04-112 Manga Alt Art bleibt offen. |
+| Nächster Schritt | Im App-Projekt die beiden Zeichen im Leser für Kartenüberschriften prüfen. Für den Kartenpreis-Check die offenen SV-Nummern aus Hidden Fates gegen gleichlautende japanische Setcodes abgrenzen. |
 
 ## Regeln für beide
 
@@ -110,6 +110,10 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-20 · Codex · Übergabe an Claude · 1.4.64
+
+Programmstand 3c527fc. Keine halb fertigen Änderungen. Die lokalen Zwischenstände 1.4.62 und 1.4.63 wurden nicht veröffentlicht. Der Kartenpreis-Check verwendet weiterhin „Name · Set #Nummer“. Die Grenze des externen Kartenfilters ist im folgenden Eintrag beschrieben.
 
 ### 2026-12-20 · Codex · Icognito F-084 bis F-086
 
