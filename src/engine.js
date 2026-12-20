@@ -2116,7 +2116,9 @@
       // F-011 (17.12.): „2025-26 #16 Gold 13/50“ ist eine Karte. Nur bei Topps die Saison herausnehmen.
       if (lotNumbers(tp ? noSeason(toppsEventNumbers(q.n).cardText) : q.n) >= 3) return false; // mehrere Karten in einem Verkauf (iPhone 14.12.: 471 € für 3 Pikachu-Slabs)
       if (q.game && p.game && q.game !== p.game) return false; // anderes Spiel (iPhone 14.12.: One Piece „P-080“ bei Pokémon #080)
-      if (prints) {
+      // F-083. Ohne eigene Nummer brauchen wir auch die Verkäufe mit
+      // Buchstaben, damit mixedNumbers vor der Mehrheitswahl warnen kann.
+      if (prints && (prints.size || ownNums.size || match?.ok)) {
         const soldPrints = printNumbers(q.n);
         if (prints.size !== soldPrints.size || prints.size > 1 ||
             (prints.size && !soldPrints.has([...prints][0]))) return false;
@@ -2374,7 +2376,18 @@
       if (!offer.serial && serials.size > 1) return ['Auflage', ...serials];
       if (!offer.number && !offer.soft) nums = sales.map(q => q.number || q.soft);
     }
-    else if (p.game === 'pokemon' && !(match && match.ok) && !cardNums(p.n).size) nums = titles.map(t => [...cardNums(norm(t))][0]);
+    else if (p.game === 'pokemon' && !match?.ok && !cardNums(p.n).size && !printNumbers(p.n).size) {
+      const sales = titles.map(norm);
+      const prints = sales.map(printNumbers);
+      const bases = new Set(prints.flatMap(ids => [...ids].map(x => x.replace(/[AB]$/, ''))));
+      nums = sales.map((n,i) => {
+        if (prints[i].size) return [...prints[i]][0];
+        const marked = [...cardNums(n)][0];
+        if (marked || !bases.size) return marked;
+        // Nur eine zu einem beobachteten Buchstabendruck passende Grundnummer.
+        return [...n.matchAll(/\b(?:xy)?(\d{1,3})\b/g)].map(m => normId(m[1])).find(x => bases.has(x));
+      });
+    }
     const set = [...new Set((nums || []).filter(Boolean))];
     return set.length >= 2 ? set.map(x => '#' + x.toUpperCase()) : null;
   }

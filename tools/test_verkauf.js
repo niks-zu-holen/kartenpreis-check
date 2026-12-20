@@ -28,6 +28,10 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-083 (Browser, 20.12.) Ohne eigene Nummer beide Ausgaben bis zur Konfliktprüfung behalten.
+  ['Pokémon Shiny Rayquaza GX PSA 9','pokemon',[
+    ['Rayquaza GX 160/168 PSA 9',true],['Shiny Rayquaza GX 177a/168 PSA 9',true],
+    ['Shiny Rayquaza GX 177a/168 PSA 10',false]]],
   ['Pokemon Shaymin EX 77a Roaring Skies English PSA 10','pokemon',[
     ['Shaymin EX 77a 77 Roaring Skies English PSA 10',false],
     ['Shaymin EX 77a/108 Roaring Skies English PSA 10',true]]],
@@ -2186,6 +2190,19 @@ const MEHRHEIT = [
 
 let ok = 0, bad = 0;
 pruefeKarte('Pokemon Lugia 029/030 30th Classic Collection 2021 CGC 9',null);
+// F-083. Die Mehrheit darf den zweiten Druck nicht verdecken.
+for (const [t,vs,want] of [
+  ['Pokémon Shiny Rayquaza GX PSA 9',['160/168','177a/168','177a/168','177a/168'],true],
+  ['Pokemon Golduck PSA 10',['50a','050B'],true],
+  ['Pokemon Golduck PSA 10',['50a','050A'],false],
+  ['Pokemon Jirachi PSA 10',['XY67','XY67a'],true],
+  ['Pokemon Shaymin EX PSA 10',['77','77a'],true],
+  ['Pokemon Shaymin EX PSA 10',['77a','77a/108'],false]
+]) {
+  const r=E.analyze(t,{pokemonDb:db}), sales=vs.map(x=>t+' '+x).filter(E.soldFilter(r.p,r.pokemon));
+  if(sales.length===vs.length && !!E.mixedNumbers(r.p,r.pokemon,sales)===want) ok++;
+  else {bad++;console.log('FALSCH Druckkonflikt',t,vs,sales);}
+}
 // F-082. Dieselbe Regel für reine Nummern und für Promos mit Präfix.
 for (const [t,id] of [
   ['Pokemon Golduck 50a Aquapolis English NM','ecard2-50a'],
