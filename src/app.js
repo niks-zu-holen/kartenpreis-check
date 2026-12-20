@@ -161,6 +161,8 @@
       return db;
     })().catch(e => { opP = null; throw e; }));
   }
+  // F-084. TCGdex verwendet %3F als Kennung, auf der Karte steht ein Fragezeichen.
+  const printedId = m => m.set?.id==='exu' && m.card.localId==='%3F' ? '?' : m.card.localId;
   function tcgdexCard(id, lang) {
     return cached(`tcgdex:${lang}:${id}`, 12 * H, () => limit(() => get(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(id)}`, 'json'))
       .then(c => ({ cm: (c.pricing && c.pricing.cardmarket) || null, rarity: c.rarity || null, firstEd: !!(c.variants && c.variants.firstEdition) })));
@@ -1404,7 +1406,7 @@
       const old = !!(m.set.released && m.set.released < '2004');
       const mixed = old && !p.firstEd && card.firstEd !== false;
       const pr = E.pokemonPrice(card.cm, p, mixed);
-      const cardTxt = `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${m.card.localId}`;
+      const cardTxt = `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${printedId(m)}`;
       if (!pr) return ui.set('wait', ['Cardmarket: kein Preis', m.unsure ? ' ?' : ''], [h('div', { class: 'kpc-h' }, cardTxt), h('div', null, 'Für diese Karte liefert Cardmarket aktuell keinen Preis.'), footer()]);
       // Vintage ohne Zustandsangabe: alte Karten sind selten Near Mint → Excellent angenommen (Gesamttest 15.12.: Digdri 19/102 DE
       // „max. Gebot 10 €“, verkauft werden Unlimited-Karten für 5–8 €)
@@ -1431,9 +1433,9 @@
         h('div', { class: 'kpc-links' },
           // Cardmarket hat keine Adresse je Karte (kein Link per Produkt-ID); die Suche mit Name + Nummer grenzt auf die Karte ein
           // (D, Nutzer 15.12.), „nur Name“ als Rückfall, falls Cardmarket die Nummer in der Suche nicht findet
-          m.tcgdexLang !== 'ja' ? h('a', { href: cmSearchUrl('pokemon', `${m.card.en || m.card.name} ${m.card.localId}`), target: '_blank', rel: 'noopener' }, 'Cardmarket (diese Karte)') : null,
+          m.tcgdexLang !== 'ja' ? h('a', { href: cmSearchUrl('pokemon', `${m.card.en || m.card.name} ${printedId(m)}`), target: '_blank', rel: 'noopener' }, 'Cardmarket (diese Karte)') : null,
           h('a', { href: cmSearchUrl('pokemon', m.card.en || m.card.name), target: '_blank', rel: 'noopener' }, m.tcgdexLang !== 'ja' ? 'Cardmarket (nur Name)' : 'Cardmarket'),
-          h('a', { href: soldUrl(`${m.card.en || m.card.name} ${m.card.localId}`), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
+          h('a', { href: soldUrl(`${m.card.en || m.card.name} ${printedId(m)}`), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
         footer(`Preise: Cardmarket via TCGdex, Stand ${pr.updated ? new Date(pr.updated).toLocaleDateString('de-DE') : '?'}`),
       ]);
     }
@@ -1482,7 +1484,7 @@
           const m = r.pokemon, card = await tcgdexCard(m.tcgdexId, m.tcgdexLang);
           const old = !!(m.set.released && m.set.released < '2004');
           const pr = E.pokemonPrice(card.cm, p, old && card.firstEd !== false);
-          return pr && pr.ref ? { value: pr.ref, what: `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${m.card.localId}${pr.variant ? ' · ' + pr.variant : ''}`, unsure: m.unsure } : null;
+          return pr && pr.ref ? { value: pr.ref, what: `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${printedId(m)}${pr.variant ? ' · ' + pr.variant : ''}`, unsure: m.unsure } : null;
         }
         if (p.game === 'onepiece' && r.onepiece && r.onepiece.ok) {
           const m = r.onepiece, what = `${m.name} ${m.code} · ${m.lang === 'ja' ? 'Japanisch' : 'Englisch'}`;
@@ -1627,7 +1629,7 @@
           if (!(p.game === 'pokemon' || p.game === 'onepiece') || !p.grading || !(r.queries || []).length) return null;
           if (p.lang && !['en', 'ja'].includes(p.lang)) return null; // PriceCharting führt deutsche, französische … Karten nicht
           const pk = r.pokemon && r.pokemon.ok ? r.pokemon : null;
-          const words = p.game === 'pokemon' && pk ? `${E.norm(pk.card.en || pk.card.name)} ${pk.card.localId}`
+          const words = p.game === 'pokemon' && pk ? `${E.norm(pk.card.en || pk.card.name)} ${printedId(pk)}`
             : p.game === 'onepiece' && p.opCode ? p.opCode : r.queries[0].replace(/\b(psa|bgs|cgc|sgc|tag|ace|ags)\s*\d+(\.\d)?\b/gi, ' ').replace(/\s+/g, ' ').trim();
           const known = s.man && manName(s.man) === 'PriceCharting' && s.man.url && /\/game\//.test(s.man.url) ? s.man.url : null;
           const url = known || `https://www.pricecharting.com/search-products?q=${encodeURIComponent(words + (p.lang === 'ja' ? ' japanese' : ''))}&type=prices`;
@@ -1705,7 +1707,7 @@
         // Cardmarket auch bei Slabs (Nutzer 15.12.: „Hab keinen Cardmarket Link“): Preis der ungegradeten Karte zum Vergleich
         const pm = r.pokemon && r.pokemon.ok && r.pokemon.card ? r.pokemon : null;
         const cmSlab = !p.grading ? null : p.game === 'pokemon' && pm
-          ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${pm.card.localId}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
+          ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${printedId(pm)}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
           : p.game === 'onepiece' && p.opCode ? h('a', { href: cmSearchUrl('onepiece', p.opCode), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)') : null;
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'), cmSlab);
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', id: 'Indonesisch', zh: 'Chinesisch', ko: 'Koreanisch' };
@@ -1924,7 +1926,7 @@
             s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
             r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             ...shipNote,
-            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
+            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${printedId(r.pokemon)}`
               + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,
             ...box130, ...boxScp,
             linkRow(certEl(), links), stand, footer(`Suche „${s.query}“`)]);
@@ -2244,7 +2246,7 @@
     const p = r.p || {};
     const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
     if (r.queries && r.queries.length) return game + r.queries[0];
-    if (r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${printedId(r.pokemon)}`;
     if (p.opCode) return `${game}${p.opCode}`;
     return title.split(' ').slice(0, 8).join(' ');
   }

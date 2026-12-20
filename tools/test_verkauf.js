@@ -28,6 +28,31 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  ['Pokemon Unown A/28 PSA 10','pokemon',[
+    ['Unown A/28 Pikachu PSA 10',false],['Lugia A/28 Verborgene Mächte Icognito PSA 10',false],
+    ['Unown A/28 14 PSA 10',false],['EX Unseen Forces Holo Unown A PSA 10',true],
+    ['Unown A/28 Neo Revelation PSA 10',false],['Unown A/28 Triumphant PSA 10',false],
+    ['Unown A/28 2005 PSA 10 Pop 4',true],['Unown A/28 B PSA 10',false]]],
+  // F-084 (20.12.) Alle 28 Zeichen in beiden Sprachen in beide Richtungen prüfen.
+  ...['Unown','Icognito'].flatMap(name => {
+    const de=name==='Icognito', lang=de?'Deutsch':'English', set=de?'EX Verborgene Mächte':'EX Unseen Forces';
+    const signs=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'];
+    return signs.map(a=>[name+' '+a+'/28 '+set+' '+lang+' PSA 9','pokemon',
+      signs.map(b=>[set+' '+name+' ['+b+'] '+lang+' PSA 9',a===b])]);
+  }),
+  ['Unown A Unseen Forces English PSA 9','pokemon',[
+    ['PSA 9 Unown A/28 English',true],['2005 Unown #A EX Unseen Forces PSA 9',true],
+    ['Unown A Neo Discovery 14/75 PSA 9',false],['Unown EX Unseen Forces PSA 9',false],
+    ['Unown A/28 Japanese PSA 9',false],['Unown A/28 PSA 10',false],
+    ['Unown A/28 Reverse Holo PSA 9',false],['Unown A/28 B/28 PSA 9',false],
+    ['Unown A/28 Neo Discovery PSA 9',false],['Unown A/28 #B PSA 9',false],
+    ['Unown A PSA 9',false],['Unown A EX Unseen Forces 14/75 PSA 9',false]]],
+  ['Pokémon Icognito ?/28 EX Verborgene Mächte Deutsch PSA 10','pokemon',[
+    ['Icognito #? Verborgene Maechte Deutsch PSA 10',true],
+    ['Verborgene Mächte Icognito [!] Deutsch PSA 10',false],
+    ['Icognito %3F EX Verborgene Mächte Deutsch PSA 10',true],
+    ['Icognito? EX Verborgene Mächte Deutsch PSA 10',false],
+    ['Icognito ?/28 English PSA 10',false]]],
   // F-083 (Browser, 20.12.) Ohne eigene Nummer beide Ausgaben bis zur Konfliktprüfung behalten.
   ['Pokémon Shiny Rayquaza GX PSA 9','pokemon',[
     ['Rayquaza GX 160/168 PSA 9',true],['Shiny Rayquaza GX 177a/168 PSA 9',true],
@@ -2190,6 +2215,43 @@ const MEHRHEIT = [
 
 let ok = 0, bad = 0;
 pruefeKarte('Pokemon Lugia 029/030 30th Classic Collection 2021 CGC 9',null);
+for(const t of ['Pokemon Unown A B Unseen Forces English','Pokemon Unown A/28 B PSA 10',
+  'Pokemon Unown A - 14 Unseen Forces PSA 10','Pokemon Unown A/28 Triumphant PSA 10',
+  'Pokemon Unown A/28 Pikachu PSA 10','Pokemon Unown A PSA 10','Pokemon Icognito ! PSA 10',
+  'Pokemon Icognito ?/28 EX Verborgene Mächte 42/146 PSA 10']) {
+  const r=E.analyze(t,{pokemonDb:db});
+  if(!r.pokemon?.ok && !r.queries?.length)ok++;else{bad++;console.log('FALSCH Zeichen ohne Beleg',t);}
+}
+// F-084. Die Katalogkennung für das Fragezeichen ist %3F.
+for (const sign of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?') {
+  const id=sign==='?'?'%3F':sign;
+  for (const t of ['Pokemon Icognito '+id+' EX Verborgene Mächte Icognito Deutsch NM',
+    'Pokemon Unown '+id+' Unseen Forces Unown Collection English NM',
+    'Unown '+sign+'/28 English PSA 10','Icognito ['+sign+'] EX Verborgene Mächte Deutsch PSA 9']) {
+    pruefeKarte(t,'exu-'+id);
+  }
+}
+for(const t of ['Pokemon Unown Unseen Forces PSA 10','Pokemon Unown! Unseen Forces PSA 10',
+  'Pokemon Unown ? Unseen Forces PSA 10','Pokemon Unown A/29 Unseen Forces PSA 10',
+  'Pokemon Unown A + B EX Unseen Forces PSA 10','Pokemon Unown A/B EX Unseen Forces PSA 10',
+  'Pokemon Unown A EX Unseen Forces Unown B English PSA 10',
+  'Pokemon Unown A/28 14/75 English PSA 10','Pokemon Unown A/28 Neo Discovery English PSA 10',
+  'Pokemon Unown V 065/195 Silver Tempest Unseen Forces PSA 10',
+  'Pokemon Unown A/28 Japanese PSA 10','Pokemon Unown A/28 2023 PSA 10',
+  'Pokemon Unown A/28 #B PSA 10','Pokemon Unown A/28 #14 PSA 10',
+  'Pokemon Icognito !/28 und ?/28 Deutsch PSA 9','Pokemon Unown A/28 1st Edition PSA 10']) {
+  const r=E.analyze(t,{pokemonDb:db});
+  if(!r.pokemon?.ok && !r.queries?.length) ok++; else {bad++;console.log('FALSCH unklare Zeichen',t);}
+}
+pruefeKarte('Pokemon Unown [A] 14/75 Neo Discovery English NM','neo2-14');
+pruefeKarte('Pokemon Unown V 065/195 Silver Tempest English NM','swsh12-065');
+pruefeKarte('Pokemon Unown ! 42/146 Legends Awakened English NM','dp6-42');
+for(const [t,expected] of [['Pokemon Unown ?/28 English PSA 10','unown ?/28 PSA 10'],
+  ['Icognito A EX Verborgene Mächte Deutsch PSA 9','icognito A/28 PSA 9']]){
+  const r=E.analyze(t,{pokemonDb:db});
+  if(r.queries?.[0]===expected && r.queries.length>=2 && !r.queries.join(' ').includes('%3F'))ok++;
+  else{bad++;console.log('FALSCH Zeichensuche',t,r.queries);}
+}
 // F-083. Die Mehrheit darf den zweiten Druck nicht verdecken.
 for (const [t,vs,want] of [
   ['Pokémon Shiny Rayquaza GX PSA 9',['160/168','177a/168','177a/168','177a/168'],true],

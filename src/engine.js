@@ -71,6 +71,7 @@
     if (/(?:^|[^a-z0-9])\d{1,3}\s*\/\s*(sv|s|sm|xy|bw|m)\s?-?\s?p(?![a-z0-9])/.test(n)) return 'pokemon'; // „232/SV-P“ (japanische Promo)
     if (opSplit(n)) return 'onepiece'; // „Monkey D. Luffy #109 | OP07 | PSA 9“ (Set und Nummer getrennt, 14.12.)
     if (hint) return hint;
+    if (unownNumber(n) !== null) return 'pokemon';
     if (/\b[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}\d{2,3}\b/.test(n)) return 'pokemon';
     return null;
   }
@@ -634,6 +635,7 @@
   // „Golem-Statue“ als Pokémon gilt
   function cardLike(title, db) {
     const n = norm(title);
+    if (unownNumber(n) !== null) return true;
     return /(?:^|[^a-z0-9])[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}[\d-]*[a-z\d]{1,3}(?![a-z0-9])|#\s?\d{1,3}\b/.test(n)
       || words(title).some(t => db.byCode.has(t) && !CODE_STOP.has(t));
   }
@@ -708,6 +710,41 @@
     }
     return prints;
   }
+  // F-084 (20.12.) In EX Verborgene Mächte ist das Zeichen die Nummer.
+  // null = kein Hinweis auf diese Reihe, '' = Reihe erkennbar, Nummer unklar.
+  function unownNumber(n) {
+    if (!/\b(?:icognito|unown)\b/.test(n)) return null;
+    const set = /\b(?:unseen[- ]+forces|verborgene[- ]+mae?chte|exu)\b/.test(n);
+    const text = n.replace(/%3f/g, '?');
+    const pair = /(?:^|[\s#(\[-])([a-z!?])\s*\/\s*0?28\b/g;
+    const ids = new Set([...text.matchAll(pair)].map(m=>m[1]));
+    if (!set && !ids.size) return null;
+    const rest = text.replace(pair, ' ').replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ')
+      .replace(new RegExp('\\b'+GR+'\\s*(?:(?:gem|mint|mt|grade|pristine)\\s+)*(?:10|[1-9](?:[.,]5)?)\\b','g'),' ');
+    if (cardNums(n).size || yearsOf(n).some(y=>y!==2005 && y!==2006) ||
+        /\b(?:\d{1,3}|vstar|promo|deck|swsh|hgss|neo)\b/.test(rest) ||
+        /(?:^|[\s#(\[-])[a-z!?]\s*\/\s*(?!0?28\b)\S/.test(text)) return '';
+    // Ein Satzzeichen am Namen oder Titelende ist keine verlässliche Nummer.
+    // Als eigenes Feld im vollständigen Katalogtitel ist es eindeutig.
+    for (const m of text.matchAll(/\b(?:icognito|unown)[ -]+([a-z])(?![a-z0-9])/g)) ids.add(m[1]);
+    for (const m of text.matchAll(/(?:#\s*([a-z!?])(?![a-z0-9])|[\[(]\s*([a-z!?])\s*[\])])/g)) ids.add(m[1]||m[2]);
+    const full = /\b(?:icognito|unown)\s+([!?])\s+(?:ex verborgene mae?chte icognito|(?:ex )?unseen forces unown collection)\b/.exec(text);
+    if (full) ids.add(full[1]);
+    if (/\b(?:icognito|unown)\s+%3f\b/.test(n)) ids.add('?');
+    if (ids.size !== 1) return '';
+    const id = [...ids][0];
+    if ([...text.matchAll(/\b([a-z])\b/g)].some(m=>m[1]!==id) ||
+        /(?:^|\s)[a-z!?](?:\s*\/\s*0?28)?\s*(?:[+&,]|und\b|and\b|[-/])\s*[a-z!?](?![a-z0-9])/.test(text)) return '';
+    return id==='?' ? '%3F' : id.toUpperCase();
+  }
+  // Andere Icognito-Reihen aus demselben Katalog ausschließen. Nur eine
+  // flüchtige Referenz für den Verkaufsvergleich, kein Katalog im Cache.
+  function unownConflict(p, db) {
+    if (speciesOf(p.title,db).some(gr=>!gr.includes('unown'))) return true;
+    const phrase = ' '+p.w.join(' ')+' ';
+    return db.names.some(({s,nw}) => s.g==='i' && s.id!=='exu' && phrase.includes(' '+nw.join(' ')+' ') &&
+      s.k.some(c=>/^unown\b/i.test(c[1])));
+  }
   function matchPokemon(p, db) {
     // F-076 (TCGScout, 19.12.) Der Nenner in 97/146 XY ist keine zweite
     // Kartennummer. Die Position für den Kürzelabgleich behalten. Die Auswertung
@@ -719,6 +756,12 @@
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
+    const symbol = unownNumber(n);
+    if (symbol !== null) {
+      if (!symbol || group==='j' || p.firstEd || !db.byId.get('exu')?.cardMap.has(symbol) ||
+          unownConflict(p,db)) return {ok:false,conflict:true};
+      Object.defineProperty(p,'unownConflict',{value:q=>unownConflict(q,db),configurable:true});
+    }
     if (group==='j' && classicDeck(n) && deckNumber(n,32) && !/\bcp3\b/.test(n) &&
         p.species?.length && /\b(?:tcg|trading card game) classic\b/.test(n)) {
       return emptySetMatch(p,db,[],new Set([JP_CLASSIC]),okGroup,deckNumber(n,32).padStart(3,'0'));
@@ -794,6 +837,7 @@
     });
 
     const refs = [];
+    if (symbol) refs.push({ local:symbol, sets:[{s:db.byId.get('exu'),base:50}], kind:'zeichen/28' });
     for (const m of n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)) {
       const den = m[2];
       if (/^\d+$/.test(den)) {
@@ -1589,6 +1633,11 @@
         J([name,'tcg classic',gradeTxt])];
     }
     if (p.game === 'pokemon' && match && match.ok) {
+      if (match.set.id === 'exu') {
+        const de = p.lang === 'de', name = de ? 'icognito' : 'unown';
+        const id = match.card.localId === '%3F' ? '?' : match.card.localId;
+        return [J([name,id+'/28',gradeTxt]),J([name,de?'verborgene mächte':'unseen forces',gradeTxt])];
+      }
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
       // wie gedruckt („023“, „SM211“, „TG03“): steht die Nummer im Titel mit führenden Nullen („009/185“), diese Form
       // (TCGdex führt manche Sets als „9“, iPhone 14.12. Celebi 009/185)
@@ -2043,6 +2092,8 @@
       return names.some(t => qw.has(t)) ? qs : null;
     };
     const noCat = p.game === 'pokemon' && !(match && match.ok);
+    const symbol = p.game === 'pokemon' ? unownNumber(p.n) : null;
+    if (symbol !== null && (!symbol || match?.set?.id !== 'exu' || !match.ok)) return () => false;
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
     const ball = p.game === 'pokemon' && ballPrint(p.n);
@@ -2154,7 +2205,10 @@
       // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
       if (p.game === 'pokemon' && !anyVariant && ((p.centerPrint && p.centerPrint !== centerPrint(q.n)) ||
           differentPrint(p.n, q.n, !!p.centerPrint))) return false;
-      if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
+      if (symbol !== null) {
+        if (unownNumber(q.n) !== symbol || p.unownConflict?.(q) || (setCheck && !setCheck(q))) return false;
+      } else if (p.game === 'pokemon' && unownNumber(q.n) !== null) return false;
+      else if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
         if (classicDeck(q.n) || foreignClassic(q.n)) return false;
         const idx = classicIndex(q.n);
         if (idx && (match.set.total!==30 || normId(idx)!==normId(match.card.localId))) return false;
@@ -2475,6 +2529,10 @@
       // „Charizard Blastoise Venusaur PSA 10 Set“ (Chrome-Test 14.12.): drei verschiedene Pokémon ohne „&“ = mehrere Karten
       const kinds = new Set(p.species.map(gr => [...gr].sort().join('|')));
       r.pokemon = matchPokemon(p, ctx.pokemonDb);
+      if (!r.pokemon?.ok && !cardNums(p.n).size && /\b(?:icognito|unown)\b/.test(p.n)) {
+        r.pokemon = {ok:false,conflict:true};
+        return r;
+      }
       if (pokemonIdentityConflict(p, r.pokemon, ctx.pokemonDb, ctx.override)) {
         r.kind = 'identityConflict'; r.pokemon = null; return r;
       }
