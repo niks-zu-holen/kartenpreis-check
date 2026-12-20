@@ -1,4 +1,4 @@
-/* Kartenpreis-Check 1.4.61 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.64 – Chrome-Erweiterung, gebaut aus src/ (nicht direkt bearbeiten) */
 // Chrome-Erweiterung: die GM-Schnittstelle der Userscripts-App nachgebaut, damit dasselbe Skript am PC läuft.
 // Netzabrufe gehen über background.js (ohne CORS-Grenzen, mit deiner eBay-Anmeldung), der Speicher über chrome.storage.local.
 const GM = (() => {
@@ -43,7 +43,7 @@ const GM = (() => {
 // ==UserScript==
 // @name         Kartenpreis-Check
 // @namespace    https://github.com/niks-zu-holen/kartenpreis-check
-// @version      1.4.61
+// @version      1.4.64
 // @description  Zeigt neben Sammelkarten-Angeboten den europäischen Marktwert (Cardmarket, eBay-Verkäufe) – Pokémon, One Piece, Topps, RAW und Slabs – auf eBay, Kleinanzeigen, Vinted, Whatnot und in Karten-Shops.
 // @author       Niks-zu-holen
 // @match        https://www.ebay.de/*
@@ -97,7 +97,7 @@ const GM = (() => {
 // @downloadURL  https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main/kartenpreis.user.js
 // ==/UserScript==
 
-/* Kartenpreis-Check 1.4.61 – gebaut 2026-12-20 aus src/ (nicht direkt bearbeiten) */
+/* Kartenpreis-Check 1.4.64 – gebaut 2026-12-20 aus src/ (nicht direkt bearbeiten) */
 /* Kartenpreis-Check – Erkennungs-Engine
  * Liest einen Angebotstitel, erkennt Spiel, Karte, Sprache, Zustand, Grading und ordnet die Karte zu.
  * Läuft unverändert im Userscript (iPhone/Safari) und in den Node-Tests. Kein Netzwerkzugriff hier:
@@ -171,6 +171,7 @@ const GM = (() => {
     if (/(?:^|[^a-z0-9])\d{1,3}\s*\/\s*(sv|s|sm|xy|bw|m)\s?-?\s?p(?![a-z0-9])/.test(n)) return 'pokemon'; // „232/SV-P“ (japanische Promo)
     if (opSplit(n)) return 'onepiece'; // „Monkey D. Luffy #109 | OP07 | PSA 9“ (Set und Nummer getrennt, 14.12.)
     if (hint) return hint;
+    if (unownNumber(n) !== null) return 'pokemon';
     if (/\b[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}\d{2,3}\b/.test(n)) return 'pokemon';
     return null;
   }
@@ -492,7 +493,9 @@ const GM = (() => {
     // „Cert Auswahl“: dieselbe Karte, Zertifikat wählbar (Chrome-Test 14.12.)
     // Codex-Test B-023 (16.12.): „#22 X-Fractor“ ist eine Karte.
     // F-073 (Härtetest, 18.12.) Nur den Namen ausnehmen, ein weiteres „Bundle“ bleibt erhalten.
-    const lotText = game === 'pokemon' ? n.replace(/\biron[-\s]+bundle\b/g, ' ') : n;
+    // F-085. „Icognito X 30/105“ hat eine Kartennummer, „2x Icognito“ bleibt eine Menge.
+    const lotText = game === 'pokemon' ? n.replace(/\biron[-\s]+bundle\b/g, ' ')
+      .replace(/\b(icognito|unown)\s+x(?=\s+\d{1,3}\s*\/\s*\d{2,3}\b)/g,'$1') : n;
     const mm = [...lotText.replace(/\bx[-\s]+fractor\b/g, 'xfractor').replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
     if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
     // F-070 (Chrome, 18.12.) „/99 Green + /150 Blue + Base“ sind mehrere Drucke.
@@ -734,6 +737,7 @@ const GM = (() => {
   // „Golem-Statue“ als Pokémon gilt
   function cardLike(title, db) {
     const n = norm(title);
+    if (unownNumber(n) !== null) return true;
     return /(?:^|[^a-z0-9])[a-z]{0,3}\d{1,3}\s*\/\s*[a-z]{0,3}[\d-]*[a-z\d]{1,3}(?![a-z0-9])|#\s?\d{1,3}\b/.test(n)
       || words(title).some(t => db.byCode.has(t) && !CODE_STOP.has(t));
   }
@@ -808,6 +812,49 @@ const GM = (() => {
     }
     return prints;
   }
+  // F-084 (20.12.) In EX Verborgene Mächte ist das Zeichen die Nummer.
+  // null = kein Hinweis auf diese Reihe, '' = Reihe erkennbar, Nummer unklar.
+  function unownNumber(n) {
+    if (!/\b(?:icognito|unown)\b/.test(n)) return null;
+    const set = /\b(?:unseen[- ]+forces|verborgene[- ]+mae?chte|exu)\b/.test(n);
+    const text = n.replace(/%3f/g, '?');
+    const pair = /(?:^|[\s#(\[-])([a-z!?])\s*\/\s*0?28\b/g;
+    const ids = new Set([...text.matchAll(pair)].map(m=>m[1]));
+    if (!set && !ids.size) return null;
+    const rest = text.replace(pair, ' ').replace(/\bpop(?:ulation)?\s*:?\s*\d+/g, ' ')
+      .replace(new RegExp('\\b'+GR+'\\s*(?:(?:gem|mint|mt|grade|pristine)\\s+)*(?:10|[1-9](?:[.,]5)?)\\b','g'),' ');
+    if (cardNums(n).size || yearsOf(n).some(y=>y!==2005 && y!==2006) ||
+        /\b(?:\d{1,3}|vstar|promo|deck|swsh|hgss|neo)\b/.test(rest) ||
+        /(?:^|[\s#(\[-])[a-z!?]\s*\/\s*(?!0?28\b)\S/.test(text)) return '';
+    // Ein Satzzeichen am Namen oder Titelende ist keine verlässliche Nummer.
+    // Als eigenes Feld im vollständigen Katalogtitel ist es eindeutig.
+    for (const m of text.matchAll(/\b(?:icognito|unown)[ -]+([a-z])(?![a-z0-9])/g)) ids.add(m[1]);
+    for (const m of text.matchAll(/(?:#\s*([a-z!?])(?![a-z0-9])|[\[(]\s*([a-z!?])\s*[\])])/g)) ids.add(m[1]||m[2]);
+    const full = /\b(?:icognito|unown)\s+([!?])\s+(?:ex verborgene mae?chte icognito|(?:ex )?unseen forces unown collection)\b/.exec(text);
+    if (full) ids.add(full[1]);
+    if (/\b(?:icognito|unown)\s+%3f\b/.test(n)) ids.add('?');
+    if (ids.size !== 1) return '';
+    const id = [...ids][0];
+    if ([...text.matchAll(/\b([a-z])\b/g)].some(m=>m[1]!==id) ||
+        /(?:^|\s)[a-z!?](?:\s*\/\s*0?28)?\s*(?:[+&,]|und\b|and\b|[-/])\s*[a-z!?](?![a-z0-9])/.test(text)) return '';
+    return id==='?' ? '%3F' : id.toUpperCase();
+  }
+  // Andere Icognito-Reihen aus demselben Katalog ausschließen. Nur eine
+  // flüchtige Referenz für den Verkaufsvergleich, kein Katalog im Cache.
+  function unownConflict(p, db) {
+    if (speciesOf(p.title,db).some(gr=>!gr.includes('unown'))) return true;
+    const phrase = ' '+p.w.join(' ')+' ';
+    return db.names.some(({s,nw}) => s.g==='i' && s.id!=='exu' && phrase.includes(' '+nw.join(' ')+' ') &&
+      s.k.some(c=>/^unown\b/i.test(c[1])));
+  }
+  // F-085. Bei nummerierten Drucken darf der Buchstabe fehlen, aber nicht
+  // dem Katalognamen widersprechen. Auch „Unown [X]“ ist eine Namensform.
+  function wrongUnownLetter(n, name) {
+    const expected = /^Unown \[?([a-z!?])\]?$/i.exec(name || '');
+    if (!expected) return false;
+    return [...n.matchAll(/\b(?:icognito|unown)[ -]+\[?([a-z!?])\]?(?![a-z0-9])/g)]
+      .some(m=>m[1]!==expected[1].toLowerCase());
+  }
   function matchPokemon(p, db) {
     // F-076 (TCGScout, 19.12.) Der Nenner in 97/146 XY ist keine zweite
     // Kartennummer. Die Position für den Kürzelabgleich behalten. Die Auswertung
@@ -819,6 +866,12 @@ const GM = (() => {
     const group = p.lang === 'ja' ? 'j' : (p.lang === 'de' || p.lang === 'en' || p.lang === 'fr' || p.lang === 'it') ? 'i' : null;
     if (p.lang === 'zh' || p.lang === 'ko' || p.lang === 'es' || p.lang === 'id') return { ok: false, reason: 'Sprache wird nicht unterstützt (' + p.lang + ')' };
     const okGroup = s => !group || s.g === group;
+    const symbol = unownNumber(n);
+    if (symbol !== null) {
+      if (!symbol || group==='j' || p.firstEd || !db.byId.get('exu')?.cardMap.has(symbol) ||
+          unownConflict(p,db)) return {ok:false,conflict:true};
+      Object.defineProperty(p,'unownConflict',{value:q=>unownConflict(q,db),configurable:true});
+    }
     if (group==='j' && classicDeck(n) && deckNumber(n,32) && !/\bcp3\b/.test(n) &&
         p.species?.length && /\b(?:tcg|trading card game) classic\b/.test(n)) {
       return emptySetMatch(p,db,[],new Set([JP_CLASSIC]),okGroup,deckNumber(n,32).padStart(3,'0'));
@@ -894,6 +947,7 @@ const GM = (() => {
     });
 
     const refs = [];
+    if (symbol) refs.push({ local:symbol, sets:[{s:db.byId.get('exu'),base:50}], kind:'zeichen/28' });
     for (const m of n.matchAll(/(?:^|[^a-z0-9])([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{2,3}|[a-z]{1,2}-?p)(?![a-z0-9])/g)) {
       const den = m[2];
       if (/^\d+$/.test(den)) {
@@ -1015,6 +1069,7 @@ const GM = (() => {
     for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
     const list = [...seen.values()].sort((a, b) => b.score - a.score);
     const best = list[0];
+    if (best?.s.g==='i' && wrongUnownLetter(n,best.c[1])) return {ok:false,conflict:true};
     if (best && best.s.g === 'i' && /\d[ab]\b/.test(n)) {
       const prints = printNumbers(n);
       if (prints.size) {
@@ -1689,6 +1744,11 @@ const GM = (() => {
         J([name,'tcg classic',gradeTxt])];
     }
     if (p.game === 'pokemon' && match && match.ok) {
+      if (match.set.id === 'exu') {
+        const de = p.lang === 'de', name = de ? 'icognito' : 'unown';
+        const id = match.card.localId === '%3F' ? '?' : match.card.localId;
+        return [J([name,id+'/28',gradeTxt]),J([name,de?'verborgene mächte':'unseen forces',gradeTxt])];
+      }
       const nm = x => words(x || '').filter(t => !GENERIC.has(t) && t.length > 1).slice(0, 2).join(' ');
       // wie gedruckt („023“, „SM211“, „TG03“): steht die Nummer im Titel mit führenden Nullen („009/185“), diese Form
       // (TCGdex führt manche Sets als „9“, iPhone 14.12. Celebi 009/185)
@@ -2143,6 +2203,9 @@ const GM = (() => {
       return names.some(t => qw.has(t)) ? qs : null;
     };
     const noCat = p.game === 'pokemon' && !(match && match.ok);
+    if (noCat && /\b(?:icognito|unown)\b/.test(p.n) && !ownNums.size) return () => false;
+    const symbol = p.game === 'pokemon' ? unownNumber(p.n) : null;
+    if (symbol !== null && (!symbol || match?.set?.id !== 'exu' || !match.ok)) return () => false;
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
     const hint = noCat && match && match.setHint ? match.setHint : null;
     const ball = p.game === 'pokemon' && ballPrint(p.n);
@@ -2254,7 +2317,10 @@ const GM = (() => {
       // PSA 10 bekam die gestempelte Box-Topper-Karte für 969 € dazu)
       if (p.game === 'pokemon' && !anyVariant && ((p.centerPrint && p.centerPrint !== centerPrint(q.n)) ||
           differentPrint(p.n, q.n, !!p.centerPrint))) return false;
-      if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
+      if (symbol !== null) {
+        if (unownNumber(q.n) !== symbol || p.unownConflict?.(q) || (setCheck && !setCheck(q))) return false;
+      } else if (p.game === 'pokemon' && unownNumber(q.n) !== null) return false;
+      else if (p.game === 'pokemon' && match && match.ok && match.set.classic) {
         if (classicDeck(q.n) || foreignClassic(q.n)) return false;
         const idx = classicIndex(q.n);
         if (idx && (match.set.total!==30 || normId(idx)!==normId(match.card.localId))) return false;
@@ -2278,6 +2344,7 @@ const GM = (() => {
               !match.setTags?.nws.some(nw=>nw.every(x=>q.w.includes(x))) ||
               !words(match.card.en).some(x=>names.includes(x) && q.w.includes(x))) return false;
         }
+        if (match.set.g==='i' && wrongUnownLetter(q.n,match.card.en)) return false;
         const id = normId(match.card.localId);
         // „Pop 14“ (PSA-Population) ist keine Kartennummer (Chrome-Stichprobe 15.12.: „Pop 14 - PSA 10 Crobat #6 Sun & Moon“ zählte
         // bei Crobat 14/95); nennt der Verkauf „#6“ oder „6/149“, muss das die eigene Nummer sein
@@ -2575,6 +2642,13 @@ const GM = (() => {
       // „Charizard Blastoise Venusaur PSA 10 Set“ (Chrome-Test 14.12.): drei verschiedene Pokémon ohne „&“ = mehrere Karten
       const kinds = new Set(p.species.map(gr => [...gr].sort().join('|')));
       r.pokemon = matchPokemon(p, ctx.pokemonDb);
+      if (!r.pokemon?.ok && !cardNums(p.n).size && /\b(?:icognito|unown)\b/.test(p.n)) {
+        // F-086. Die Wahl der gedruckten Nummer im bekannten Set bleibt
+        // möglich. Erst die bestätigte Nummer darf eine Preissuche auslösen.
+        if (r.pokemon?.setHint && pokemonChoices(r,ctx.pokemonDb).length) return r;
+        r.pokemon = {ok:false,conflict:true};
+        return r;
+      }
       if (pokemonIdentityConflict(p, r.pokemon, ctx.pokemonDb, ctx.override)) {
         r.kind = 'identityConflict'; r.pokemon = null; return r;
       }
@@ -2739,7 +2813,7 @@ const GM = (() => {
 (function () {
   'use strict';
   const E = (typeof KPEngine !== 'undefined' ? KPEngine : globalThis.KPEngine);
-  const VERSION = 'v1.4.61';
+  const VERSION = 'v1.4.64';
   const REPO_RAW = 'https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/main';
   const CM = 'https://downloads.s3.cardmarket.com/productCatalog';
   const H = 3600e3;
@@ -2896,6 +2970,8 @@ const GM = (() => {
       return db;
     })().catch(e => { opP = null; throw e; }));
   }
+  // F-084. TCGdex verwendet %3F als Kennung, auf der Karte steht ein Fragezeichen.
+  const printedId = m => m.set?.id==='exu' && m.card.localId==='%3F' ? '?' : m.card.localId;
   function tcgdexCard(id, lang) {
     return cached(`tcgdex:${lang}:${id}`, 12 * H, () => limit(() => get(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(id)}`, 'json'))
       .then(c => ({ cm: (c.pricing && c.pricing.cardmarket) || null, rarity: c.rarity || null, firstEd: !!(c.variants && c.variants.firstEdition) })));
@@ -4139,7 +4215,7 @@ const GM = (() => {
       const old = !!(m.set.released && m.set.released < '2004');
       const mixed = old && !p.firstEd && card.firstEd !== false;
       const pr = E.pokemonPrice(card.cm, p, mixed);
-      const cardTxt = `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${m.card.localId}`;
+      const cardTxt = `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${printedId(m)}`;
       if (!pr) return ui.set('wait', ['Cardmarket: kein Preis', m.unsure ? ' ?' : ''], [h('div', { class: 'kpc-h' }, cardTxt), h('div', null, 'Für diese Karte liefert Cardmarket aktuell keinen Preis.'), footer()]);
       // Vintage ohne Zustandsangabe: alte Karten sind selten Near Mint → Excellent angenommen (Gesamttest 15.12.: Digdri 19/102 DE
       // „max. Gebot 10 €“, verkauft werden Unlimited-Karten für 5–8 €)
@@ -4166,9 +4242,9 @@ const GM = (() => {
         h('div', { class: 'kpc-links' },
           // Cardmarket hat keine Adresse je Karte (kein Link per Produkt-ID); die Suche mit Name + Nummer grenzt auf die Karte ein
           // (D, Nutzer 15.12.), „nur Name“ als Rückfall, falls Cardmarket die Nummer in der Suche nicht findet
-          m.tcgdexLang !== 'ja' ? h('a', { href: cmSearchUrl('pokemon', `${m.card.en || m.card.name} ${m.card.localId}`), target: '_blank', rel: 'noopener' }, 'Cardmarket (diese Karte)') : null,
+          m.tcgdexLang !== 'ja' ? h('a', { href: cmSearchUrl('pokemon', `${m.card.en || m.card.name} ${printedId(m)}`), target: '_blank', rel: 'noopener' }, 'Cardmarket (diese Karte)') : null,
           h('a', { href: cmSearchUrl('pokemon', m.card.en || m.card.name), target: '_blank', rel: 'noopener' }, m.tcgdexLang !== 'ja' ? 'Cardmarket (nur Name)' : 'Cardmarket'),
-          h('a', { href: soldUrl(`${m.card.en || m.card.name} ${m.card.localId}`), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
+          h('a', { href: soldUrl(`${m.card.en || m.card.name} ${printedId(m)}`), target: '_blank', rel: 'noopener' }, 'eBay verkauft')),
         footer(`Preise: Cardmarket via TCGdex, Stand ${pr.updated ? new Date(pr.updated).toLocaleDateString('de-DE') : '?'}`),
       ]);
     }
@@ -4217,7 +4293,7 @@ const GM = (() => {
           const m = r.pokemon, card = await tcgdexCard(m.tcgdexId, m.tcgdexLang);
           const old = !!(m.set.released && m.set.released < '2004');
           const pr = E.pokemonPrice(card.cm, p, old && card.firstEd !== false);
-          return pr && pr.ref ? { value: pr.ref, what: `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${m.card.localId}${pr.variant ? ' · ' + pr.variant : ''}`, unsure: m.unsure } : null;
+          return pr && pr.ref ? { value: pr.ref, what: `${m.card.name}${m.tcgdexLang === 'ja' ? ' (JP)' : ''} · ${m.set.name} #${printedId(m)}${pr.variant ? ' · ' + pr.variant : ''}`, unsure: m.unsure } : null;
         }
         if (p.game === 'onepiece' && r.onepiece && r.onepiece.ok) {
           const m = r.onepiece, what = `${m.name} ${m.code} · ${m.lang === 'ja' ? 'Japanisch' : 'Englisch'}`;
@@ -4362,7 +4438,7 @@ const GM = (() => {
           if (!(p.game === 'pokemon' || p.game === 'onepiece') || !p.grading || !(r.queries || []).length) return null;
           if (p.lang && !['en', 'ja'].includes(p.lang)) return null; // PriceCharting führt deutsche, französische … Karten nicht
           const pk = r.pokemon && r.pokemon.ok ? r.pokemon : null;
-          const words = p.game === 'pokemon' && pk ? `${E.norm(pk.card.en || pk.card.name)} ${pk.card.localId}`
+          const words = p.game === 'pokemon' && pk ? `${E.norm(pk.card.en || pk.card.name)} ${printedId(pk)}`
             : p.game === 'onepiece' && p.opCode ? p.opCode : r.queries[0].replace(/\b(psa|bgs|cgc|sgc|tag|ace|ags)\s*\d+(\.\d)?\b/gi, ' ').replace(/\s+/g, ' ').trim();
           const known = s.man && manName(s.man) === 'PriceCharting' && s.man.url && /\/game\//.test(s.man.url) ? s.man.url : null;
           const url = known || `https://www.pricecharting.com/search-products?q=${encodeURIComponent(words + (p.lang === 'ja' ? ' japanese' : ''))}&type=prices`;
@@ -4440,7 +4516,7 @@ const GM = (() => {
         // Cardmarket auch bei Slabs (Nutzer 15.12.: „Hab keinen Cardmarket Link“): Preis der ungegradeten Karte zum Vergleich
         const pm = r.pokemon && r.pokemon.ok && r.pokemon.card ? r.pokemon : null;
         const cmSlab = !p.grading ? null : p.game === 'pokemon' && pm
-          ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${pm.card.localId}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
+          ? h('a', { href: cmSearchUrl('pokemon', pm.tcgdexLang !== 'ja' ? `${pm.card.en || pm.card.name} ${printedId(pm)}` : (pm.card.en || pm.card.name)), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)')
           : p.game === 'onepiece' && p.opCode ? h('a', { href: cmSearchUrl('onepiece', p.opCode), target: '_blank', rel: 'noopener' }, 'Cardmarket (ohne Note)') : null;
         const links = h('div', { class: 'kpc-links' }, h('a', { href: soldUrl(s.query), target: '_blank', rel: 'noopener' }, 'alle Verkäufe auf eBay'), cmSlab);
         const LANG = { de: 'Deutsch', ja: 'Japanisch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', id: 'Indonesisch', zh: 'Chinesisch', ko: 'Koreanisch' };
@@ -4659,7 +4735,7 @@ const GM = (() => {
             s.partial ? h('div', { class: 'kpc-note' }, 'Vorläufig: Wert aus der 1. eBay-Suche. Die 2. Suche wartet noch in der Schlange (mind. 8 s Abstand je Abfrage) und kann den Wert noch ändern.') : null,
             r.rawSpecial ? h('div', { class: 'kpc-note' }, `${r.rawSpecial}: Cardmarket hat dafür keinen eigenen Preis, deshalb zählen ungegradete Verkäufe derselben ${p.game === 'onepiece' ? 'Turnier-/Preiskarte' : 'Auflage'} auf eBay. Der Zustand der verkauften Karten ist unterschiedlich: Wert nur grob, Bilder genau prüfen.`) : null,
             ...shipNote,
-            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${r.pokemon.card.localId}`
+            r.pokemon && r.pokemon.ok ? h('div', { class: 'kpc-note' }, `Karte: ${r.pokemon.card.name} · ${r.pokemon.set.name} #${printedId(r.pokemon)}`
               + (r.pokemon.noCatalog ? ' (Set ohne Kartenliste: erkannt über Set, Nummer und Namen im Titel)' : '')) : null,
             ...box130, ...boxScp,
             linkRow(certEl(), links), stand, footer(`Suche „${s.query}“`)]);
@@ -4979,7 +5055,7 @@ const GM = (() => {
     const p = r.p || {};
     const game = p.game === 'pokemon' ? 'pokemon ' : p.game === 'onepiece' ? 'one piece ' : '';
     if (r.queries && r.queries.length) return game + r.queries[0];
-    if (r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${r.pokemon.card.localId}`;
+    if (r.pokemon && r.pokemon.ok) return `${game}${r.pokemon.card.name} ${printedId(r.pokemon)}`;
     if (p.opCode) return `${game}${p.opCode}`;
     return title.split(' ').slice(0, 8).join(' ');
   }

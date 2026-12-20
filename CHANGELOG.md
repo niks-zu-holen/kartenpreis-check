@@ -3,6 +3,12 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.64 (20.12.2026) · Icognito und Unown
+
+- Für EX Verborgene Mächte und EX Unseen Forces erkennt der Check A bis Z, ! und ? mit Setbeleg oder gedruckter Nummer wie A/28. Verkäufe anderer Zeichen oder anderer Reihen werden getrennt.
+- Bei nummerierten Karten wie Icognito X 30/105 bleibt X ein Namensbestandteil. Bei Widersprüchen zwischen Buchstabe und Nummer entfällt der Kaufwert.
+- Bei mehreren belegten Nummern derselben Karte bleibt die Fotoauswahl verfügbar, etwa für Icognito VSTAR aus Silberne Sturmwinde. 1.4.62 und 1.4.63 waren lokale Zwischenstände.
+
 ## 1.4.61 (20.12.2026) · Pokémon-Kartennummern mit Buchstaben
 
 - Der Check unterscheidet beispielsweise Entoron 50a und 50b aus Aquapolis sowie Jirachi XY67 und XY67a. Nummern mit führenden Nullen und abweichender Großschreibung bleiben vergleichbar.

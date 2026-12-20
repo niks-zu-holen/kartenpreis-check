@@ -8,7 +8,7 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 20.12.2026 · TCGScout-Nachtest F-082 und F-083 abgeschlossen, Übergabe an Claude |
+| Zuletzt dran | Codex (läuft) · 20.12.2026 · Icognito ab F-084 |
 | Veröffentlichte Version | [1.4.61](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/b1b00a8047b732911cf3327279529c363bb04eb3/kartenpreis.user.js) · Userscript und Chrome-ZIP |
 | Letzter Commit | Programmstand b1b00a8, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
 | Tests | 2.783 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. 509 Archivtitel unverändert. |
@@ -110,6 +110,18 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-20 · Codex · Icognito F-084 bis F-086
+
+**F-084 · e411f11** · Im internationalen Großtest blieben alle 56 Titel aus der Icognito-Reihe offen. Die bisherige Nummernsuche erwartete Ziffern. In `src/engine.js` prüft `unownNumber` Name, Zeichen und Setbeleg einschließlich der gedruckten Gesamtzahl. `soldFilter` trennt die Zeichen, `soldQueries` sucht nach Nummer und Set. `src/app.js` zeigt das Fragezeichen lesbar. Die Katalogkennung bleibt [exu-%3F](https://api.tcgdex.net/v2/en/cards/exu-%253F). Druckbeispiele mit [A/28](https://bulbapedia.bulbagarden.net/wiki/Unown_%28EX_Unseen_Forces_A%29) und [!/28](https://bulbapedia.bulbagarden.net/wiki/Unown_%28EX_Unseen_Forces_%21%29) geprüft. 1.651 rote Prüfungen, dann elf weitere bei fehlenden Angaben, fremden Sets und gemischten Angeboten. Danach 4.517/0, darunter 1.568 paarweise Vergleiche. Satzzeichen brauchen eine eindeutige Schreibweise. Bei Rücknahme zuerst F-086 und F-085 zurücknehmen, dann `git revert e411f11`.
+
+**F-085 · a8f8e9a** · Die Mengenprüfung erkannte „Icognito X 30/105“ als 30 Stück. `parse` nimmt nur X im Namen direkt vor Nummer/Gesamt aus. `wrongUnownLetter` prüft bei nummerierten Karten zusätzlich, ob der angegebene Buchstabe zum Katalognamen passt. Tatsächliche Mengen, fehlende Nummern und widersprüchliche Buchstaben separat geprüft. Neun rote Prüfungen, danach 4.535/0. Ein falsch beschriftetes Foto bleibt unerkannt. Rücknahme mit `git revert a8f8e9a`.
+
+**F-086 · dc0b3c3** · Der neue Schutz bei fehlender Nummer unterdrückte in der lokalen Zwischenversion die bestehende Auswahl von Icognito VSTAR in Silberne Sturmwinde. Bei eindeutigem Set und mehreren belegten Nummern behält `analyze` die Wahlmöglichkeit. Ohne Bestätigung kein Preisvergleich. Vier rote Gegenproben, danach 4.542/0. Die Katalogprüfung umfasst 66 Sets und alle 555 geprüften Nummernoptionen. Der Nutzer muss die gedruckte Nummer am Foto bestätigen. Rücknahme mit `git revert dc0b3c3` würde die Auswahl wieder sperren. Nach Rücknahmen mit höherer Versionsnummer neu bauen.
+
+**Nachtest** · Alle drei Schritte ließen die 509 Archivtitel unverändert. Von 41.328 internationalen Titeln 41.276 richtig, 0 falsch, 52 offen. Alle 194 Icognito-Prüftitel richtig. Bei 8.805 japanischen Titeln 8.592 richtig, 0 falsch, 213 offen. TCGScout 31/31 Verkaufsvergleiche und 97/98 Referenztitel. Yamato bleibt offen. Die neun Plausibilitätshinweise sind unverändert. Alle Quoten gelten nur für die jeweiligen Prüftitel.
+
+**App-Grenze** · Im lokalen Browser mit TCGScout-Testbrücke und simulierten Verkäufen wurden A, B, ! und ? getrennt. Unklare Zeichen ergaben keinen Kaufwert. Die Auswahl von #199 und die Rücknahme funktionierten. Das Überschriftenformat bleibt gleich. Der externe Leser `cardOf` übernimmt Buchstaben, sein Nummernmuster schließt ! und ? aus. Die Preisfelder im Skript sind korrekt, das Feld für den Kartenfilter der App bleibt für diese zwei Zeichen leer. Keine Änderung an der App und keine Prüfung auf dem Gerät.
 
 ### 2026-12-20 · Codex · Übergabe an Claude · 1.4.61
 
