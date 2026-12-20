@@ -393,7 +393,9 @@
     // „Cert Auswahl“: dieselbe Karte, Zertifikat wählbar (Chrome-Test 14.12.)
     // Codex-Test B-023 (16.12.): „#22 X-Fractor“ ist eine Karte.
     // F-073 (Härtetest, 18.12.) Nur den Namen ausnehmen, ein weiteres „Bundle“ bleibt erhalten.
-    const lotText = game === 'pokemon' ? n.replace(/\biron[-\s]+bundle\b/g, ' ') : n;
+    // F-085. „Icognito X 30/105“ hat eine Kartennummer, „2x Icognito“ bleibt eine Menge.
+    const lotText = game === 'pokemon' ? n.replace(/\biron[-\s]+bundle\b/g, ' ')
+      .replace(/\b(icognito|unown)\s+x(?=\s+\d{1,3}\s*\/\s*\d{2,3}\b)/g,'$1') : n;
     const mm = [...lotText.replace(/\bx[-\s]+fractor\b/g, 'xfractor').replace(MULTI_SETNAMES, ' ').replace(/\bcert\w*\s*(?:auswahl|wahl|choice|choose)\b/g, ' ').matchAll(MULTI_RE)].map(m => m[0].trim());
     if (mm.length) { p.multi = true; p.multiWhy = mm[0]; p.multiWeak = mm.every(x => MULTI_WEAK.test(x)); }
     // F-070 (Chrome, 18.12.) „/99 Green + /150 Blue + Base“ sind mehrere Drucke.
@@ -745,6 +747,14 @@
     return db.names.some(({s,nw}) => s.g==='i' && s.id!=='exu' && phrase.includes(' '+nw.join(' ')+' ') &&
       s.k.some(c=>/^unown\b/i.test(c[1])));
   }
+  // F-085. Bei nummerierten Drucken darf der Buchstabe fehlen, aber nicht
+  // dem Katalognamen widersprechen. Auch „Unown [X]“ ist eine Namensform.
+  function wrongUnownLetter(n, name) {
+    const expected = /^Unown \[?([a-z!?])\]?$/i.exec(name || '');
+    if (!expected) return false;
+    return [...n.matchAll(/\b(?:icognito|unown)[ -]+\[?([a-z!?])\]?(?![a-z0-9])/g)]
+      .some(m=>m[1]!==expected[1].toLowerCase());
+  }
   function matchPokemon(p, db) {
     // F-076 (TCGScout, 19.12.) Der Nenner in 97/146 XY ist keine zweite
     // Kartennummer. Die Position für den Kürzelabgleich behalten. Die Auswertung
@@ -959,6 +969,7 @@
     for (const c of cands) { const k = c.s.id + '|' + c.c[0]; if (!seen.has(k) || seen.get(k).score < c.score) seen.set(k, c); }
     const list = [...seen.values()].sort((a, b) => b.score - a.score);
     const best = list[0];
+    if (best?.s.g==='i' && wrongUnownLetter(n,best.c[1])) return {ok:false,conflict:true};
     if (best && best.s.g === 'i' && /\d[ab]\b/.test(n)) {
       const prints = printNumbers(n);
       if (prints.size) {
@@ -2232,6 +2243,7 @@
               !match.setTags?.nws.some(nw=>nw.every(x=>q.w.includes(x))) ||
               !words(match.card.en).some(x=>names.includes(x) && q.w.includes(x))) return false;
         }
+        if (match.set.g==='i' && wrongUnownLetter(q.n,match.card.en)) return false;
         const id = normId(match.card.localId);
         // „Pop 14“ (PSA-Population) ist keine Kartennummer (Chrome-Stichprobe 15.12.: „Pop 14 - PSA 10 Crobat #6 Sun & Moon“ zählte
         // bei Crobat 14/95); nennt der Verkauf „#6“ oder „6/149“, muss das die eigene Nummer sein

@@ -28,6 +28,18 @@ function mitSprachbeleg([a,game,vs]) {
   return [[a,game,original.map(([v]) => [v,false])], [en(a),game,vs.map(([v,s]) => [en(v),s])]];
 }
 const FAELLE = [
+  // F-085 (20.12.) Buchstabe im Namen neben der numerischen Kartennummer.
+  ['Pokemon Unown [X] 71/132 Secret Wonders English PSA 9','pokemon',[
+    ['Unown X 71/132 Secret Wonders English PSA 9',true],
+    ['Unown 71/132 Secret Wonders English PSA 9',true],
+    ['Unown Y 71/132 Secret Wonders English PSA 9',false],
+    ['Unown [X] 70/132 Secret Wonders English PSA 9',false],
+    ['Unown X/28 EX Unseen Forces English PSA 9',false],
+    ['Unown X 71/132 2x English PSA 9',false]]],
+  ['Pokemon Icognito X 30/105 Neo Destiny Deutsch PSA 10','pokemon',[
+    ['Icognito [X] 30/105 Neo Destiny Deutsch PSA 10',true],
+    ['Icognito X 30/105 Neo Destiny Deutsch PSA 10',true],
+    ['Icognito W 30/105 Neo Destiny Deutsch PSA 10',false]]],
   ['Pokemon Unown A/28 PSA 10','pokemon',[
     ['Unown A/28 Pikachu PSA 10',false],['Lugia A/28 Verborgene Mächte Icognito PSA 10',false],
     ['Unown A/28 14 PSA 10',false],['EX Unseen Forces Holo Unown A PSA 10',true],
@@ -2222,6 +2234,17 @@ for(const t of ['Pokemon Unown A B Unseen Forces English','Pokemon Unown A/28 B 
   const r=E.analyze(t,{pokemonDb:db});
   if(!r.pokemon?.ok && !r.queries?.length)ok++;else{bad++;console.log('FALSCH Zeichen ohne Beleg',t);}
 }
+for (const [t,id] of [
+  ['Pokemon Icognito X 30/105 Neo Destiny Deutsch NM','neo4-30'],
+  ['Pokemon Unown X 71/132 Secret Wonders English NM','dp3-71'],
+  ['Pokemon Icognito X 71/132 Rätselhafte Wunder Deutsch NM','dp3-71'],
+  ['Pokemon Unown Y 71/132 Secret Wonders English NM',null],
+  ['Pokemon Unown X 70/132 Secret Wonders English NM',null],
+  ['Pokemon Unown [W] 30/105 Neo Destiny English NM',null],
+  ['Pokemon Unown [A] 65/130 Diamond & Pearl English NM','dp1-65'],
+  ['Pokemon 2x Icognito X 30/105 Neo Destiny Deutsch NM',null],
+  ['Pokemon Unown X 3 cards English NM',null]
+]) pruefeKarte(t,id);
 // F-084. Die Katalogkennung für das Fragezeichen ist %3F.
 for (const sign of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?') {
   const id=sign==='?'?'%3F':sign;
