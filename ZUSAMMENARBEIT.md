@@ -8,7 +8,7 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex · 19.12.2026 · TCGScout-Großtest F-075 bis F-081 abgeschlossen, Übergabe an Claude |
+| Zuletzt dran | Codex (läuft) · 20.12.2026 · Nachtest TCGScout und offene Prüftitel |
 | Veröffentlichte Version | [1.4.59](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/7b9c7f87330fd37c53c3252308a49289d95cb59e/kartenpreis.user.js) · Userscript und Chrome-ZIP über die Commit-Adresse bytegenau bestätigt |
 | Letzter Commit | Programmstand 7b9c7f8, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
 | Tests | 2.740 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. Titelvergleich über 509 Titel. |
@@ -110,6 +110,16 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-20 · Codex · TCGScout-Nachtest F-082 und F-083
+
+**F-082 · a9dc0b6** · Von den 183 offenen internationalen Prüftiteln trugen 72 eine Nummer mit a oder b. Bei Jirachi XY67 zählte XY67a, während Golduck 50a/147 selbst beim identischen Verkauf scheiterte. `matchPokemon`, `slashDens` und `soldFilter` erhalten den Buchstaben, prüfen den Nenner und verwerfen widersprüchliche Nummern. Zuerst 16 rote Gegenproben, dann zwei weitere mit Doppelnummern. Anschließend 2.774/0 und keine Änderung bei den 509 Archivtiteln. Die Unterstützung gilt für die im Index belegten Buchstaben a und b. Getrennt geschriebene Endbuchstaben sind mehrdeutig. Rücknahme nach F-083 mit `git revert a9dc0b6`.
+
+**F-083 · 9fb7547** · In der unveröffentlichten 1.4.60 ließ der Filter bei Rayquaza GX ohne Nummer nur den Verkauf 160/168 durch. Die drei Verkäufe 177a/168 fehlten bei der Konfliktprüfung. Beide Browserbreiten zeigten deshalb einen Kaufwert. `soldFilter` lässt bei fehlender Angebotsnummer die Varianten bis zu `mixedNumbers` durch. Dort werden auch 50a und 50b ohne Nenner sowie Grundnummern zu beobachteten Buchstabendrucken unterschieden. Sieben von neun neuen Prüfungen waren zunächst rot. Anschließend 2.783/0, die 509 Archivtitel unverändert. Ohne Druckhinweis auf beiden Seiten kann die Unterscheidung weiter scheitern. Rücknahme mit `git revert 9fb7547` nur zusammen mit F-082, dann mit höherer Versionsnummer bauen.
+
+**Browser** · Alle 58 lokalen Fälle bestanden mit 1.4.61. Bei Rayquaza stand auf beiden Breiten wieder „Nr. fehlt · kein Kaufwert“. Zusätzlich in der lokalen TCGScout-Testumgebung mit dem Einspielcode der App sechs Angebote gegen sieben simulierte Verkäufe geprüft. Jedes Angebot erhielt genau seinen eigenen Verkauf. Die Brücke las Glurak #001, Golduck #50a und #50b sowie Jirachi #XY67 und #XY67a getrennt. Bei Lugia ex 017/034 blieb die Katalogkennung leer, der Verkauf 029/030 wurde verworfen. Keine eBay-Abfragen und keine Änderung an der App. Das Nachladen auf einem Gerät wurde nicht beobachtet.
+
+**Prüfstände 1.4.61** · Von 41.328 internationalen Titeln 41.217 richtig, 0 falsch, 111 offen. Der Einzelvergleich der alten 183 offenen Fälle bestätigte 72 neu erkannte Titel mit korrektem Set und Buchstaben. Japanische Kontrolle 8.592 von 8.805 richtig, 0 falsch, 213 offen. TCGScout `verkauf_test.js` 31/31, `zuordnung_test.js` 97/98 mit einem offenen Yamato, `plausibel_test.js` unverändert 172 Treffer mit denselben neun erklärbaren Hinweisen. Offline-Testdaten, keine allgemeine eBay-Quote.
 
 ### 2026-12-19 · Codex · Übergabe an Claude · 1.4.59 · F-075 bis F-081
 

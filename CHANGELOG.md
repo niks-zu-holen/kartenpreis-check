@@ -3,6 +3,11 @@
 Neueste zuerst. Die Anleitung für Nutzer: https://niks-zu-holen.github.io/kartenpreis-check/ (Datei `index.html`).
 Ältere Schritte (v0.1–v0.6, 13./14.12.2026) stehen in `PLAN.md`.
 
+## 1.4.61 (20.12.2026) · Pokémon-Kartennummern mit Buchstaben
+
+- Der Check unterscheidet beispielsweise Entoron 50a und 50b aus Aquapolis sowie Jirachi XY67 und XY67a. Nummern mit führenden Nullen und abweichender Großschreibung bleiben vergleichbar.
+- Fehlt die Nummer im Angebot, werden konkurrierende Nummern vor dem Preisvergleich geprüft. Bei unterschiedlichen Varianten entfällt der Kaufwert. 1.4.60 war ein lokaler Zwischenstand.
+
 ## 1.4.59 (19.12.2026) · Pokémon-Kartennummern und Jubiläumsdrucke
 
 - TCG Classic von 2023 bleibt ohne Katalogpreis. Die Verkaufssuche berücksichtigt Decknummer und Gesamtzahl. Bei Jubiläumskarten werden Originalnummer und Nummer des Nachdrucks unterschieden.
