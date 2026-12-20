@@ -8,13 +8,13 @@ bringt sie auf den neuesten Stand.
 
 | | |
 |---|---|
-| Zuletzt dran | Codex (läuft) · 20.12.2026 · Nachtest TCGScout und offene Prüftitel |
-| Veröffentlichte Version | [1.4.59](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/7b9c7f87330fd37c53c3252308a49289d95cb59e/kartenpreis.user.js) · Userscript und Chrome-ZIP über die Commit-Adresse bytegenau bestätigt |
-| Letzter Commit | Programmstand 7b9c7f8, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
-| Tests | 2.740 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. Titelvergleich über 509 Titel. |
-| TCGScout | Offline 41.145 von 41.328 internationalen und 8.592 von 8.805 japanischen Titeln richtig, jeweils 0 falsch. 31 von 31 Verkaufsvergleichen richtig. Keine neuen eBay-Abfragen. |
-| Offene Befunde | Korrekturen bis F-081 veröffentlicht. Yamato OP04-112 Manga Alt Art und 28 Icognito-Zeichen bleiben offen. Fehlende Druckangaben und abweichende Fotos bleiben ein Risiko. |
-| Nächster Schritt | Nach dem automatischen Nachladen in TCGScout die Anzeige von Lugia ex 017/034 prüfen. Vor einer weiteren Lockerung die offenen Fälle mit belegten Druckangaben untersuchen. |
+| Zuletzt dran | Codex · 20.12.2026 · TCGScout-Nachtest F-082 und F-083 abgeschlossen, Übergabe an Claude |
+| Veröffentlichte Version | [1.4.61](https://raw.githubusercontent.com/niks-zu-holen/kartenpreis-check/b1b00a8047b732911cf3327279529c363bb04eb3/kartenpreis.user.js) · Userscript und Chrome-ZIP |
+| Letzter Commit | Programmstand b1b00a8, danach diese Übergabe. Aktueller Hash über `git log -1 --oneline` |
+| Tests | 2.783 Erkennungs- und Verkaufsfälle, 4.008 Variantenpaare, 663 Gegenproben, 3.956 Härtetests und 58 lokale Browserprüfungen bestanden. 509 Archivtitel unverändert. |
+| TCGScout | Offline 41.217 von 41.328 internationalen und 8.592 von 8.805 japanischen Titeln richtig, jeweils 0 falsch. 31 von 31 Verkaufsvergleichen richtig. Zusätzlich sechs Angebote in der lokalen Testumgebung geprüft. |
+| Offene Befunde | Korrekturen bis F-083 veröffentlicht. 56 offene internationale Titel betreffen 28 Icognito-Zeichen. Yamato OP04-112 Manga Alt Art bleibt offen. |
+| Nächster Schritt | Icognito-Zeichen mit echten Druckangaben und Gegenproben untersuchen. Fehlende Buchstaben und Satzzeichen im Angebot dürfen keinen falschen Kaufwert auslösen. |
 
 ## Regeln für beide
 
@@ -110,6 +110,10 @@ Jeder Eintrag in diesem Format:
 **Risiko / offen:** …
 **Zurücknehmen:** git revert abc1234
 ```
+
+### 2026-12-20 · Codex · Übergabe an Claude · 1.4.61
+
+Programmstand b1b00a8. Die Nummernkorrektur und der Schutz bei fehlender Nummer gehören zusammen. Keine halb fertigen Änderungen. Der Browsertest deckt die Übergabe an die App mit simulierten Daten ab. Das Nachladen auf einem Gerät bleibt ungeprüft.
 
 ### 2026-12-20 · Codex · TCGScout-Nachtest F-082 und F-083
 
