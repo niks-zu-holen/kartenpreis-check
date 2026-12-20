@@ -2103,6 +2103,7 @@
       return names.some(t => qw.has(t)) ? qs : null;
     };
     const noCat = p.game === 'pokemon' && !(match && match.ok);
+    if (noCat && /\b(?:icognito|unown)\b/.test(p.n) && !ownNums.size) return () => false;
     const symbol = p.game === 'pokemon' ? unownNumber(p.n) : null;
     if (symbol !== null && (!symbol || match?.set?.id !== 'exu' || !match.ok)) return () => false;
     const nameWords = noCat && !(p.species && p.species.length) ? pokeNameWords(p) : [];
@@ -2542,6 +2543,9 @@
       const kinds = new Set(p.species.map(gr => [...gr].sort().join('|')));
       r.pokemon = matchPokemon(p, ctx.pokemonDb);
       if (!r.pokemon?.ok && !cardNums(p.n).size && /\b(?:icognito|unown)\b/.test(p.n)) {
+        // F-086. Die Wahl der gedruckten Nummer im bekannten Set bleibt
+        // möglich. Erst die bestätigte Nummer darf eine Preissuche auslösen.
+        if (r.pokemon?.setHint && pokemonChoices(r,ctx.pokemonDb).length) return r;
         r.pokemon = {ok:false,conflict:true};
         return r;
       }
